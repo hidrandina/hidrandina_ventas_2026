@@ -678,6 +678,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
   saveButton.textContent='Guardar';
  }
  if(footer)footer.classList.toggle('hd-om5-readonly-footer',isOM5Consulta);
+ if(isOM5Consulta)window.HDObservaciones193?.mount(ui,rid);
  $('amplModal').hidden=false;
  const note=$('amplFormStatus');if(note){note.textContent='';note.hidden=true;note.dataset.type='info';}
 

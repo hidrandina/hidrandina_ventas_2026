@@ -154,7 +154,7 @@ async function consultExpediente173(id,subtitle){
   const holder=document.createElement('div');holder.className='hdi173-detail';
   const select=document.createElement('select');select.setAttribute('aria-label','Seleccionar inspección');select.style.maxWidth='100%';
   records.forEach((r,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`Inspección ${i+1} · ${fmt(r.inicio)} · ${r.estado} · ${r.nombre}`;select.appendChild(o);});
-  const show=()=>{closePreview();const r=records[Number(select.value)];holder.innerHTML=readDetail(r,Number(select.value)+1,{readOnly:true,hoy:result.hoy,fields:result.camposRegistro||[],records});};
+  const show=()=>{closePreview();const r=records[Number(select.value)];holder.innerHTML=readDetail(r,Number(select.value)+1,{readOnly:true,hoy:result.hoy,fields:result.camposRegistro||[],records});window.HDObservaciones193?.mount(holder,id);};
   if(records.length>1){const label=document.createElement('label');label.textContent='Inspecciones registradas ('+records.length+') ';label.appendChild(select);body.appendChild(label);select.addEventListener('change',show);}
   body.appendChild(holder);show();
  }catch(e){if(t===token()&&g===generation&&$('hdi145Consult')===box){body.innerHTML='<div id="hdi145Error" role="status"></div>';$('hdi145Error').textContent='No se pudo consultar las inspecciones: '+(e.message||e);}}
