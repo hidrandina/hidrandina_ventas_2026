@@ -13,8 +13,8 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/icon-192.png">
     <title>GESTIÓN DE DOCUMENTOS Y AMPLIACIONES OM5</title>
-    <script src="./mensajes-ui.js?v=REV171"></script>
-    <script>function hdAviso171_(m,t='info',d=''){try{if(window.HDMensajes?.show){window.HDMensajes.show(m,t,d);return;}window.alert(String(m)+(d?'\n'+d:''));}catch(_){}}</script>
+    <script src="./mensajes-ui.js?v=REV172"></script>
+    <script>function hdConfirm172_(m){return window.HDMensajes?.confirm?window.HDMensajes.confirm(m):Promise.resolve(window.confirm(m));}function hdPrompt172_(m,v){return window.HDMensajes?.prompt?window.HDMensajes.prompt(m,v):Promise.resolve(window.prompt(m,v));}function hdAviso171_(m,t='info',d=''){try{if(window.HDMensajes?.show){window.HDMensajes.show(m,t,d);return;}window.alert(String(m)+(d?'\n'+d:''));}catch(_){}}</script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1581,7 +1581,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             <article class="hd-exec-card"><h3><i class="fa-solid fa-chart-pie"></i> Documentos por estado</h3><div class="hd-chart-holder"><canvas id="hdExecDocChart" aria-label="Gráfico de documentos por estado"></canvas></div><p class="hd-exec-note" id="hdExecDocNote">Consultando información…</p></article>
             <article class="hd-exec-card"><h3><i class="fa-solid fa-chart-column"></i> Ampliaciones OM5 por modalidad</h3><div class="hd-chart-holder"><canvas id="hdExecOM5Chart" aria-label="Gráfico de ampliaciones por modalidad"></canvas></div><p class="hd-exec-note" id="hdExecOM5Note">Consultando información…</p></article>
             <aside class="hd-exec-card hd-quick-links"><h3><i class="fa-solid fa-bolt"></i> Accesos rápidos</h3>
-             <button data-hd-doc-action onclick="switchTab('documentos');openDocFormModal()" class="hd-action hd-act-blue"><i class="fa-solid fa-file-circle-plus"></i> Nuevo Documento</button>
+             <button data-hd-doc-action onclick="switchTab('documentos').then(()=>{if(!document.getElementById('tab-documentos').classList.contains('hidden'))openDocFormModal()})" class="hd-action hd-act-blue"><i class="fa-solid fa-file-circle-plus"></i> Nuevo Documento</button>
              <button data-hd-ampl-action onclick="hdExecNewAmpl('OM5')" class="hd-action hd-act-green"><i class="fa-solid fa-plus"></i> Nuevo Expediente OM5</button>
              <button data-hd-ampl-action onclick="hdExecNewAmpl('UIA')" class="hd-action hd-act-purple"><i class="fa-solid fa-plus"></i> Nuevo Expediente UIA</button>
              <button onclick="switchTab('ocr')" class="hd-action hd-act-light"><i class="fa-solid fa-magnifying-glass"></i> Buscar expediente</button>
@@ -4480,10 +4480,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             document.getElementById('estadoWhatsApp').textContent='ZIP preparado. Abre Descargas, selecciona el archivo y compártelo con WhatsApp.';hdAviso171_('Expediente preparado para su descarga.','success');
         }
 
-        function eliminarSustento(id) {
+        async function eliminarSustento(id) {
             const idx = document.getElementById('docIndex').value;
             if (idx === '' || !currentUser || !puedeGestionarDocumento(appData.Documentos[Number(idx)])) return;
-            if (!confirm('¿Eliminar este sustento? Dejará de verse en el sistema y el archivo se enviará a la papelera de Drive.')) return;
+            if (!await hdConfirm172_('¿Eliminar este sustento? Dejará de verse en el sistema y el archivo se enviará a la papelera de Drive.')) return;
             const numero = getProp(appData.Documentos[Number(idx)], ['Numero_Documento', 1]);
             // Se envía la petición al servidor antes de alterar la vista local.
             executeGASAction({action:'deleteAdjunto', id: id}, () => {
@@ -4742,9 +4742,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const aviso = cantidad
                 ? `El documento ${numDoc} tiene ${cantidad} archivo(s) de sustento o respuesta.\n\nSi confirmas, se eliminará el registro y TODOS sus adjuntos serán enviados a la papelera de Google Drive.\n\n¿Deseas eliminar TODO sin borrarlos uno por uno?`
                 : `¿Eliminar definitivamente el registro ${numDoc}?`;
-            if (!confirm(aviso)) return;
+            if (!await hdConfirm172_(aviso)) return;
             // Verificación adicional para evitar eliminaciones accidentales.
-            if (cantidad && !confirm('SEGUNDA CONFIRMACIÓN: ¿Enviar a la papelera los ' + cantidad + ' archivos y eliminar el documento?')) return;
+            if (cantidad && !await hdConfirm172_('SEGUNDA CONFIRMACIÓN: ¿Enviar a la papelera los ' + cantidad + ' archivos y eliminar el documento?')) return;
             await executeGASAction({ action: 'deleteDoc', Numero_Documento: numDoc, eliminarAdjuntos: 'SI' }, async (res) => {
                 hdAviso171_(res.message || 'Documento y archivos eliminados.','success');
                 await fetchData();
@@ -4958,11 +4958,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         function editCatalogItem(type, index) { openCatalogModal(type, index); }
 
-        function deleteCatalogItem(type, index) {
+        async function deleteCatalogItem(type, index) {
             if (!currentUser || hdRolDocJS_(currentUser.tipo) !== 'Administrador') return;
             const item = appData[type][index];
             const val = typeof item === 'object' ? getProp(item, ['Nombre_Completo', 'Nombre_Estado', 'Tipo_Origen', 'Nombre_Alarma', 1]) : item;
-            if (confirm(`¿Eliminar '${val}' del catálogo ${type}?`)) {
+            if (await hdConfirm172_(`¿Eliminar '${val}' del catálogo ${type}?`)) {
                 executeGASAction({ action: "deleteCatalog", type: type, value: val });
             }
         }
@@ -5411,7 +5411,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hdExecText_('hdExecutiveStatus','No se pudieron cargar los indicadores de ampliaciones: '+String(err.message||err));
           }
         }
-        function switchTab(tabId) {
+        async function switchTab(tabId) {
             if(currentUser && hdEsSoloOM5_(currentUser.tipo) && ['documentos','dashboard','catalogos'].includes(tabId))return;
             if (!document.getElementById('tab-'+tabId)) return;
             if (['inspecciones-om5','dash-insp-om5'].includes(tabId) && (!window.HDInspecciones?.allowed() || (tabId==='dash-insp-om5'&&!window.HDInspecciones?.supervisor()))) return;
@@ -5423,7 +5423,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
             if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
             const hdiLeaving=['inspecciones-om5','dash-insp-om5'].some(k=>k!==tabId&&!document.getElementById('tab-'+k)?.classList.contains('hidden'));
-            if(hdiLeaving&&window.HDInspecciones&&!window.HDInspecciones.canLeave())return;
+            if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('border-blue-600', 'text-blue-600', 'font-extrabold');
@@ -5487,7 +5487,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 estado.textContent = 'Ingresa tu contraseña para verificar la nueva implementación.';
                 return;
             }
-            if (!confirm('¿Verificar la implementación nueva y sincronizar los datos?')) return;
+            if (!await hdConfirm172_('¿Verificar la implementación nueva y sincronizar los datos?')) return;
             boton.disabled = true;
             estado.textContent = 'Comprobando credenciales del administrador y sincronización...';
             let nuevoToken = '';
@@ -5628,9 +5628,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
   <div class="hd-ampl-preview-footer"><a id="hdAmplPreviewDownload" hidden>Descargar archivo</a></div>
  </div>
 </div>
-<script src="./ampliaciones-ui.js?v=REV171"></script>
+<script src="./ampliaciones-ui.js?v=REV172"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
-<script src="./memorandos-masivos.js?v=REV171"></script>
+<script src="./memorandos-masivos.js?v=REV172"></script>
 <script>
 
 /* REV28: búsqueda autónoma; el módulo de ampliaciones y sus datos no se modifican. */
@@ -5869,7 +5869,7 @@ function addStageNavigator(mod,rid,active){
 function hookClose(){
  const amp=window.Ampliaciones;if(!amp||amp.__hdSmartCloseHook)return;
  const original=amp.close;
- amp.close=function(...args){const was=fromSearch;const ret=original.apply(this,args);if(was&&$('amplModal')?.hidden){fromSearch=false;const nav=$('hdSmartStageNavigator');if(nav)nav.remove();window.switchTab('ocr');}return ret;};
+ amp.close=async function(...args){const was=fromSearch;const ret=await original.apply(this,args);if(was&&$('amplModal')?.hidden){fromSearch=false;const nav=$('hdSmartStageNavigator');if(nav)nav.remove();window.switchTab('ocr');}return ret;};
  amp.__hdSmartCloseHook=true;
 }
 function draw(){const c=$('hdSmartCanvas');if(!c||!image)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(image,0,0,c.width,c.height);
@@ -6313,10 +6313,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const name=LABELS.find(x=>x[0]===chosen())?.[1]||chosen();
     let val='';
     if(action==='agregar'||action==='editar'){
-      const v=prompt((action==='agregar'?'Agregar valor en ':'Editar valor de ')+name+':',entry?.valor||'');
+      const v=await hdPrompt172_((action==='agregar'?'Agregar valor en ':'Editar valor de ')+name+':',entry?.valor||'');
       if(v===null)return;val=v.trim();if(!val){status('Ingresa un valor no vacío.',true);return;}
     }else if(action==='eliminar'){
-      if(!confirm('¿Eliminar «'+entry.valor+'» del catálogo '+name+'? Los expedientes existentes conservarán sus datos.'))return;
+      if(!await hdConfirm172_('¿Eliminar «'+entry.valor+'» del catálogo '+name+'? Los expedientes existentes conservarán sus datos.'))return;
     }
     busy=true;status('Procesando '+name+'...');
     let confirmed=false, confirmedMessage='';
@@ -6754,6 +6754,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #amplModal.hd-om5-consolidated.hd-om5-consulta #amplFormStatus{display:none!important;}
 </style>
 <div id="hdiPreview" hidden role="dialog" aria-modal="true" aria-labelledby="hdiPreviewTitle"><div><div class="hdi-info"><h3 id="hdiPreviewTitle">Vista previa</h3><a id="hdiPreviewDownload" class="hdi-btn hdi-outline" download><i class="fa-solid fa-download"></i> Descargar</a><button type="button" class="hdi-btn" data-hdi-act="preview-close">Cerrar</button></div><div id="hdiPreviewContent"></div></div></div>
-<script src="./inspecciones-om5.js?v=REV171"></script>
+<script src="./inspecciones-om5.js?v=REV172"></script>
 </body>
 </html>
