@@ -1520,6 +1520,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             </div>
 
             <div class="flex items-center space-x-3">
+                <button type="button" id="hdNotif191Bell" hidden title="Notificaciones y alertas" aria-label="Notificaciones y alertas" class="relative p-2 text-slate-200 rounded-xl border border-white/10"><i class="fa-solid fa-bell"></i><span id="hdNotif191Count" hidden></span></button>
                 <button type="button" id="firma188Profile" title="Mi firma" class="p-2 text-slate-200 rounded-xl border border-white/10"><i class="fa-solid fa-signature"></i> <span class="hidden sm:inline">Mi firma</span></button>
                 <span id="userSessionBadge" class="hidden sm:inline-block text-xs font-bold text-slate-200 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10"></span>
                 <button onclick="logoutSession()" class="p-2.5 text-rose-300 hover:text-white hover:bg-rose-500/20 rounded-xl transition shadow-sm border border-rose-400/30" title="Cerrar Sesión">
@@ -2905,6 +2906,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(estado==='login')window.HDInspecciones?.reset();
             document.body.dataset.hdAuthState = estado;
             window.HDFirmas188?.session(estado);
+            window.HDNotificaciones191?.session(estado);
             const login = document.getElementById('loginModal');
             if (login) login.classList.toggle('hidden', estado !== 'login');
             const mensajeEl = document.getElementById('hdSessionRestoreMsg');
@@ -3196,7 +3198,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     if(!/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)$/i.test(event.origin))return;
                     const data=event.data;
                     if(!data || data.source!=='hidrandina-secure-post' || data.requestId!==requestId)return;
-                    if (data.success) { finish(null,data); }
+                    if (data.success) { finish(null,data); try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){} }
                     else {
                         // Respuesta válida del servidor: error de negocio, NO caída de conexión.
                         const errorNegocio = new Error(data.message || 'Operación rechazada');
@@ -6776,5 +6778,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./firmas-personal.js?v=REV190"></script>
 <script src="./informes-inspeccion-om5.js?v=REV189"></script>
 <script src="./inspecciones-om5.js?v=REV190"></script>
+<script>
+window.hdNotif191OpenRecord_=async function(n){
+ const t=window.hidraSessionToken;if(!t)throw Error('Sesión requerida.');
+ if(n.module==='Personal'){document.getElementById('firma188Profile').click();return;}
+ if(n.module==='Documentos'){if(!hdPuedeModulo_('Documentos'))throw Error('Sin acceso al módulo documental.');if(!await fetchData()||t!==window.hidraSessionToken)throw Error('No se pudo actualizar la consulta.');const i=appData.Documentos.findIndex(d=>String(getProp(d,['ID', 'Id',0]))===String(n.ref));if(i<0)throw Error('El documento ya no está disponible.');await switchTab('documentos');if(document.getElementById('tab-documentos').classList.contains('hidden'))throw Error('No se pudo abrir el módulo.');verAdjuntosDocumento(i);return;}
+ if(n.module==='Inspecciones OM5'){if(!window.HDInspecciones?.allowed())throw Error('Sin acceso a inspecciones OM5.');if(!n.ref)throw Error('Expediente no disponible.');if(!(await window.HDInspecciones.canLeave()))throw Error('Conserva o descarta primero el trabajo actual.');await window.HDInspecciones.consultExpediente(n.ref,n.description);return;}
+ if(n.module==='Ampliaciones OM5'){if(!hdPuedeModulo_('OM5'))throw Error('Sin acceso a OM5.');await switchTab('om5');if(t!==window.hidraSessionToken||document.getElementById('tab-om5').classList.contains('hidden'))throw Error('No se pudo abrir OM5.');await Ampliaciones.refresh('OM5');if(t!==window.hidraSessionToken||!Ampliaciones.getData('OM5')?.registros?.some(r=>String(r.__HD_ID)===String(n.ref)))throw Error('El expediente ya no está disponible.');Ampliaciones.open(String(n.ref),0,false);return;}
+ throw Error('Módulo no disponible.');
+};
+</script>
+<script src="./notificaciones-ui.js?v=REV191"></script>
 </body>
 </html>
