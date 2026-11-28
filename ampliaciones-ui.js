@@ -166,8 +166,8 @@ function om5ReportDate(header,value){
   const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m?m[3]+'/'+m[2]+'/'+m[1]:value;
 }
-function om5ReportRows(data){const hs=data.headers||[];return (data.registros||[]).map(row=>{
- const result={};for(const header of OM5_REPORT_HEADERS)result[header]=om5ReportColumn(row,header,hs);
+function om5ReportRows(data){const hs=data.headers||[];return (data.registros||[]).map((row,i)=>{
+ const result={};for(const header of OM5_REPORT_HEADERS)result[header]=key(header)==='item'?i+1:om5ReportColumn(row,header,hs);
  result.__HD_ID=row.__HD_ID||'';return result;
 });}
 window.HDReporteOM5={headers:OM5_REPORT_HEADERS,convert:om5ReportRows};
@@ -206,9 +206,9 @@ function uiaReportColumn(row,header,hs){
 }
 function uiaReportRows(data){
  const hs=data.headers||[];
- return (data.registros||[]).map(row=>{
+ return (data.registros||[]).map((row,i)=>{
   const result={};
-  for(const header of UIA_REPORT_HEADERS)result[header]=uiaReportColumn(row,header,hs);
+  for(const header of UIA_REPORT_HEADERS)result[header]=key(header)==='item'?i+1:uiaReportColumn(row,header,hs);
   result.__HD_ID=row.__HD_ID||'';
   return result;
  });
@@ -222,7 +222,7 @@ function render(mod){
  if(mod==='OM5'){
   const columns=OM5_REPORT_HEADERS, report=om5ReportRows({headers:h,registros:sub});
   theader.innerHTML='<tr><th class="hd-choose" title="Seleccionar expediente" aria-label="Seleccionar expediente"><i class="fa-solid fa-xmark" aria-hidden="true"></i></th><th class="hd-report-actions" title="Consultar / Editar" aria-label="Consultar / Editar"><i class="fa-regular fa-eye" aria-hidden="true"></i> <i class="fa-solid fa-pen" aria-hidden="true"></i></th>'+columns.map(k=>'<th>'+safe(k)+'</th>').join('')+'</tr>';
-  body.innerHTML=report.map((row,i)=>{const original=sub[i],uid=id(original),chosen=n.selected===uid;
+  body.innerHTML=report.map((row,i)=>{const original=sub[i],uid=id(original),chosen=n.selected===uid;row['Ítem']=n.page*30+i+1;
     return '<tr data-id="'+safe(uid)+'" class="'+(chosen?'hd-ampl-selected':'')+'"><td class="hd-choose"><input type="radio" name="amplElegido" '+(chosen?'checked':'')+' aria-label="Seleccionar ítem '+safe(row['Ítem'])+'" onchange="Ampliaciones.select(\''+safe(uid)+'\')"></td>'+
     '<td class="hd-report-actions"><button type="button" class="hd-om5-eye" title="Consultar expediente" aria-label="Consultar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,false)"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'+(edit()?'<button type="button" class="hd-om5-pencil" title="Editar expediente" aria-label="Editar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,true)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>':'')+'</td>'+
     columns.map(k=>'<td title="'+safe(row[k]).replace(/\n/g,' / ')+'" class="'+(OM5_REPORT_GROUPS[k]?'hd-report-multiline':'')+'">'+safe(row[k])+'</td>').join('')+'</tr>';
@@ -232,7 +232,7 @@ function render(mod){
   const columns=UIA_REPORT_HEADERS,report=uiaReportRows({headers:h,registros:sub});
   theader.innerHTML='<tr><th class="hd-choose" title="Seleccionar expediente" aria-label="Seleccionar expediente"><i class="fa-solid fa-xmark" aria-hidden="true"></i></th><th class="hd-report-actions" title="Consultar / Editar" aria-label="Consultar / Editar"><i class="fa-regular fa-eye" aria-hidden="true"></i> <i class="fa-solid fa-pen" aria-hidden="true"></i></th>'+columns.map(k=>'<th>'+safe(k)+'</th>').join('')+'</tr>';
   body.innerHTML=report.map((r,i)=>{
-   const original=sub[i],uid=id(original),chosen=n.selected===uid;
+   const original=sub[i],uid=id(original),chosen=n.selected===uid;r.Item=n.page*30+i+1;
    return '<tr data-id="'+safe(uid)+'" class="'+(chosen?'hd-ampl-selected':'')+'"><td class="hd-choose"><input type="radio" name="amplElegido" '+(chosen?'checked':'')+' aria-label="Seleccionar ítem '+safe(r['Item'])+'" onchange="Ampliaciones.select(\''+safe(uid)+'\')"></td>'+
     '<td class="hd-report-actions"><button type="button" class="hd-uia-eye" title="Consultar expediente" aria-label="Consultar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,false)"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'+(edit()?'<button type="button" class="hd-uia-pencil" title="Editar expediente" aria-label="Editar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,true)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>':'')+'</td>'+
     columns.map(k=>'<td title="'+safe(r[k]).replace(/\n/g,' / ')+'" class="'+(UIA_REPORT_GROUPS[k]?'hd-report-multiline':'')+'">'+safe(r[k])+'</td>').join('')+'</tr>';
@@ -990,7 +990,7 @@ async function upload(){if(!registro?.id)return;let input=$('amplUploadInput'),c
 function fileToBase64(file){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error('No se pudo leer archivo'));r.readAsDataURL(file)});}
 async function download(aid){try{let parts=[],r;for(let i=0;;i++){r=await api('amplPreview',{adjuntoId:aid,parte:i});let bin=atob(r.base64),ar=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)ar[j]=bin.charCodeAt(j);parts.push(ar);if(i+1>=r.total)break;}let blob=new Blob(parts,{type:r.mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.nombre;a.target='_blank';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){update(hdAmplArchivoPerdido_(e)?'Archivo perdido':'No se pudo recuperar el adjunto: '+e.message)}}
 async function removeFile(aid){if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?'))return;try{await api('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});captureStage();const activeStage=registro.stage,activeId=registro.id,canEdit=registro.editable,drafts=registro.drafts,pending=registro.pendingFiles;await refresh(curso);open(activeId,activeStage,canEdit,drafts,pending);formAlert('Archivo adjunto eliminado correctamente.','info');aviso171('Archivo eliminado satisfactoriamente.','success')}catch(e){formAlert('No se pudo eliminar el archivo: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del archivo.',e.respuestaServidor?'error':'uncertain',e.message)}}
-async function removeExp(){let mod=curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente Ítem '+get(row,sheet(mod).headers,'Item')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
+async function removeExp(){let mod=curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
 
 // REV13: Vista previa local y de Drive sin modificar ni subir archivos.
 let previewObjectUrl=null, previewGeneration=0, previewPdf=null, previewPage=1;
