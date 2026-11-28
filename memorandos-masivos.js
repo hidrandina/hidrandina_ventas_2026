@@ -81,7 +81,7 @@ async function open(){
 function close(){if(busy){alertBox('El memorando se está guardando. Espera la confirmación antes de cerrar.','info');return;}modalOpen=false;$('hdMemoModal').hidden=true;closePdf();closeLocalPdf();}
 function viewMemo(id){const m=memos.find(m=>m.id===id);if(!m)return;alertBox('Memorando '+m.numero+' · '+m.fecha+' · '+m.expedientes.length+' expedientes. Ítems: '+m.expedientes.map((x,i)=>{const r=currentData()?.registros?.find(r=>String(r.__HD_ID)===String(x.id));return (i+1)+'. '+(r?.NombreSector||r?.Solicitante||'Expediente asociado');}).join('; ')+(m.asunto?' · '+m.asunto:''),'info');}
 function pickedAttachment(){return $('hdMemoCamera')?.files?.[0]||$('hdMemoPdf')?.files?.[0]||null;}
-function checkAttachment(f){if(!f)return;const ok=/\.(pdf|jpe?g|png|webp)$/i.test(f.name);if(!ok||!f.size||f.size>10*1024*1024)throw Error('Solo PDF, JPG, PNG o WEBP de hasta 10 MB.');}
+function checkAttachment(f){if(!f)return;const ok=/\.(pdf|jpe?g|jfif|png|webp)$/i.test(f.name);if(!f.size)throw Error('El archivo seleccionado está vacío.');if(f.size>10*1024*1024)throw Error('El archivo supera el tamaño máximo permitido de 10 MB.');if(!ok)throw Error('Solo PDF, JPG, JPEG, JFIF, PNG o WEBP.');}
 function hdMemoFechaInput(fecha){
  if(!fecha)return '';
  const t=String(fecha).trim();
@@ -173,7 +173,7 @@ function previewLocalPdf(){
  const file=pickedAttachment();if(!file){alertBox('Selecciona un PDF, una imagen o toma una foto primero.','error');return;}
  try{checkAttachment(file);}catch(e){alertBox(e.message,'error');return;}
  closeLocalPdf();localPdfUrl=URL.createObjectURL(file);
- const isImg=/\.(jpe?g|png|webp)$/i.test(file.name);
+ const isImg=/\.(jpe?g|jfif|png|webp)$/i.test(file.name);
  $('hdMemoLocalFrame').hidden=isImg;$('hdMemoLocalImage').hidden=!isImg;
  if(isImg)$('hdMemoLocalImage').src=localPdfUrl;else $('hdMemoLocalFrame').src=localPdfUrl;
  $('hdMemoLocalPreview').hidden=false;

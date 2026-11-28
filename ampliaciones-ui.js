@@ -735,7 +735,7 @@ function inlineUpload(fieldName,editable){
  if(!editable)return '<div class="hd-ampl-inline-attachment">'+saved+'</div>';
  if(isOM5Edit||isUIAEdit||isUIAPostSave)saved=''; // mantener una sola fila compacta al terminar Nuevo expediente UIA
  const camera=isPhoneCamera()? (isExec?'<label class="hd-ampl-camera-label" title="Tomar fotografía" aria-label="Tomar fotografía"><i class="fa-solid fa-camera" aria-hidden="true"></i><input type="file" accept="image/*" capture="environment" data-ampl-upload="'+safe(fieldName)+'" aria-label="Fotografiar documento de '+safe(fieldName)+'"></label>':'<label class="hd-ampl-camera-label">Tomar fotografía (celular)<input type="file" accept="image/*" capture="environment" data-ampl-upload="'+safe(fieldName)+'" aria-label="Fotografiar documento de '+safe(fieldName)+'"></label>'):'';
- const chooser=isExec?'<label class="hd-ampl-choose-file" title="Adjuntar PDF o imagen"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i><input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif" data-ampl-upload="'+safe(fieldName)+'" aria-label="Adjuntar PDF o imagen a '+safe(fieldName)+'"></label>':'<label class="hd-ampl-choose-file">Adjuntar PDF o imagen<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif" data-ampl-upload="'+safe(fieldName)+'" aria-label="Adjuntar archivo a '+safe(fieldName)+'"></label>';
+ const chooser=isExec?'<label class="hd-ampl-choose-file" title="Adjuntar PDF o imagen"><i class="fa-solid fa-file-arrow-up" aria-hidden="true"></i><input type="file" accept=".pdf,.jpg,.jpeg,.jfif,.png,.webp,.gif" data-ampl-upload="'+safe(fieldName)+'" aria-label="Adjuntar PDF o imagen a '+safe(fieldName)+'"></label>':'<label class="hd-ampl-choose-file">Adjuntar PDF o imagen<input type="file" accept=".pdf,.jpg,.jpeg,.jfif,.png,.webp,.gif" data-ampl-upload="'+safe(fieldName)+'" aria-label="Adjuntar archivo a '+safe(fieldName)+'"></label>';
  const button=isExec?'<button type="button" class="hd-ampl-view-selected" '+((isOM5Edit||isUIAEdit||isUIAPostSave)&&files.length?'data-hd-saved-id="'+safe(files[0].id)+'" ':'')+'data-hd-view-field="'+safe(fieldName)+'" '+((isOM5Edit||isUIAEdit||isUIAPostSave)&&files.length?'':'disabled ')+'aria-label="Vista previa del archivo seleccionado" title="Selecciona un archivo para visualizarlo"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>':'<button type="button" class="hd-ampl-view-selected" data-hd-view-field="'+safe(fieldName)+'" disabled title="Selecciona un archivo para visualizarlo" aria-label="Ver archivo seleccionado">👁</button>';
  const editChooser=(isOM5Edit||isUIAEdit)&&files.length?chooser.replace('title="Adjuntar PDF o imagen"','title="Actualizar archivo (reemplazar el actual)"').replace('fa-file-arrow-up','fa-arrows-rotate').replace('Adjuntar PDF o imagen a ','Reemplazar archivo de '):chooser;
  // REV95: en Editar OM5, nada de nombres ni lista aparte. El tacho elimina SOLO adjuntos.
@@ -835,7 +835,7 @@ async function save(){
   for(const {file} of fileGroups){
    if(om5CompleteFlow&&(!file||!file.size))throw Error('Archivo vacío o no seleccionado.');
    if(file.size>10*1024*1024)throw Error('Archivo mayor de 10 MB: '+file.name);
-   if(om5CompleteFlow&&!/\.(pdf|jpg|jpeg|png|webp|gif)$/i.test(file.name||''))
+   if(om5CompleteFlow&&!/\.(pdf|jpg|jpeg|jfif|png|webp|gif)$/i.test(file.name||''))
     throw Error('Formato de archivo no permitido: '+(file.name||'Sin nombre')+'.');
   }
   saving=true;if(button){button.disabled=true;button.textContent='Guardando…';}
@@ -1046,7 +1046,7 @@ async function previewBlob(blob,name,mime,generation){
  const body=$('hdAmplPreviewBody');body.replaceChildren();
  const dl=$('hdAmplPreviewDownload');dl.hidden=false;dl.href=url;dl.download=name;
  const typ=(mime||blob.type||'').toLowerCase(),ext=String(name).split('.').pop().toLowerCase();
- if(typ.startsWith('image/')||['jpg','jpeg','png','gif','webp','bmp'].includes(ext)){
+ if(typ.startsWith('image/')||['jpg','jpeg','jfif','png','gif','webp','bmp'].includes(ext)){
   const img=document.createElement('img');img.alt='Vista previa: '+name;img.decoding='async';img.src=url;img.className='hd-ampl-preview-image';body.appendChild(img);return;
  }
  if(typ.includes('pdf')||ext==='pdf'){
@@ -1187,7 +1187,7 @@ function drawCrop(){
 async function showOCRImage(){
  const f=$('amplOCRFile')?.files?.[0],panel=$('amplOCRCropPanel'),canvas=$('amplOCRCropCanvas');
  releaseOCRImage();if(!panel||!canvas)return;panel.hidden=true;
- if(!f||(!f.type.startsWith('image/')&&!/\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(f.name)))return;
+ if(!f||(!f.type.startsWith('image/')&&!/\.(jpg|jpeg|jfif|png|webp|gif|bmp)$/i.test(f.name)))return;
  try{
   ocrImageUrl=URL.createObjectURL(f);const img=new Image();img.decoding='async';img.src=ocrImageUrl;await img.decode();ocrImage=img;
   const max=900,scale=Math.min(1,max/img.naturalWidth,1200/img.naturalHeight);
