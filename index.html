@@ -688,6 +688,7 @@ body[data-hd-auth-state="login"] #hdSessionRestore {display:none!important;}
 #tab-ocr .hd-smart-wa-btn i{font-size:15px}
 #tab-ocr .hd-smart-table-actions button.hd-smart-zip-btn{flex:0 0 44px;min-width:44px;width:44px;padding:7px 0;background:#eef5ff;color:#1455b8;border-color:#a9c7ed}
 #tab-ocr .hd-smart-zip-btn i{font-size:14px}
+#tab-ocr .hd-smart-table-actions button.hd-smart-insp-btn{flex:0 0 44px;min-width:44px;width:44px;padding:7px 0;background:#fff3df;color:#95671b;border-color:#dbbb7e}
 #tab-ocr .hd-smart-action-buttons button:disabled{opacity:.5;cursor:wait}
 #tab-ocr .hd-smart-empty{background:#fff;border:1px solid #d5e2f4;border-radius:12px;padding:17px;color:#456180;font-size:13px}
 #tab-ocr .hd-smart-mobile-photo{margin:0 0 19px;padding:15px;border:1px solid #c9daf2;border-radius:13px;background:#f6faff}
@@ -5697,6 +5698,11 @@ async function search(){
     buttons[0].addEventListener('click',()=>openResult(idx,mod));
     buttons[1].addEventListener('click',()=>shareResult(idx,mod));
     buttons[2].addEventListener('click',()=>downloadAttachments(idx,mod,buttons[2]));
+    if(mod==='OM5'&&window.HDInspecciones?.allowed()){
+     const insp=document.createElement('button');insp.type='button';insp.className='hd-smart-insp-btn';insp.title='Consultar inspecciones OM5';insp.setAttribute('aria-label',insp.title);insp.innerHTML='<i class="fa-solid fa-clipboard-check"></i>';
+     insp.addEventListener('click',async()=>{try{await window.HDInspecciones.consultExpediente(String(row.__HD_ID||''),'Ítem '+number+' — '+(place||'—'));}catch(e){status('No se pudo abrir la consulta de inspecciones: '+(e.message||e),true);}});
+     buttons[0].after(insp);
+    }
     tbody.appendChild(tr);
    });
    wrapper.appendChild(table);box.appendChild(wrapper);
@@ -6754,6 +6760,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #amplModal.hd-om5-consolidated.hd-om5-consulta #amplFormStatus{display:none!important;}
 </style>
 <div id="hdiPreview" hidden role="dialog" aria-modal="true" aria-labelledby="hdiPreviewTitle"><div><div class="hdi-info"><h3 id="hdiPreviewTitle">Vista previa</h3><a id="hdiPreviewDownload" class="hdi-btn hdi-outline" download><i class="fa-solid fa-download"></i> Descargar</a><button type="button" class="hdi-btn" data-hdi-act="preview-close">Cerrar</button></div><div id="hdiPreviewContent"></div></div></div>
-<script src="./inspecciones-om5.js?v=REV172"></script>
+<script src="./inspecciones-om5.js?v=REV173"></script>
 </body>
 </html>
