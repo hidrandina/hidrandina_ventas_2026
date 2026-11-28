@@ -5012,7 +5012,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           status.textContent='Preparando reporte...';
           try{
             const d=await hdDatosReporte_(),q=document.getElementById('hdRepFiltro').value.trim().toLowerCase();
-            const rows=d.registros.filter(r=>!q||d.headers.some(k=>String(r[k]??'').toLowerCase().includes(q)));
+            const rows=d.registros.filter(r=>!q||d.headers.some(k=>String(r[k]??'').toLowerCase().includes(q))).map((r,i)=>{const k=d.headers.find(h=>/^item$/i.test(h.normalize('NFD').replace(/[\u0300-\u036f]/g,'')));return k?{...r,[k]:i+1}:r;});
             const mod=document.getElementById('hdRepModulo').value;
             hdUltimoReporte={rows,headers:d.headers,modulo:mod};
             status.textContent=rows.length+' registros. '+(mod==='OM5'?'Se muestran los 40 campos de Reporte_OM5. ':mod==='UIA'?'Se muestran los 18 campos vigentes de Reporte_UIA (sin Tipo duplicado). ':'')+'La exportación incluirá todas las filas filtradas.';
@@ -5629,9 +5629,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
   <div class="hd-ampl-preview-footer"><a id="hdAmplPreviewDownload" hidden>Descargar archivo</a></div>
  </div>
 </div>
-<script src="./ampliaciones-ui.js?v=REV172"></script>
+<script src="./ampliaciones-ui.js?v=REV178"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
-<script src="./memorandos-masivos.js?v=REV172"></script>
+<script src="./memorandos-masivos.js?v=REV178"></script>
 <script>
 
 /* REV28: búsqueda autónoma; el módulo de ampliaciones y sus datos no se modifican. */
@@ -5691,7 +5691,7 @@ async function search(){
    table.innerHTML='<thead><tr><th>Ítem</th><th>'+(mod==='OM5'?'Solicitante':'Nombre')+'</th><th>'+(mod==='OM5'?'Sector':'Dirección')+'</th><th>Coincidencia</th><th>Acciones</th></tr></thead><tbody></tbody>';
    const tbody=table.querySelector('tbody');
    resultRows.forEach((x,idx)=>{
-    const row=x.row,number=value(row,data,'Ítem','Item')||String(idx+1),name=value(row,data,mod==='OM5'?'Solicitante':'Nombre'),place=value(row,data,mod==='OM5'?'NombreSector':'Direccion','Dirección');
+    const row=x.row,number=String(idx+1),name=value(row,data,mod==='OM5'?'Solicitante':'Nombre'),place=value(row,data,mod==='OM5'?'NombreSector':'Direccion','Dirección');
     const tr=document.createElement('tr');
     tr.innerHTML='<td>'+esc(number)+'</td><td>'+esc(name||'Sin nombre')+'</td><td>'+esc(place||'—')+'</td><td>'+esc(x.matched.join(', '))+'</td><td class="hd-smart-table-actions"><div class="hd-smart-action-buttons"><button type="button" class="hd-smart-open-btn" title="Consultar expediente" aria-label="Consultar expediente"><i class="fa-regular fa-eye"></i></button><button type="button" class="hd-smart-wa-btn" title="Enviar resumen por WhatsApp" aria-label="Enviar resumen por WhatsApp"><i class="fa-brands fa-whatsapp"></i></button><button type="button" class="hd-smart-zip-btn" title="Descargar todos los adjuntos (ZIP)" aria-label="Descargar documentos adjuntos del expediente en ZIP"><i class="fa-solid fa-file-zipper"></i></button></div></td>';
     const buttons=tr.querySelectorAll('button');
@@ -5743,13 +5743,13 @@ function memoSeries(row,data,max){
  }
  return values.join(' | ');
 }
-function summaryText(row,data,mod){
+function summaryText(row,data,mod,displayItem){
  const lines=[
   'HIDRANDINA — Resumen de expediente',
   'Módulo: '+(mod==='OM5'?'Ampliaciones OM5':'Ampliaciones UIA')
  ];
  const add=(label,val)=>{const v=String(val??'').trim();if(v)lines.push(label+': '+v);};
- add('Ítem',value(row,data,'Ítem','Item'));
+ add('Ítem',displayItem);
  if(mod==='OM5'){
   add('Solicitante',value(row,data,'Solicitante'));
   add('Sector',value(row,data,'NombreSector'));
@@ -5794,7 +5794,7 @@ function shareResult(i,mod){
  const data=window.Ampliaciones?.getData?.(mod)||cached[mod];
  if(!data){status('No se encontró información para generar el resumen.',true);return;}
  try{
-  const texto=summaryText(selected.row,data,mod);
+  const texto=summaryText(selected.row,data,mod,i+1);
   if(!texto.trim())throw Error('No hay datos para compartir.');
   const mobile=Boolean(navigator.userAgentData?.mobile)||/Android.*Mobile|iPhone|iPod|Windows Phone|Mobile.*Firefox/i.test(String(navigator.userAgent||''));
   const encoded=encodeURIComponent(texto);
@@ -5855,7 +5855,7 @@ async function downloadAttachments(i,mod,button){
   }
   status('Comprimiendo '+items.length+' documentos…');
   const output=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:5}});
-  const itemNumber=value(selected.row,data,'Ítem','Item')||rid.slice(0,12);
+  const itemNumber=String(i+1);
   const name='Expediente_'+mod+'_Item_'+safeZipName(itemNumber)+'.zip';
   const url=URL.createObjectURL(output),anchor=document.createElement('a');
   anchor.href=url;anchor.download=name;document.body.appendChild(anchor);anchor.click();anchor.remove();
@@ -6391,13 +6391,13 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  }
  function attention(){let items=[];if(mod!=='UIA'){filtered.OM5.forEach(r=>{const problems=[];const states=[['Expediente observado',get(r,'EstadoExpVentas')],['Inspección observada',get(r,'EstadoInspeccionVentas')],['Montaje pendiente',get(r,'EstadoUMD')],['Captación pendiente',get(r,'EstadoCaptacionClientes')]];states.forEach(([label,value])=>{if(/observad|pendient/i.test(norm(value)))problems.push(label+' ('+value+')');});if(get(r,'FechaProgramadaEjecuciónUMD')&&!get(r,'FechaEjecutacionUMD'))problems.push('Montaje programado sin ejecución registrada');if(problems.length)items.push({mod:'OM5',r,why:problems.join(' · ')});});}
  if(mod!=='OM5'){filtered.UIA.forEach(r=>{const issues=[];if(norm(get(r,'Estado Actual'))==='pendiente')issues.push('Expediente pendiente');if(/pendient|observad/i.test(norm(get(r,'Estado Captación Clientes'))))issues.push('Captación pendiente u observada');if(issues.length)items.push({mod:'UIA',r,why:issues.join(' · ')});});}
- const body=$('hdDaAttention');body.innerHTML=items.length?items.slice(0,300).map((it,i)=>'<tr><td>'+escape(get(it.r,'Ítem','Item'))+'</td><td>'+escape(get(it.r,it.mod==='OM5'?'Solicitante':'Nombre'))+'</td><td>'+escape(it.why)+'</td><td><button type="button" data-da-view="'+i+'" title="Consultar expediente" aria-label="Consultar expediente"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></td></tr>').join(''):'<tr><td colspan="4">No se identificaron expedientes con los criterios de atención definidos.</td></tr>';
+ const body=$('hdDaAttention');body.innerHTML=items.length?items.slice(0,300).map((it,i)=>'<tr><td>'+escape(i+1)+'</td><td>'+escape(get(it.r,it.mod==='OM5'?'Solicitante':'Nombre'))+'</td><td>'+escape(it.why)+'</td><td><button type="button" data-da-view="'+i+'" title="Consultar expediente" aria-label="Consultar expediente"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></td></tr>').join(''):'<tr><td colspan="4">No se identificaron expedientes con los criterios de atención definidos.</td></tr>';
  body.querySelectorAll('[data-da-view]').forEach(btn=>btn.addEventListener('click',()=>openRecord(items[Number(btn.dataset.daView)])));
  window.hdDashboardAttentionRows=items;
  }
  async function openRecord(it){if(!it||!it.r.__HD_ID){$('hdDashEstado').textContent='No se encontró el identificador del expediente.';return;}try{await window.Ampliaciones.enter(it.mod);if($('tab-dash-ampl').classList.contains('hidden'))return;window.Ampliaciones.open(String(it.r.__HD_ID),0,false);}catch(e){$('hdDashEstado').textContent='No se pudo abrir el expediente: '+(e.message||e);}}
  function repaint(){const start=$('hdDaStart').value,end=$('hdDaEnd').value;if(start&&end&&start>end){$('hdDashEstado').textContent='La fecha inicial no puede superar la fecha final.';return;}filtered.OM5=kept(stores.OM5?.registros||[],'OM5');filtered.UIA=kept(stores.UIA?.registros||[],'UIA');$('hdDashContenido').innerHTML=metrics().join('');chartsFor();attention();$('hdDashEstado').textContent='Datos reales consultados · OM5: '+filtered.OM5.length+' expedientes · UIA: '+filtered.UIA.length+' expedientes. Las fechas filtran expedientes que contienen al menos una fecha registrada dentro del período.';}
- function exportData(){const result=[];for(const m of ['OM5','UIA']){if(mod==='OM5'&&m==='UIA'||mod==='UIA'&&m==='OM5')continue;for(const r of filtered[m])result.push({Módulo:m,'Ítem':get(r,'Ítem','Item'),'Nombre / solicitante':get(r,m==='OM5'?'Solicitante':'Nombre'),'Sector / dirección':get(r,m==='OM5'?'NombreSector':'Direccion','Dirección'),Departamento:get(r,'Departamento'),Provincia:get(r,'Provincia'),Distrito:get(r,'Distrito'),Modalidad:m==='OM5'?get(r,'Modalidad'):'','Estado principal':get(r,m==='OM5'?'EstadoExpVentas':'Estado Actual'),'Estado de captación':get(r,m==='OM5'?'EstadoCaptacionClientes':'Estado Captación Clientes'),'Clientes previstos':get(r,m==='OM5'?'ClientesCaptar':'N° Clientes'),'Clientes captados':get(r,m==='OM5'?'ClientesCaptados':'Clentes Captados','Clientes Captados')});}return result;}
+ function exportData(){const result=[];for(const m of ['OM5','UIA']){if(mod==='OM5'&&m==='UIA'||mod==='UIA'&&m==='OM5')continue;for(const r of filtered[m])result.push({Módulo:m,'Ítem':result.length+1,'Nombre / solicitante':get(r,m==='OM5'?'Solicitante':'Nombre'),'Sector / dirección':get(r,m==='OM5'?'NombreSector':'Direccion','Dirección'),Departamento:get(r,'Departamento'),Provincia:get(r,'Provincia'),Distrito:get(r,'Distrito'),Modalidad:m==='OM5'?get(r,'Modalidad'):'','Estado principal':get(r,m==='OM5'?'EstadoExpVentas':'Estado Actual'),'Estado de captación':get(r,m==='OM5'?'EstadoCaptacionClientes':'Estado Captación Clientes'),'Clientes previstos':get(r,m==='OM5'?'ClientesCaptar':'N° Clientes'),'Clientes captados':get(r,m==='OM5'?'ClientesCaptados':'Clentes Captados','Clientes Captados')});}return result;}
  function excel(){if(!window.XLSX){$('hdDashEstado').textContent='El exportador de Excel no está disponible.';return;}const r=exportData();if(!r.length){$('hdDashEstado').textContent='No existen expedientes para exportar con los filtros actuales.';return;}try{const wb=XLSX.utils.book_new();const ws=XLSX.utils.json_to_sheet(r);ws['!cols']=Object.keys(r[0]).map(k=>({wch:Math.min(42,Math.max(16,k.length+5))}));XLSX.utils.book_append_sheet(wb,ws,'Expedientes');const metas=[['Reporte','Dashboard Ampliaciones '+mod],['Fecha de generación',new Date().toLocaleString('es-PE')],['Fecha inicial',$('hdDaStart').value||'Todas'],['Fecha final',$('hdDaEnd').value||'Todas'],['Modalidad',$('hdDaModalidad').value||'Todas'],['Departamento',$('hdDaDept').value||'Todos'],['Provincia',$('hdDaProv').value||'Todas'],['Distrito',$('hdDaDist').value||'Todos'],['Expedientes exportados',r.length]];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(metas),'Filtros');XLSX.writeFile(wb,'Dashboard_Ampliaciones_'+mod+'_'+new Date().toISOString().slice(0,10)+'.xlsx');$('hdDashEstado').textContent='Excel preparado con '+r.length+' expedientes y los filtros aplicados.';hdAviso171_('Reporte de ampliaciones generado satisfactoriamente.','success',r.length+' expedientes. Descarga iniciada.');}catch(e){$('hdDashEstado').textContent='No se pudo exportar Excel: '+e.message;hdAviso171_('No se pudo exportar Excel.','error',e.message);}}
  function printReport(){const rows=exportData();const kp=document.querySelector('#hdDashContenido')?.innerText||'';const head=['Módulo','Ítem','Nombre / solicitante','Sector / dirección','Estado principal','Clientes previstos','Clientes captados'];const safeRows=rows.map(r=>'<tr>'+head.map(k=>'<td>'+escape(r[k])+'</td>').join('')+'</tr>').join('');const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Dashboard Ampliaciones</title><style>body{font:12px Arial,sans-serif;color:#183b69;padding:22px}h1{background:#113d80;color:white;padding:16px;font-size:19px}p{white-space:pre-line}table{border-collapse:collapse;width:100%;font-size:10px}th{background:#173d7d;color:#fff}td,th{border:1px solid #c8d6ec;padding:7px;text-align:left}@page{size:A4 landscape;margin:12mm}</style></head><body><h1>HIDRANDINA · DASHBOARD AMPLIACIONES '+escape(mod)+'</h1><p>Generado: '+escape(new Date().toLocaleString('es-PE'))+' · Registros: '+rows.length+'</p><h2>Indicadores</h2><p>'+escape(kp)+'</p><h2>Expedientes filtrados</h2><table><thead><tr>'+head.map(k=>'<th>'+escape(k)+'</th>').join('')+'</tr></thead><tbody>'+safeRows+'</tbody></table></body></html>';
  const w=window.open('','_blank');if(!w){$('hdDashEstado').textContent='El navegador bloqueó la ventana del reporte. Permite las ventanas emergentes para imprimir o guardar como PDF.';return;}w.document.open();w.document.write(html);w.document.close();w.focus();w.print();}
@@ -6760,6 +6760,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #amplModal.hd-om5-consolidated.hd-om5-consulta #amplFormStatus{display:none!important;}
 </style>
 <div id="hdiPreview" hidden role="dialog" aria-modal="true" aria-labelledby="hdiPreviewTitle"><div><div class="hdi-info"><h3 id="hdiPreviewTitle">Vista previa</h3><a id="hdiPreviewDownload" class="hdi-btn hdi-outline" download><i class="fa-solid fa-download"></i> Descargar</a><button type="button" class="hdi-btn" data-hdi-act="preview-close">Cerrar</button></div><div id="hdiPreviewContent"></div></div></div>
-<script src="./inspecciones-om5.js?v=REV176"></script>
+<script src="./inspecciones-om5.js?v=REV178"></script>
 </body>
 </html>
