@@ -1520,6 +1520,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             </div>
 
             <div class="flex items-center space-x-3">
+                <button type="button" id="firma188Profile" title="Mi firma" class="p-2 text-slate-200 rounded-xl border border-white/10"><i class="fa-solid fa-signature"></i> <span class="hidden sm:inline">Mi firma</span></button>
                 <span id="userSessionBadge" class="hidden sm:inline-block text-xs font-bold text-slate-200 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10"></span>
                 <button onclick="logoutSession()" class="p-2.5 text-rose-300 hover:text-white hover:bg-rose-500/20 rounded-xl transition shadow-sm border border-rose-400/30" title="Cerrar Sesión">
                     <i class="fa-solid fa-right-from-bracket text-sm"></i>
@@ -2074,6 +2075,13 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     </div>
                 </div>
 
+                <div id="firma188Panel" class="hidden border-t border-slate-100 pt-3 space-y-2">
+                    <label class="font-bold text-slate-700 text-xs uppercase tracking-wider">Firma del personal (opcional)</label>
+                    <input type="file" id="firma188File" accept="image/png,image/jpeg" class="w-full text-sm" />
+                    <img id="firma188Preview" alt="Vista previa de firma" class="hidden max-h-32 max-w-full object-contain border rounded-lg bg-white p-2" />
+                    <div id="firma188Status" class="text-xs text-slate-600"></div>
+                    <button type="button" id="firma188Remove" class="text-rose-700 font-bold text-sm">Eliminar firma</button>
+                </div>
                 <div class="flex justify-end space-x-3 pt-3 border-t border-slate-100">
                     <button type="button" onclick="closeCatalogModal()" class="px-5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-bold transition">Cancelar</button>
                     <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-500/30 transition">Guardar Cambios</button>
@@ -2896,6 +2904,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (estado === 'login' && currentUser && window.hidraSessionToken && !hidraCerrandoSesion) return;
             if(estado==='login')window.HDInspecciones?.reset();
             document.body.dataset.hdAuthState = estado;
+            window.HDFirmas188?.session(estado);
             const login = document.getElementById('loginModal');
             if (login) login.classList.toggle('hidden', estado !== 'login');
             const mensajeEl = document.getElementById('hdSessionRestoreMsg');
@@ -4913,9 +4922,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 document.getElementById('catalogOldIndex').value = "";
             }
             document.getElementById('catalogModal').classList.remove('hidden');
+            window.HDFirmas188?.open(type,index===null?'':document.getElementById('catalogInputUsuario').value);
         }
 
-        function closeCatalogModal() { document.getElementById('catalogModal').classList.add('hidden'); }
+        function closeCatalogModal() { document.getElementById('catalogModal').classList.add('hidden'); window.HDFirmas188?.closeAdmin(); }
 
         function saveCatalogItem(e) {
             e.preventDefault();
@@ -4942,8 +4952,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 (typeof appData[type][oldIndex] === 'object' ? getProp(appData[type][oldIndex], ['Nombre_Completo', 'Nombre_Estado', 'Tipo_Origen', 'Nombre_Alarma', 1]) : appData[type][oldIndex]) 
                 : val;
 
+            const firmaParams=type==='Personal'?window.HDFirmas188?.params():{};
+            if(firmaParams===null)return;
             closeCatalogModal();
             executeGASAction({ 
+                ...firmaParams,
                 action: "saveCatalog", 
                 type: type, 
                 value: val, 
@@ -6760,7 +6773,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 #amplModal.hd-om5-consolidated.hd-om5-consulta #amplFormStatus{display:none!important;}
 </style>
 <div id="hdiPreview" hidden role="dialog" aria-modal="true" aria-labelledby="hdiPreviewTitle"><div><div class="hdi-info"><h3 id="hdiPreviewTitle">Vista previa</h3><a id="hdiPreviewDownload" class="hdi-btn hdi-outline" download><i class="fa-solid fa-download"></i> Descargar</a><button type="button" class="hdi-btn" data-hdi-act="preview-close">Cerrar</button></div><div id="hdiPreviewContent"></div></div></div>
-<script src="./informes-inspeccion-om5.js?v=REV183"></script>
-<script src="./inspecciones-om5.js?v=REV187"></script>
+<script src="./firmas-personal.js?v=REV188"></script>
+<script src="./informes-inspeccion-om5.js?v=REV188"></script>
+<script src="./inspecciones-om5.js?v=REV188"></script>
 </body>
 </html>
