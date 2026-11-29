@@ -22,6 +22,9 @@ const montaje209=()=>typeof currentUser!=='undefined'&&currentUser?.tipo==='Oper
 const montajeCampo209=h=>['memoenvioindividualgt','modalidad','fechaprogramadaejecucionumd','tipoom','nroom','fechaejecutacionumd','fechaejecucionumd','estadoumd'].includes(key(h));
 const view=()=>montaje209()||adm()||asis()||oper()||['Visitante OM5','Visitante Total'].includes((typeof currentUser !== 'undefined' && currentUser ? currentUser.tipo : ''));
 const edit=()=>adm()||asis()||oper();
+// REV212: permiso de edición ligado al módulo y al expediente real.
+const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(row,sheet(mod).headers,'EstadoInspeccionVentas'))==='conforme');
+function openList212(rid,stage=0,editable=false){const mod=activeAmplModule();if(!mod)return;curso=mod;const row=rid?sheet(mod).registros.find(r=>id(r)===rid):null;if(editable&&!canEdit212(mod,row)){update('Sin permiso de edición para este expediente.');return;}return open(rid,stage,editable);}
 const update=(txt,type='info')=>{let e=$('amplStatus');if(e)e.textContent=txt;let m=$('amplFormStatus');if(m&&!$('amplModal')?.hidden&&registro?.editable){m.textContent=txt;m.dataset.type=type;m.hidden=!txt;}};
 let saving=false;
 const aviso171=(m,t='info',d='')=>{if(typeof window.hdAviso171_==='function')window.hdAviso171_(m,t,d);else window.alert(m+(d?'\n'+d:''));};
@@ -218,25 +221,29 @@ function uiaReportRows(data){
 window.HDReporteUIA={headers:UIA_REPORT_HEADERS,convert:uiaReportRows};
 
 function render(mod){
+ // Una acción fuera de la lista activa no debe sustituir sus datos.
+ if(activeAmplModule()!==mod)return;
  curso=mod;
+ const title=$('amplWorkspace')?.querySelector('h2');if(title)title.textContent=MODS[mod].titulo;
+ update(mod+': '+sheet(mod).registros.length+' expedientes disponibles.');
  const n=NAV[mod], source=visible(mod), sub=source.slice(n.page*30,(n.page+1)*30), h=sheet(mod).headers;
  const body=$('amplTableBody'),theader=$('amplTableHead');if(!body||!theader)return;
  if(mod==='OM5'){
   const columns=OM5_REPORT_HEADERS, report=om5ReportRows({headers:h,registros:sub});
-  theader.innerHTML='<tr><th class="hd-choose" title="Seleccionar expediente" aria-label="Seleccionar expediente"><i class="fa-solid fa-xmark" aria-hidden="true"></i></th><th class="hd-report-actions" title="Consultar / Editar" aria-label="Consultar / Editar"><i class="fa-regular fa-eye" aria-hidden="true"></i> <i class="fa-solid fa-pen" aria-hidden="true"></i></th>'+columns.map(k=>'<th>'+safe(k)+'</th>').join('')+'</tr>';
+  theader.innerHTML='<tr><th class="hd-choose" title="Seleccionar expediente" aria-label="Seleccionar expediente"><i class="fa-solid fa-xmark" aria-hidden="true"></i></th><th class="hd-report-actions" title="Acciones" aria-label="Acciones"><i class="fa-regular fa-eye" aria-hidden="true"></i>'+((edit()||(mod==='OM5'&&montaje209()))?' <i class="fa-solid fa-pen" aria-hidden="true"></i>':'')+'</th>'+columns.map(k=>'<th>'+safe(k)+'</th>').join('')+'</tr>';
   body.innerHTML=report.map((row,i)=>{const original=sub[i],uid=id(original),chosen=n.selected===uid;row['Ítem']=n.page*30+i+1;
     return '<tr data-id="'+safe(uid)+'" class="'+(chosen?'hd-ampl-selected':'')+'"><td class="hd-choose"><input type="radio" name="amplElegido" '+(chosen?'checked':'')+' aria-label="Seleccionar ítem '+safe(row['Ítem'])+'" onchange="Ampliaciones.select(\''+safe(uid)+'\')"></td>'+
-    '<td class="hd-report-actions"><button type="button" class="hd-om5-eye" title="Consultar expediente" aria-label="Consultar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,false)"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'+((edit()||montaje209())?'<button type="button" class="hd-om5-pencil" title="Editar expediente" aria-label="Editar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,true)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>':'')+'</td>'+
+    '<td class="hd-report-actions"><button type="button" class="hd-om5-eye" title="Consultar expediente" aria-label="Consultar expediente" onclick="Ampliaciones.openList212(\''+safe(uid)+'\',0,false)"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'+(canEdit212(mod,original)?'<button type="button" class="hd-om5-pencil" title="Editar expediente" aria-label="Editar expediente" onclick="Ampliaciones.openList212(\''+safe(uid)+'\',0,true)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>':'')+'</td>'+
     columns.map(k=>'<td title="'+safe(row[k]).replace(/\n/g,' / ')+'" class="'+(OM5_REPORT_GROUPS[k]?'hd-report-multiline':'')+'">'+safe(row[k])+'</td>').join('')+'</tr>';
   }).join('')||'<tr><td colspan="42">No se encontraron expedientes</td></tr>';
  }else{
   // UIA: 18 campos sin la columna duplicada Tipo; Elegir y Acción se conservan.
   const columns=UIA_REPORT_HEADERS,report=uiaReportRows({headers:h,registros:sub});
-  theader.innerHTML='<tr><th class="hd-choose" title="Seleccionar expediente" aria-label="Seleccionar expediente"><i class="fa-solid fa-xmark" aria-hidden="true"></i></th><th class="hd-report-actions" title="Consultar / Editar" aria-label="Consultar / Editar"><i class="fa-regular fa-eye" aria-hidden="true"></i> <i class="fa-solid fa-pen" aria-hidden="true"></i></th>'+columns.map(k=>'<th>'+safe(k)+'</th>').join('')+'</tr>';
+  theader.innerHTML='<tr><th class="hd-choose" title="Seleccionar expediente" aria-label="Seleccionar expediente"><i class="fa-solid fa-xmark" aria-hidden="true"></i></th><th class="hd-report-actions" title="Acciones" aria-label="Acciones"><i class="fa-regular fa-eye" aria-hidden="true"></i>'+((edit()||(mod==='OM5'&&montaje209()))?' <i class="fa-solid fa-pen" aria-hidden="true"></i>':'')+'</th>'+columns.map(k=>'<th>'+safe(k)+'</th>').join('')+'</tr>';
   body.innerHTML=report.map((r,i)=>{
    const original=sub[i],uid=id(original),chosen=n.selected===uid;r.Item=n.page*30+i+1;
    return '<tr data-id="'+safe(uid)+'" class="'+(chosen?'hd-ampl-selected':'')+'"><td class="hd-choose"><input type="radio" name="amplElegido" '+(chosen?'checked':'')+' aria-label="Seleccionar ítem '+safe(r['Item'])+'" onchange="Ampliaciones.select(\''+safe(uid)+'\')"></td>'+
-    '<td class="hd-report-actions"><button type="button" class="hd-uia-eye" title="Consultar expediente" aria-label="Consultar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,false)"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'+(edit()?'<button type="button" class="hd-uia-pencil" title="Editar expediente" aria-label="Editar expediente" onclick="Ampliaciones.open(\''+safe(uid)+'\',0,true)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>':'')+'</td>'+
+    '<td class="hd-report-actions"><button type="button" class="hd-uia-eye" title="Consultar expediente" aria-label="Consultar expediente" onclick="Ampliaciones.openList212(\''+safe(uid)+'\',0,false)"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'+(edit()?'<button type="button" class="hd-uia-pencil" title="Editar expediente" aria-label="Editar expediente" onclick="Ampliaciones.openList212(\''+safe(uid)+'\',0,true)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>':'')+'</td>'+
     columns.map(k=>'<td title="'+safe(r[k]).replace(/\n/g,' / ')+'" class="'+(UIA_REPORT_GROUPS[k]?'hd-report-multiline':'')+'">'+safe(r[k])+'</td>').join('')+'</tr>';
   }).join('')||'<tr><td colspan="20">No se encontraron expedientes UIA</td></tr>';
  }
@@ -253,15 +260,15 @@ function render(mod){
    const state=selected&&stateField?get(selected,h,stateField):'';
    const color=i===0?(selected?'#1e67d2':'#8c96a6'):estadoColor(state);
    const label=i===0?(selected?'Terminado':'Sin información'):(String(state||'').trim()||'Sin información');
-   return '<button type="button" style="background:'+color+'" title="'+safe(et[0]+': '+label)+'" '+(selected?'':'disabled')+' onclick="Ampliaciones.open(\''+safe(n.selected)+'\','+i+',false)">'+safe(et[0])+'</button>';
+   return '<button type="button" style="background:'+color+'" title="'+safe(et[0]+': '+label)+'" '+(selected?'':'disabled')+' onclick="Ampliaciones.openList212(\''+safe(n.selected)+'\','+i+',false)">'+safe(et[0])+'</button>';
   }).join(''):'<span class="hd-ampl-muted">UIA no utiliza etapas</span>';
  }
  $('amplNew').hidden=!edit();$('amplDelete').hidden=!edit()||!(adm()||asis()||oper());
 }
 
-function select(idValue){NAV[curso].selected=idValue;render(curso);}
-function page(delta){let n=NAV[curso];n.page=Math.max(0,n.page+delta);render(curso);}
-function search(){let n=NAV[curso];n.filter=$('amplSearch').value;n.col=$('amplField').value;n.start=$('amplStart').value;n.end=$('amplEnd').value;n.page=0;render(curso);}
+function select(idValue){const mod=activeAmplModule();if(!mod)return;curso=mod;NAV[curso].selected=idValue;render(curso);}
+function page(delta){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.page=Math.max(0,n.page+delta);render(curso);}
+function search(){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.filter=$('amplSearch').value;n.col=$('amplField').value;n.start=$('amplStart').value;n.end=$('amplEnd').value;n.page=0;render(curso);}
 function valuesOptions(c){let catalog=sheet(curso).catalogos||{},map={Modalidad:'A',TipoSuministro:'B',Departamento:'C',Provincia:'D',Distrito:'E',EstadoExpVentas:'F',EstadoInspeccionVentas:'G',EstadoUMD:'H',EstadoCaptacionClientes:'I',UUEE:'J'};let col=map[Object.keys(map).find(x=>key(x)===key(c))];return col?catalog[col]||[]:[];}
 function fieldInput(h,value,editable){let date=/^fecha/i.test(key(h)),text=/observac|obs|memo/i.test(key(h)),opts=valuesOptions(h);if(curso==='OM5'&&/^memo(envio|obs)/.test(key(h)))text=false;if(key(h)==='estadoactual'&&curso==='UIA')opts=['Pendiente','Atendido'];let disabled=editable?'':'disabled';let val=format(value);
  if(date&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val)){
@@ -999,7 +1006,7 @@ async function upload(){if(!registro?.id)return;let input=$('amplUploadInput'),c
 function fileToBase64(file){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error('No se pudo leer archivo'));r.readAsDataURL(file)});}
 async function download(aid){try{let parts=[],r;for(let i=0;;i++){r=await api('amplPreview',{adjuntoId:aid,parte:i});let bin=atob(r.base64),ar=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)ar[j]=bin.charCodeAt(j);parts.push(ar);if(i+1>=r.total)break;}let blob=new Blob(parts,{type:r.mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.nombre;a.target='_blank';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){update(hdAmplArchivoPerdido_(e)?'Archivo perdido':'No se pudo recuperar el adjunto: '+e.message)}}
 async function removeFile(aid){if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?'))return;try{await api('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});captureStage();const activeStage=registro.stage,activeId=registro.id,canEdit=registro.editable,drafts=registro.drafts,pending=registro.pendingFiles;await refresh(curso);open(activeId,activeStage,canEdit,drafts,pending);formAlert('Archivo adjunto eliminado correctamente.','info');aviso171('Archivo eliminado satisfactoriamente.','success')}catch(e){formAlert('No se pudo eliminar el archivo: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del archivo.',e.respuestaServidor?'error':'uncertain',e.message)}}
-async function removeExp(){let mod=curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
+async function removeExp(){if(!edit())return update('Sin permiso para eliminar expedientes.');let mod=activeAmplModule()||curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
 
 // REV13: Vista previa local y de Drive sin modificar ni subir archivos.
 let previewObjectUrl=null, previewGeneration=0, previewPdf=null, previewPage=1;
@@ -1284,12 +1291,12 @@ function ocrLocate(mod,rid){window.switchTab(mod.toLowerCase());curso=mod;NAV[mo
 // Mantener intactas las funciones disponibles de OM5, UIA, guardado y adjuntos.
 window.Ampliaciones={
   getData:mod=>STORE[mod],
-  enter,refresh,select,page,search,open,close,save,switchStage,
+  enter,refresh,select,page,search,open,openList212,close,save,switchStage,
   addDoc,deleteDocField,upload,download,previewSaved,localPreview,closePreview,removeFile,removeExp,
   recognize,ocrCancel,searchOCR,ocrOpen,ocrLocate,ocrAddManual,showOCRImage,resetCrop,
   // Estas tres funciones no existen en REV12. No bloquear el arranque.
-  excel:()=>{if(typeof window.hdReporteExcel!=='function')return update('El reporte no está disponible.');document.getElementById('hdRepModulo').value=curso;window.hdReporteExcel();},
-  summary:()=>{document.getElementById('hdRepModulo').value=curso;window.switchTab('reportes');},
+  excel:()=>{if(typeof window.hdReporteExcel!=='function')return update('El reporte no está disponible.');document.getElementById('hdRepModulo').value=activeAmplModule()||curso;window.hdReporteExcel();},
+  summary:()=>{document.getElementById('hdRepModulo').value=activeAmplModule()||curso;window.switchTab('reportes');},
   share:()=>update('El envío por WhatsApp de ampliaciones no está disponible en esta revisión.'),
   reset:()=>{STORE.OM5=null;STORE.UIA=null;ocrCandidates=[];ocrFile=null;ocrCanceled=true;}
 };
