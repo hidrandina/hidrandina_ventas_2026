@@ -590,7 +590,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
     const latest=memos.find(m=>key(m.modalidad)===key(chosen));
     memo.value=latest?String(latest.numero||''):'';
     formAlert(latest?'Memorando masivo de la nueva modalidad: '+memo.value+'. Se actualizará al guardar.':
-      'La nueva modalidad no tiene memorandos masivos vigentes. La columna AY quedará vacía al guardar.','info');
+      'La nueva modalidad no tiene memorandos masivos vigentes. El campo de memorando quedará vacío al guardar.','info');
    }catch(e){
     if(registro===active)formAlert('No se pudo consultar el último memorando. El servidor verificará la modalidad al guardar: '+e.message,'info');
    }

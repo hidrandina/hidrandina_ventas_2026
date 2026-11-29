@@ -1,0 +1,9 @@
+/* REV217 — presentación aditiva; sin eventos de negocio ni cambios de DOM estructurales. */
+(()=>{'use strict';
+const roots='#tab-documentos,#tab-om5,#tab-uia,#tab-ocr,#tab-dashboard,#tab-dash-ampl,#tab-dash-insp-om5,#tab-reportes,#tab-inspecciones-om5,#tab-personal,#tab-catalogos,#tab-copias,#hdMemoModal,#hdBandeja195,#hdObs193,#hdNotif191,#hdRoles215,#firma188Own,#docFormModal,#catalogModal';
+const groups={primary:['Registrar','Consultar','Editar','Derivar','Guardar avance','Presentar','Reasignar','Ampliar plazo','Imprimir','Descargar','Adjuntar archivo'],success:['Guardar','Aprobar','Exportar a Excel','Exportar Excel','Descargar Excel','WhatsApp','Compartir Excel por WhatsApp'],danger:['Eliminar','Anular'],warning:['Observar','Revertir conformidad'],mail:['Enviar por correo','Abrir correo con Excel'],secondary:['Cancelar','Actualizar','Limpiar filtros','Vista previa','Historial','Volver','Cerrar']};
+const actions=new Map(Object.entries(groups).flatMap(([k,vs])=>vs.map(v=>[v.toLowerCase(),k])));
+function apply(b){if(!(b instanceof HTMLButtonElement)||!b.closest(roots)||b.closest('thead,tbody,tfoot,nav')||b.matches('[aria-pressed],[aria-expanded],[role=tab],[data-tab]'))return;const t=b.textContent.trim().replace(/\s+/g,' ').toLowerCase();const k=actions.get(t);if(k){if(b.dataset.hd217Action!==k)b.dataset.hd217Action=k;}else if(b.hasAttribute('data-hd217-action'))b.removeAttribute('data-hd217-action');}
+function scan(n){if(n.nodeType!==1)return;if(n.matches('button'))apply(n);n.querySelectorAll('button').forEach(apply);}
+scan(document.body);new MutationObserver(records=>{for(const r of records){if(r.type==='characterData'){const b=r.target.parentElement?.closest('button');if(b)apply(b);continue;}const b=r.target.nodeType===1?r.target.closest('button'):null;if(b)apply(b);r.addedNodes.forEach(scan);}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+})();
