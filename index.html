@@ -1574,6 +1574,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-reportes" class="tab-btn hd-side-item" onclick="switchTab('reportes')"><i class="fa-regular fa-file-lines"></i><span>Reportes y gráficos</span></button>
       <div class="hd-side-heading">ADMINISTRACIÓN</div>
       <button id="tab-btn-personal" class="tab-btn hd-side-item" onclick="switchTab('personal')"><i class="fa-solid fa-users"></i><span>Personal y usuarios</span></button>
+      <button type="button" id="hdRoles208Launch" class="hd-side-item" hidden><i class="fa-solid fa-user-shield"></i><span>Gestión de roles y permisos</span></button>
       <button id="tab-btn-catalogos" class="tab-btn hd-side-item" onclick="switchTab('catalogos')"><i class="fa-solid fa-layer-group"></i><span>Gestión de catálogos</span></button>
       <button id="tab-btn-copias" class="tab-btn hd-side-item" onclick="switchTab('copias')"><i class="fa-solid fa-database"></i><span>Copias de seguridad</span></button>
       <button id="hdMenuConfig" class="hd-side-item" onclick="hdCloseMenu();openConfigModal()"><i class="fa-solid fa-gear"></i><span>Configuración del sistema</span></button>
@@ -3054,6 +3055,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             document.querySelectorAll('[data-hd-doc-action]').forEach(el=>el.style.display=canDocs && !isVisita?'':'none');
             document.querySelectorAll('[data-hd-ampl-action]').forEach(el=>el.style.display=isAmpliaciones&&!String(currentUser.tipo).includes('Visitante')?'':'none');
             const execCopy=document.getElementById('hdExecBackup');if(execCopy)execCopy.style.display=canBackup?'':'none';
+            const rolesMenu=document.getElementById('hdRoles208Launch');if(rolesMenu)rolesMenu.hidden=!isAdmin;
             const menuConfig=document.getElementById('hdMenuConfig');if(menuConfig)menuConfig.style.display=isAdmin?'':'none';
             const btnNuevoDoc = document.getElementById('btnNuevoDocHeader');
             if (btnNuevoDoc) btnNuevoDoc.style.display = isVisita ? 'none' : 'inline-flex';
@@ -6808,5 +6810,6 @@ window.hdNotif191OpenRecord_=async function(n){
 <script src="./bandeja-trabajo.js?v=REV202"></script>
 <style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
+<script src="./roles-permisos.js?v=REV208"></script>
 </body>
 </html>
