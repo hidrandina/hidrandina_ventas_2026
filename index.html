@@ -1584,6 +1584,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
     <!-- Contenido Principal -->
     <main id="hdMainContent" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-6">
+<p id="hdProfile215Status" role="status" hidden style="color:#9a3412;padding:12px"></p>
 
 
 
@@ -3091,6 +3092,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             window.HDMensajes?.clear();
             // Invalidar inmediatamente lecturas en vuelo; una respuesta atrasada no reabrirá el programa.
             hidraSesionVersion++;
+            window.hdExecInitialShown=false;
+            window.HDMenu214?.clear();
             om5.seq++; om5.hojas=[];om5.data=[];om5.filtered=[];om5.gid=null;om5.loaded=false;
             if(window.Ampliaciones?.reset)Ampliaciones.reset();
             window.HDInspecciones?.reset();
@@ -3263,12 +3266,13 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 const u = data.user;
                 if (!u || !u.tipo) throw new Error('Respuesta sin usuario verificado');
                 currentUser = {nombre:u.nombre, usuario:u.usuario, tipo:u.tipo};
+                window.HDMenu214?.accept(data.profile215);
                 hdSetAuthUI_('app');
                 document.getElementById('userSessionBadge').innerText = `${currentUser.nombre} (${hdEtiquetaRol_(currentUser.tipo)})`;
                 document.getElementById('userSessionBadge').classList.remove('hidden');
                 applyUserPermissions();
                 window.handleGASResponse(data);
-                if(!window.hdExecInitialShown){window.hdExecInitialShown=true;switchTab('ejecutivo');}
+                if(!window.hdExecInitialShown){window.hdExecInitialShown=true;window.HDMenu214?.openInitial();}else window.HDMenu214?.reconcile();
                 return true;
             } catch (err) {
                 if (hidraCerrandoSesion || versionUsada !== hidraSesionVersion ||
@@ -5034,7 +5038,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         // ADMINISTRACIÓN Y REPORTES. No se modifica el módulo Documentos original.
         function hdAccesoAmpliaciones_(){return hdPuedeModulo_('OM5')&&hdPuedeModulo_('UIA');}
-        function hdPuedeAdministrarUsuarios_(){return !!currentUser && ['Administrador','Administrador documentos'].includes(currentUser.tipo);}
+        function hdPuedeAdministrarUsuarios_(){return !!currentUser && hdCanonRolJS_(currentUser.tipo)==='Administrador';}
         function hdPuedeRespaldar_(){return !!currentUser && ['Administrador','Administrador documentos','Asistente Documentos','Administrador OM5','Asistente OM5','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);}
         function hdEsc_(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         async function hdAsegurarAmpl_(mod){if(!hdAccesoAmpliaciones_())throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
@@ -5411,7 +5415,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function hdToggleMenu(){const side=document.getElementById('hdExecutiveSidebar'),scrim=document.getElementById('hdMenuScrim');const open=!side.classList.contains('hd-menu-open');side.classList.toggle('hd-menu-open',open);scrim.classList.toggle('hd-scrim-active',open);document.getElementById('hdMenuToggle').setAttribute('aria-expanded',String(open));}
         function hdCloseMenu(){document.getElementById('hdExecutiveSidebar')?.classList.remove('hd-menu-open');document.getElementById('hdMenuScrim')?.classList.remove('hd-scrim-active');document.getElementById('hdMenuToggle')?.setAttribute('aria-expanded','false');}
         async function hdExecNewAmpl(mod){
-          switchTab(mod.toLowerCase());
+          if(!window.HDMenu214?.canTab(mod.toLowerCase()))return;
+          await switchTab(mod.toLowerCase());
+          if(document.getElementById('tab-'+mod.toLowerCase())?.classList.contains('hidden'))return;
           try{await Ampliaciones.enter(mod);Ampliaciones.open('',0,true);}
           catch(err){const target=document.getElementById('amplStatus');if(target)target.textContent='No se pudo abrir el formulario: '+(err.message||err);}
         }
@@ -5513,7 +5519,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         }
 
         function openConfigModal() { 
-            if (!currentUser || hdRolDocJS_(currentUser.tipo) !== 'Administrador') {
+            if (!currentUser || hdCanonRolJS_(currentUser.tipo) !== 'Administrador') {
                 hdAviso171_("Acceso denegado. Solo el Administrador puede configurar Apps Script.");
                 return;
             }
@@ -5526,7 +5532,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function closeConfigModal() { document.getElementById('configModal').classList.add('hidden'); }
 
         async function saveBackendUrl() {
-            if (!currentUser || hdRolDocJS_(currentUser.tipo) !== 'Administrador' || !window.hidraSessionToken) {
+            if (!currentUser || hdCanonRolJS_(currentUser.tipo) !== 'Administrador' || !window.hidraSessionToken) {
                 hdAviso171_('Acceso restringido al administrador autenticado.');
                 return;
             }
@@ -5657,6 +5663,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           // en segundo plano; no debe prolongar innecesariamente el formulario.
           currentUser = res.user && res.user.tipo ? {nombre:res.user.nombre,usuario:res.user.usuario,tipo:res.user.tipo} : null;
           if(currentUser){
+              window.HDMenu214?.accept(res.profile215);
               hdSetAuthUI_('app');
               document.getElementById('userSessionBadge').textContent=`${currentUser.nombre} (${hdEtiquetaRol_(currentUser.tipo)})`;
               document.getElementById('userSessionBadge').classList.remove('hidden');
@@ -6838,7 +6845,7 @@ window.hdNotif191OpenRecord_=async function(n){
 <script src="./bandeja-trabajo.js?v=REV202"></script>
 <style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
-<script src="./roles-permisos.js?v=REV208"></script>
+<script src="./roles-permisos.js?v=REV215"></script>
 
 <style id="hd210-personal-style">
 #catalogModal .hd210-only{display:none!important}
@@ -6886,6 +6893,6 @@ window.hdNotif191OpenRecord_=async function(n){
 html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
 html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
-<script src="permisos-menu.js?v=REV214"></script>
+<script src="permisos-menu.js?v=REV215"></script>
 </body>
 </html>
