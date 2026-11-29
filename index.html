@@ -608,9 +608,6 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
 .hd-executive-workspace > nav#hdExecutiveSidebar button.hd-side-item.hd-restringido i,
 .hd-executive-workspace > nav#hdExecutiveSidebar button.hd-side-item.hd-restringido span {color:#64748B!important;}
 .hd-executive-workspace > nav#hdExecutiveSidebar button.hd-side-item.hd-restringido .hd-menu-lock {margin-left:auto;font-size:12px;color:#64748B!important;}
-
-#btnNuevoDocHeader.hd-new-disabled,[data-hd-doc-action].hd-new-disabled {background:#D9E0E8!important;color:#64748B!important;opacity:1!important;cursor:not-allowed!important;border-color:#CBD5E1!important;box-shadow:none!important;transform:none!important;}
-#btnNuevoDocHeader.hd-new-disabled i,[data-hd-doc-action].hd-new-disabled i {color:#64748B!important;}
 </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 antialiased bg-slate-100 selection:bg-blue-600 selection:text-white">
@@ -1365,39 +1362,17 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
              'hidrandina_adjuntos_cache'].forEach(k=>localStorage.removeItem(k));
         }
 
-        // Permisos por ámbito: compatibles con roles simples y combinados.
-        // El backend sigue siendo la autoridad para operaciones sobre datos.
-        function hdRolNormalizado_(rol){return String(rol||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s*\/\s*/g,'/').trim();}
-        function hdRolAreas_(rol){
-          const r=hdRolNormalizado_(rol);
-          const base=r.split('/')[0].trim();
-          const admin=base.startsWith('administrador');
-          const docs=admin && (r==='administrador'||r==='administrador total') || /documento/.test(r) || ['asistente','operador','visita','visitante'].includes(r);
-          const ampl=admin && (r==='administrador'||r==='administrador total') || /om5|uia/.test(r);
-          const visita=/visitante|visita/.test(base);
-          const asistente=base.startsWith('asistente');
-          const operador=base.startsWith('operador');
-          return {r,base,admin,docs,ampl,visita,asistente,operador};
-        }
         function hdRolDocJS_(rol) {
-          const p=hdRolAreas_(rol);
-          if(!p.docs)return p.visita?'Visita':String(rol||'');
-          return p.admin?'Administrador':p.asistente?'Asistente':p.operador?'Operador':p.visita?'Visita':String(rol||'');
+          return ({'Administrador Total':'Administrador','Administrador documentos':'Administrador',
+             'Asistente Documentos':'Asistente','Operador Documentos':'Operador',
+             'Visitante documento':'Visita'})[rol] || rol;
         }
-        function hdEsSoloOM5_(rol) {const p=hdRolAreas_(rol);return p.ampl&&!p.docs;}
+        function hdEsSoloOM5_(rol) {return ['Administrador OM5','Operador OM5','Asistente OM5','Visitante OM5'].includes(rol);}
         function hdPuedeModulo_(modulo){
           if(!currentUser)return false;
-          const p=hdRolAreas_(currentUser.tipo);
-          return modulo==='Documentos'?p.docs:(['OM5','UIA'].includes(modulo)&&p.ampl);
-        }
-        function hdPuedeCrearDocumento_(){return !!currentUser&&hdPuedeModulo_('Documentos')&&!hdRolAreas_(currentUser.tipo).visita;}
-        function hdActualizarNuevoDocumento_(){
-          const permitido=hdPuedeCrearDocumento_();
-          const btn=document.getElementById('btnNuevoDocHeader');
-          if(btn){btn.style.display='inline-flex';btn.disabled=!permitido;btn.setAttribute('aria-disabled',String(!permitido));btn.title=permitido?'Registrar nuevo documento':'Sin permiso para registrar documentos';btn.classList.toggle('hd-new-disabled',!permitido);}
-          document.querySelectorAll('[data-hd-doc-action]').forEach(el=>{
-            el.style.display='inline-flex';el.disabled=!permitido;el.setAttribute('aria-disabled',String(!permitido));el.title=permitido?'Registrar nuevo documento':'Sin permiso para registrar documentos';el.classList.toggle('hd-new-disabled',!permitido);
-          });
+          const rol=currentUser.tipo;
+          if(modulo==='Documentos')return ['Administrador','Administrador documentos','Asistente Documentos','Operador Documentos','Visitante documento','Asistente','Operador','Visita'].includes(rol);
+          return ['OM5','UIA'].includes(modulo)&&['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5'].includes(rol);
         }
         function hdEtiquetaRol_(rol){
           return ({'Administrador Total':'Administrador','Administrador documentos':'Administrador Documentos',
@@ -1424,16 +1399,19 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
         // Colores del árbol: la autorización funcional continúa aplicándose en la lógica original.
         function hdMenuPuedeEntrar_(tabId){
           if(!currentUser)return false;
-          const role=hdRolAreas_(currentUser.tipo);
+          const role=String(currentUser.tipo||'');
+          const admin=hdRolDocJS_(role)==='Administrador';
+          const amp=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5'].includes(role);
           switch(tabId){
             case 'ejecutivo':return true;
-            case 'documentos':case 'dashboard':return hdPuedeModulo_('Documentos');
-            case 'om5':case 'uia':case 'ocr':case 'dash-ampl':return role.ampl;
-            case 'reportes':return role.docs||role.ampl;
-            case 'personal':return hdPuedeAdministrarUsuarios_();
-            case 'catalogos':return role.admin&&role.docs;
-            case 'copias':return hdPuedeRespaldar_();
-            case 'config':return role.admin;
+            case 'documentos':case 'dashboard':return hdPuedeModulo_('Documentos') && !hdEsSoloOM5_(role);
+            case 'om5':case 'uia':case 'ocr':return amp;
+            case 'dash-ampl':return Boolean(hdAccesoAmpliaciones_());
+            case 'reportes':return Boolean(hdPuedeModulo_('Documentos')||hdPuedeModulo_('OM5'));
+            case 'personal':return Boolean(hdPuedeAdministrarUsuarios_());
+            case 'catalogos':return admin && !hdEsSoloOM5_(role);
+            case 'copias':return Boolean(hdPuedeRespaldar_());
+            case 'config':return admin;
             default:return false;
           }
         }
@@ -1456,9 +1434,9 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
 
         function applyUserPermissions() {
             if (!currentUser) return;
-            const isVisita = hdRolAreas_(currentUser.tipo).visita;
+            const isVisita = hdRolDocJS_(currentUser.tipo) === 'Visita' || currentUser.tipo === 'Visitante OM5';
             const isAdmin = hdRolDocJS_(currentUser.tipo) === 'Administrador';
-            const isAmpliaciones = hdRolAreas_(currentUser.tipo).ampl;
+            const isAmpliaciones = ['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5'].includes(currentUser.tipo);
             const canPerson = hdPuedeAdministrarUsuarios_();
             hdSincronizarModulos_();
             const canBackup = hdPuedeRespaldar_();
@@ -1492,7 +1470,7 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
             const execCopy=document.getElementById('hdExecBackup');if(execCopy)execCopy.style.display=canBackup?'':'none';
             const menuConfig=document.getElementById('hdMenuConfig');if(menuConfig)menuConfig.style.display=isAdmin?'':'none';
             const btnNuevoDoc = document.getElementById('btnNuevoDocHeader');
-            if (btnNuevoDoc) hdActualizarNuevoDocumento_();
+            if (btnNuevoDoc) btnNuevoDoc.style.display = isVisita ? 'none' : 'inline-flex';
 
             const btnConfig = document.getElementById('btnConfigAppsScript');
             if (btnConfig) { btnConfig.classList.remove('hidden'); btnConfig.style.display = isAdmin ? 'inline-flex' : 'none'; }
@@ -1502,7 +1480,6 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
                 if (btn) btn.style.display = isAdmin ? 'inline-flex' : 'none';
             });
             hdActualizarMenuColores_();
-            hdActualizarNuevoDocumento_();
         }
 
         async function logoutSession() {
@@ -2256,7 +2233,7 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
 
         let documentoOriginalEnEdicion_ = '';
         function openDocFormModal(idx = null) {
-            if (!hdPuedeCrearDocumento_()) return;
+            if (!currentUser || hdRolDocJS_(currentUser.tipo) === 'Visita') return;
             if (idx !== null && !puedeGestionarDocumento(appData.Documentos[idx])) { alert('Solo puedes editar expedientes creados por ti o asignados a tu nombre.'); return; }
             document.getElementById('docForm').reset();
             archivosEnCola = [];
@@ -3281,8 +3258,8 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
 
         // ADMINISTRACIÓN Y REPORTES. No se modifica el módulo Documentos original.
         function hdAccesoAmpliaciones_(){return hdPuedeModulo_('OM5')&&hdPuedeModulo_('UIA');}
-        function hdPuedeAdministrarUsuarios_(){return !!currentUser && hdRolAreas_(currentUser.tipo).admin;}
-        function hdPuedeRespaldar_(){return !!currentUser && (hdRolAreas_(currentUser.tipo).admin || hdRolAreas_(currentUser.tipo).asistente);}
+        function hdPuedeAdministrarUsuarios_(){return !!currentUser && ['Administrador','Administrador documentos'].includes(currentUser.tipo);}
+        function hdPuedeRespaldar_(){return !!currentUser && ['Administrador','Administrador documentos','Administrador OM5'].includes(currentUser.tipo);}
         function hdEsc_(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
         async function hdAsegurarAmpl_(mod){if(!hdAccesoAmpliaciones_())throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
         function hdNro_(r,candidatos){for(const k of candidatos){const encontrado=Object.keys(r).find(x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')===k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''));if(encontrado)return r[encontrado]}return '';}
@@ -3697,8 +3674,8 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
             if (tabId === 'reportes' && !(hdPuedeModulo_('Documentos')||hdPuedeModulo_('OM5')))return;
             if (tabId === 'personal' && !hdPuedeAdministrarUsuarios_()) return;
             if (tabId === 'copias' && !hdPuedeRespaldar_()) return;
-            if (tabId === 'dash-ampl' && !hdRolAreas_(currentUser?.tipo).ampl) return;
-            if(currentUser && ['om5','uia','ocr'].includes(tabId) && !hdRolAreas_(currentUser.tipo).ampl)return;
+            if (tabId === 'dash-ampl' && !hdAccesoAmpliaciones_()) return;
+            if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5'].includes(currentUser.tipo))return;
 
             if (tabId === 'catalogos' && (!currentUser || hdRolDocJS_(currentUser.tipo) !== 'Administrador')) return;
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
@@ -3712,7 +3689,7 @@ body > nav#hdExecutiveSidebar .tab-btn.hd-side-active.border-blue-600 {
             activeBtn.classList.add('border-blue-600', 'text-blue-600', 'font-extrabold');
             document.querySelectorAll('.hd-side-item').forEach(btn=>btn.classList.toggle('hd-side-active',btn.id==='tab-btn-'+tabId));
             hdCloseMenu();
-            hdActualizarNuevoDocumento_();
+            const headDoc=document.getElementById('btnNuevoDocHeader');if(headDoc){headDoc.style.display=tabId==='documentos' && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && !hdEsSoloOM5_(currentUser.tipo)?'inline-flex':'none';}
             document.querySelectorAll('[data-mobile-tab]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.mobileTab === tabId));
             if (tabId === 'ejecutivo') hdRenderExecutive();
             if (['om5','uia'].includes(tabId)) {const work=document.getElementById('amplWorkspace');const target=document.getElementById('tab-'+tabId);if(work&&target&&!target.contains(work)){target.appendChild(work);work.querySelector('h2').textContent=tabId==='om5'?'AMPLIACIONES DE REDES OM5':'AMPLIACIONES UIA';const sel=work.querySelector('#amplField');sel.innerHTML=tabId==='om5'?'<option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option><option value="res">Número de resolución</option><option value="Solicitante">Solicitante</option><option value="NombreSector">Sector</option>':'<option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option><option value="Nombre">Nombre</option><option value="Direccion">Dirección</option>';sel.value='todos';const s=work.querySelector('#amplSearch');s.value='';work.querySelector('#amplStart').value='';work.querySelector('#amplEnd').value='';}}
