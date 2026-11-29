@@ -138,7 +138,7 @@ function consultChecklist173(r){
  const groups=[['vias','Corte de vías','#3377bf'],['ubicacion','Ubicación y manzaneo','#327b52'],['','Otros requisitos','#526780']];
  return `<p>Requisitos: <b>${r.checklist.length}</b> · Conformes: <b>${countCheck(r)}</b> · Observados: <b>${countCheck(r,'Observado')}</b> · Sin evaluar: <b>${r.checklist.filter(c=>!c.resultado).length}</b></p>`+groups.map(([key,title,color])=>{const rows=r.checklist.filter(c=>checklistCategory(c.texto)===key);return rows.length?`<details class="hdi-details"><summary style="background:${color};color:white;border-radius:6px;padding:9px">${title} · ${rows.filter(c=>c.resultado==='Conforme').length}/${rows.length} conformes</summary>${table(['N.º','Requisito','Resultado','Observación','Fecha','Usuario'],rows.map(c=>row([esc(c.orden),esc(c.texto),esc(c.resultado||'Sin evaluar'),esc(c.observacion||'—'),esc(fmt(c.fecha)),esc(c.usuario||'—')])))}</details>`:'';}).join('');
 }
-async function consultExpediente173(id,subtitle){
+async function consultExpediente173(id,subtitle,inspectionId){
  if(!allowed()||!token())throw Error('No tienes acceso a la consulta de inspecciones OM5.');
  if(!id)throw Error('El expediente no tiene identificador interno disponible.');
  const t=token(),g=generation;
@@ -156,6 +156,7 @@ async function consultExpediente173(id,subtitle){
   records.forEach((r,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=`Inspección ${i+1} · ${fmt(r.inicio)} · ${r.estado} · ${r.nombre}`;select.appendChild(o);});
   const show=()=>{closePreview();const r=records[Number(select.value)];holder.innerHTML=readDetail(r,Number(select.value)+1,{readOnly:true,hoy:result.hoy,fields:result.camposRegistro||[],records});window.HDObservaciones193?.mount(holder,id);};
   if(records.length>1){const label=document.createElement('label');label.textContent='Inspecciones registradas ('+records.length+') ';label.appendChild(select);body.appendChild(label);select.addEventListener('change',show);}
+  if(inspectionId){const ix=records.findIndex(r=>String(r.id)===String(inspectionId));if(ix>=0)select.value=String(ix);else throw Error("La inspección seleccionada ya no está disponible.");}
   body.appendChild(holder);show();
  }catch(e){if(t===token()&&g===generation&&$('hdi145Consult')===box){body.innerHTML='<div id="hdi145Error" role="status"></div>';$('hdi145Error').textContent='No se pudo consultar las inspecciones: '+(e.message||e);}}
 }

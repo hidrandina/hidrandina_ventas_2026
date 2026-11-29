@@ -650,6 +650,11 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
 
  if(curso==='OM5'&&stage===1)docs('obsExp',editable);
  if(curso==='OM5'&&stage===2)docs('obsInsp',editable);
+ if(curso==='OM5'&&stage===2&&rid&&window.HDInspecciones?.allowed()){
+  const link=document.createElement('button');link.type='button';link.className='hd-ampl-add';link.style.cssText='margin:8px 0;padding:10px;background:#17396f;color:white;border-radius:8px';link.textContent='Consultar inspección de campo vinculada';
+  link.onclick=async()=>{try{if(!await window.HDInspecciones.canLeave())return;await window.HDInspecciones.consultExpediente(String(rid),String(displayRow.NombreSector||'Expediente OM5'));}catch(e){formAlert(e.message,'error');}};ui.prepend(link);
+ }
+
  // Los archivos de cada solicitud/resolución/memorando se muestran junto a su campo.
  // La sección inferior solo conserva archivos que no tienen ubicación en las etapas
  // y la carga adicional para usuarios con permiso de edición.
