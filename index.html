@@ -2936,6 +2936,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (estado === 'login' && currentUser && window.hidraSessionToken && !hidraCerrandoSesion) return;
             if(estado==='login')window.HDInspecciones?.reset();
             document.body.dataset.hdAuthState = estado;
+            window.HDMenu214?.sync();
             window.HDFirmas188?.session(estado);
             window.HDNotificaciones191?.session(estado);
             const login = document.getElementById('loginModal');
@@ -3058,8 +3059,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             });
             ['documentos','dashboard','catalogos'].forEach(x=>{
               const button=document.getElementById('tab-btn-'+x);
-              if(button && hdEsSoloOM5_(currentUser.tipo))button.style.display='none';
-              document.querySelectorAll('[data-mobile-tab="'+x+'"]').forEach(el=>{if(hdEsSoloOM5_(currentUser.tipo))el.style.display='none';});
+              if(button)button.style.display=hdEsSoloOM5_(currentUser.tipo)?'none':'';
+              document.querySelectorAll('[data-mobile-tab="'+x+'"]').forEach(el=>{el.style.display=hdEsSoloOM5_(currentUser.tipo)?'none':'';});
             });
             // El Panel Ejecutivo admite usuarios de solo lectura de OM5; sin redirecciones inesperadas.
             const btnCatalogo = document.getElementById('tab-btn-catalogos');
@@ -3083,6 +3084,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 const btn = document.getElementById(btnId);
                 if (btn) btn.style.display = isAdmin ? 'inline-flex' : 'none';
             });
+            window.HDMenu214?.sync();
         }
 
         async function logoutSession() {
@@ -5470,6 +5472,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           }
         }
         async function switchTab(tabId) {
+            if(window.HDMenu214 && !window.HDMenu214.canTab(tabId))return;
             if(currentUser && hdEsSoloOM5_(currentUser.tipo) && ['documentos','dashboard','catalogos'].includes(tabId))return;
             if (!document.getElementById('tab-'+tabId)) return;
             if (['inspecciones-om5','dash-insp-om5'].includes(tabId) && (!window.HDInspecciones?.allowed() || (tabId==='dash-insp-om5'&&!window.HDInspecciones?.supervisor()))) return;
@@ -6879,5 +6882,10 @@ window.hdNotif191OpenRecord_=async function(n){
 #catalogModal.hd210-personal .hd210-footer>button{font-size:13px!important;margin:0!important;white-space:nowrap;min-height:40px}
 @media(max-width:640px){#catalogModal.hd210-personal>div{max-height:95dvh!important;border-radius:12px!important}#catalogModal.hd210-personal>div>div:first-child{padding:12px 14px!important}#catalogModal.hd210-personal #catalogModalTitle{font-size:18px!important}#catalogModal.hd210-personal #catalogForm{grid-template-columns:minmax(0,1fr);padding:12px 14px 0;gap:10px}#catalogModal.hd210-personal #catalogPersonalFieldsContainer:not(.hidden),#catalogModal.hd210-personal .hd210-sign-grid{grid-template-columns:minmax(0,1fr)}#catalogModal.hd210-personal .hd210-footer{margin:4px -14px 0!important;padding:10px 14px!important;flex-wrap:wrap}#catalogModal.hd210-personal .hd210-footer>span{width:100%}#catalogModal.hd210-personal #catalogForm input:not([type=hidden]):not([type=file]),#catalogModal.hd210-personal #catalogForm select{font-size:16px!important}}
 </style>
+<style id="hd214-menu-style">
+html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
+html body #hdExecutiveSidebar [hidden]{display:none!important}
+</style>
+<script src="permisos-menu.js?v=REV214"></script>
 </body>
 </html>
