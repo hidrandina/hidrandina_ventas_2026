@@ -1549,10 +1549,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button type="button" id="hdBandeja195Launch" class="hd-side-item" hidden><i class="fa-solid fa-briefcase"></i><span>Mi bandeja de trabajo</span></button>
       <div class="hd-side-heading">OPERACIONES</div>
       <button id="tab-btn-documentos" class="tab-btn hd-side-item" onclick="switchTab('documentos')"><i class="fa-regular fa-file-lines"></i><span>Gestión de Documentos</span></button>
-      <button id="tab-btn-om5" class="tab-btn hd-side-item" onclick="switchTab('om5')"><i class="fa-solid fa-tower-broadcast"></i><span>Ampliaciones OM5</span></button>
-      <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de Inspecciones OM5</span></button>
-      <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones OM5</span></button>
-      <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT (OM5)</span></button>
+      <button type="button" id="hdOM5Group197" class="hd-side-item" hidden aria-expanded="true"><i class="fa-solid fa-tower-broadcast"></i><span>Ampliaciones OM5</span><i class="fa-solid fa-chevron-down" style="margin-left:auto"></i></button>
+      <button id="tab-btn-om5" class="tab-btn hd-side-item" onclick="switchTab('om5')"><i class="fa-solid fa-tower-broadcast"></i><span>Gestión de expedientes</span></button>
+      <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de inspecciones</span></button>
+      <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
+      <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
       <button id="tab-btn-uia" class="tab-btn hd-side-item" onclick="switchTab('uia')"><i class="fa-solid fa-network-wired"></i><span>Ampliaciones UIA</span></button>
       <button id="tab-btn-ocr" class="tab-btn hd-side-item" onclick="switchTab('ocr')"><i class="fa-solid fa-camera"></i><span>Búsqueda inteligente</span></button>
       <div class="hd-side-heading">ANÁLISIS</div>
@@ -5646,7 +5647,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
   <div class="hd-ampl-preview-footer"><a id="hdAmplPreviewDownload" hidden>Descargar archivo</a></div>
  </div>
 </div>
-<script src="./ampliaciones-ui.js?v=REV193"></script>
+<script src="./ampliaciones-ui.js?v=REV197"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=REV190"></script>
 <script>
@@ -6779,19 +6780,21 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div id="hdiPreview" hidden role="dialog" aria-modal="true" aria-labelledby="hdiPreviewTitle"><div><div class="hdi-info"><h3 id="hdiPreviewTitle">Vista previa</h3><a id="hdiPreviewDownload" class="hdi-btn hdi-outline" download><i class="fa-solid fa-download"></i> Descargar</a><button type="button" class="hdi-btn" data-hdi-act="preview-close">Cerrar</button></div><div id="hdiPreviewContent"></div></div></div>
 <script src="./firmas-personal.js?v=REV190"></script>
 <script src="./informes-inspeccion-om5.js?v=REV189"></script>
-<script src="./inspecciones-om5.js?v=REV193"></script>
+<script src="./inspecciones-om5.js?v=REV197"></script>
 <script>
 window.hdNotif191OpenRecord_=async function(n){
  const t=window.hidraSessionToken;if(!t)throw Error('Sesión requerida.');
  if(n.module==='Personal'){document.getElementById('firma188Profile').click();return;}
  if(n.module==='Documentos'){if(!hdPuedeModulo_('Documentos'))throw Error('Sin acceso al módulo documental.');if(!await fetchData()||t!==window.hidraSessionToken)throw Error('No se pudo actualizar la consulta.');const i=appData.Documentos.findIndex(d=>String(getProp(d,['ID', 'Id',0]))===String(n.ref));if(i<0)throw Error('El documento ya no está disponible.');await switchTab('documentos');if(document.getElementById('tab-documentos').classList.contains('hidden'))throw Error('No se pudo abrir el módulo.');verAdjuntosDocumento(i);return;}
- if(n.module==='Inspecciones OM5'){if(!window.HDInspecciones?.allowed())throw Error('Sin acceso a inspecciones OM5.');if(!n.ref)throw Error('Expediente no disponible.');if(!(await window.HDInspecciones.canLeave()))throw Error('Conserva o descarta primero el trabajo actual.');await window.HDInspecciones.consultExpediente(n.ref,n.description);return;}
+ if(n.module==='Inspecciones OM5'){if(!window.HDInspecciones?.allowed())throw Error('Sin acceso a inspecciones OM5.');if(!n.ref)throw Error('Expediente no disponible.');if(!(await window.HDInspecciones.canLeave()))throw Error('Conserva o descarta primero el trabajo actual.');await window.HDInspecciones.consultExpediente(n.ref,n.description,n.inspectionId);return;}
  if(n.module==='Ampliaciones OM5'){if(!hdPuedeModulo_('OM5'))throw Error('Sin acceso a OM5.');await switchTab('om5');if(t!==window.hidraSessionToken||document.getElementById('tab-om5').classList.contains('hidden'))throw Error('No se pudo abrir OM5.');await Ampliaciones.refresh('OM5');if(t!==window.hidraSessionToken||!Ampliaciones.getData('OM5')?.registros?.some(r=>String(r.__HD_ID)===String(n.ref)))throw Error('El expediente ya no está disponible.');Ampliaciones.open(String(n.ref),0,false);return;}
  throw Error('Módulo no disponible.');
 };
 </script>
 <script src="./notificaciones-ui.js?v=REV192"></script>
 <script src="./observaciones-om5.js?v=REV194"></script>
-<script src="./bandeja-trabajo.js?v=REV196"></script>
+<script src="./bandeja-trabajo.js?v=REV197"></script>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
+<script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 </body>
 </html>
