@@ -2202,6 +2202,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           <button id="hdMemoClose" type="button" aria-label="Cerrar panel de memorandos"><i class="fa-solid fa-xmark"></i> Cerrar</button>
         </header>
         <div class="hd-memo-body">
+          <div id="hdMemoReadOnly211" class="hd-memo-status" hidden><i class="fa-solid fa-lock"></i> <strong>Modo consulta — Solo lectura</strong> · Puede consultar expedientes, memorandos y archivos registrados.</div>
           <div class="hd-memo-overview">
             <div class="hd-memo-metric"><span class="hd-memo-metric-icon"><i class="fa-solid fa-folder-open"></i></span><div><small>Expedientes de la modalidad</small><strong id="hdMemoTotal">0 expedientes</strong></div></div>
             <div class="hd-memo-metric"><span class="hd-memo-metric-icon"><i class="fa-solid fa-list-check"></i></span><div><small>Expedientes seleccionados</small><strong id="hdMemoPicked">0 seleccionados</strong></div></div>
@@ -2219,8 +2220,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             <div class="hd-memo-row hd-memo-file-tools"><label id="hdMemoCameraBox" style="display:none;flex:0 1 auto;min-width:205px" hidden>Tomar foto (celular) <input id="hdMemoCamera" type="file" accept="image/jpeg,image/png,image/webp,.jfif" capture="environment"></label><button type="button" id="hdMemoLocalOpen" aria-label="Ver archivo seleccionado"><i class="fa-regular fa-eye" aria-hidden="true"></i><span class="sr-only">Ver archivo seleccionado</span></button><span class="hd-memo-help" id="hdMemoFileHelp">Puedes adjuntar un PDF o una imagen. Solo se adjunta un archivo por memorando.</span></div>
             <div id="hdMemoLocalPreview" hidden><div class="hd-memo-row"><strong>Archivo seleccionado (aún no guardado)</strong><a id="hdMemoLocalDownload" href="#" download>Descargar</a><button type="button" id="hdMemoLocalClose">Cerrar vista previa</button></div><iframe id="hdMemoLocalFrame" title="Vista previa del documento seleccionado"></iframe><img id="hdMemoLocalImage" alt="Imagen seleccionada" hidden></div>
             <div class="hd-memo-row hd-memo-save-tools"><button type="button" id="hdMemoSave" class="hd-memo-primary"><i class="fa-solid fa-floppy-disk"></i> Grabar memorando para seleccionados</button><button type="button" id="hdMemoNew"><i class="fa-solid fa-plus"></i> Nuevo memorando</button></div>
-            <p id="hdMemoStatus" role="status" aria-live="polite" class="hd-memo-status"></p>
           </section>
+            <p id="hdMemoStatus" role="status" aria-live="polite" class="hd-memo-status"></p>
           <section class="hd-memo-section" aria-labelledby="hdMemoSectionHistory">
             <div class="hd-memo-section-heading hd-memo-history-heading"><div><span class="hd-memo-section-step">03</span><h3 id="hdMemoSectionHistory">Historial de memorandos</h3><p>Consulta los envíos registrados para la modalidad seleccionada.</p></div><button type="button" id="hdMemoExport" class="hd-memo-primary"><i class="fa-solid fa-file-excel"></i> Descargar Excel</button></div>
             <div class="hd-memo-scroller"><table><thead><tr><th>Memorando</th><th>Fecha</th><th>Expedientes</th><th>Asunto</th><th>Acciones</th></tr></thead><tbody id="hdMemoHistory"></tbody></table></div>
@@ -2256,6 +2257,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       #hdMemoModal{padding:14px;background:rgba(5,17,40,.76);backdrop-filter:blur(3px)}
       #hdMemoModal .hd-memo-executive{padding:0;width:min(1370px,100%);max-height:95dvh;overflow-y:auto;overflow-x:hidden;border:1px solid #c5d5ea;border-radius:22px;box-shadow:0 24px 75px #05152d78;background:#f3f7fd;color:#17335c;scrollbar-color:#a6b7ce transparent}
       #hdMemoModal .hd-memo-hero{position:sticky;top:0;z-index:15;display:flex;align-items:center;justify-content:space-between;gap:15px;margin:0;padding:22px 26px;background:linear-gradient(115deg,#061b44 0%,#0b3476 52%,#1461ad 100%);color:#fff;border-bottom:1px solid #8bb6e855}
+      #hdMemoReadOnly211[hidden]{display:none!important}
+      #hdMemoModal.hd-memo-readonly211 :is(section[aria-labelledby="hdMemoSectionForm"],.hd-memo-selection-tools,.hd-memo-metric:has(#hdMemoPicked),section[aria-labelledby="hdMemoSectionSelect"] th:first-child,#hdMemoItems td:first-child:not([colspan])){display:none!important}
+      #hdMemoModal.hd-memo-readonly211 .hd-memo-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
+      @media(max-width:670px){#hdMemoModal.hd-memo-readonly211 .hd-memo-overview{grid-template-columns:1fr}}
       #hdMemoModal .hd-memo-hero-ident{display:flex;gap:15px;align-items:center;min-width:0}
       #hdMemoModal .hd-memo-hero-icon{display:grid;place-items:center;width:58px;height:58px;flex-shrink:0;background:#ffffff23;border:1px solid #ffffff35;border-radius:16px;font-size:26px}
       #hdMemoModal .hd-memo-eyebrow{display:block;font-size:10px;font-weight:850;letter-spacing:.12em;color:#bbd8ff;margin-bottom:4px}
@@ -3038,7 +3043,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hdSincronizarModulos_();
             const canBackup = hdPuedeRespaldar_();
             const canDocs = hdPuedeModulo_('Documentos');
-            const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones||currentUser.tipo==='Operador Montaje OM5';
+            const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones;
             for (const [k,visible] of [['personal',canPerson],['copias',canBackup],['dash-ampl',isAmpliaciones],['reportes',canDocs||isAmpliaciones]]) {
                 const btn=document.getElementById('tab-btn-'+k);
                 if(btn) btn.style.display=visible?'':'none';
@@ -5683,7 +5688,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 </div>
 <script src="./ampliaciones-ui.js?v=REV209"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
-<script src="./memorandos-masivos.js?v=REV190"></script>
+<script src="./memorandos-masivos.js?v=REV211"></script>
 <script>
 
 /* REV28: búsqueda autónoma; el módulo de ampliaciones y sus datos no se modifican. */
