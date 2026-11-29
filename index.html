@@ -2027,26 +2027,28 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
     <!-- MODAL: CATÁLOGO -->
     <div id="catalogModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto border border-slate-100">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-7 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto border border-slate-100" aria-labelledby="catalogModalTitle">
             <div class="flex justify-between items-center border-b border-slate-100 pb-4">
-                <h3 id="catalogModalTitle" class="font-extrabold text-slate-900 text-lg">Gestionar Catálogo</h3>
-                <button onclick="closeCatalogModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center transition"><i class="fa-solid fa-xmark"></i></button>
+                <div class="hd210-titlegroup"><h3 id="catalogModalTitle" class="font-extrabold text-slate-900 text-lg">Gestionar Catálogo</h3><p class="hd210-only hd210-subtitle">Información personal y credenciales de acceso</p></div>
+                <button type="button" onclick="closeCatalogModal()" aria-label="Cerrar" class="hd210-close w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 flex items-center justify-center transition"><span class="hd210-only">Cerrar</span><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="catalogForm" onsubmit="saveCatalogItem(event)" class="space-y-4 text-sm">
                 <input type="hidden" id="catalogType">
                 <input type="hidden" id="catalogOldIndex">
+                <div class="hd210-only hd210-identity"><i class="fa-solid fa-user" aria-hidden="true"></i><div><strong id="hd210PersonName"></strong><span id="hd210PersonDetail"></span></div></div>
+                <h4 class="hd210-only hd210-section"><i class="fa-solid fa-address-card" aria-hidden="true"></i> 01 · Información del personal</h4>
                 <div>
-                    <label id="catalogLabelName" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Nombre / Valor *</label>
+                    <label for="catalogInputValue" id="catalogLabelName" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Nombre / Valor *</label>
                     <input type="text" id="catalogInputValue" required class="w-full mt-1.5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition shadow-inner font-semibold">
                 </div>
                 <div id="catalogFieldSecondaryContainer">
-                    <label id="catalogLabelSecondary" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Campo Secundario</label>
+                    <label for="catalogInputSecondary" id="catalogLabelSecondary" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Campo Secundario</label>
                     <div id="inputSecondaryWrapper" class="mt-1.5 flex items-center space-x-2">
                         <input type="text" id="catalogInputSecondary" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition shadow-inner font-semibold">
                     </div>
                 </div>
                 <div id="catalogFieldThirdContainer" class="hidden">
-                    <label id="catalogLabelThird" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Campo Tercero</label>
+                    <label for="catalogInputThird" id="catalogLabelThird" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Campo Tercero</label>
                     <input type="text" id="catalogInputThird" class="w-full mt-1.5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition shadow-inner font-semibold">
                 </div>
                 <div id="catalogFieldFourthContainer" class="hidden">
@@ -2059,13 +2061,14 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
                 <!-- CAMPOS ADICIONALES PARA PERSONAL -->
                 <div id="catalogPersonalFieldsContainer" class="hidden space-y-4 pt-2 border-t border-slate-100">
+                    <h4 class="hd210-only hd210-section"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 02 · Credenciales y perfil de acceso</h4>
                     <div>
-                        <label class="font-bold text-slate-700 text-xs uppercase tracking-wider">Usuario de Acceso *</label>
+                        <label for="catalogInputUsuario" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Usuario de Acceso *</label>
                         <input type="text" id="catalogInputUsuario" class="w-full mt-1.5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition shadow-inner font-semibold" placeholder="ej. jcamachom">
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div>
-                            <label class="font-bold text-slate-700 text-xs uppercase tracking-wider">Clave *</label>
+                            <label for="catalogInputClave" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Clave *</label>
                             <div class="relative mt-1.5">
                                 <input type="password" id="catalogInputClave" minlength="4" maxlength="20" class="w-full px-4 pr-12 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition shadow-inner font-semibold" placeholder="Contraseña">
                                 <button type="button" onclick="toggleModalPassword()" class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600" title="Ver Clave">
@@ -2074,7 +2077,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                             </div>
                         </div>
                         <div>
-                            <label class="font-bold text-slate-700 text-xs uppercase tracking-wider">Tipo Usuario *</label>
+                            <label for="catalogInputTipoUsuario" class="font-bold text-slate-700 text-xs uppercase tracking-wider">Tipo Usuario *</label>
                             <select id="catalogInputTipoUsuario" class="w-full mt-1.5 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none transition shadow-inner font-semibold">
                                 <option value="Administrador">Administrador</option>
                                 <option value="Administrador documentos">Administrador Documentos</option>
@@ -2094,13 +2097,19 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 </div>
 
                 <div id="firma188Panel" class="hidden border-t border-slate-100 pt-3 space-y-2">
-                    <label class="font-bold text-slate-700 text-xs uppercase tracking-wider">Firma del personal (opcional)</label>
-                    <input type="file" id="firma188File" accept="image/png,image/jpeg,.jfif" class="w-full text-sm" />
+                    <h4 class="hd210-only hd210-section"><i class="fa-solid fa-signature" aria-hidden="true"></i> 03 · Firma del personal <span>Opcional</span></h4>
+                    <label for="firma188File" class="font-bold text-slate-700 text-xs uppercase tracking-wider hd210-old-sign-label">Firma del personal (opcional)</label>
+                    <div class="hd210-sign-grid"><div class="hd210-sign-preview">
                     <img id="firma188Preview" alt="Vista previa de firma" class="hidden max-h-32 max-w-full object-contain border rounded-lg bg-white p-2" />
-                    <div id="firma188Status" class="text-xs text-slate-600"></div>
-                    <button type="button" id="firma188Remove" class="text-rose-700 font-bold text-sm">Eliminar firma</button>
+                    <div class="hd210-only hd210-sign-empty"><i class="fa-solid fa-signature" aria-hidden="true"></i><span>Vista previa de firma</span></div></div>
+                    <div class="hd210-sign-actions"><label class="hd210-only" for="firma188File">Imagen de firma</label>
+                    <input type="file" id="firma188File" accept="image/png,image/jpeg,.jfif" class="w-full text-sm" />
+                    <div class="hd210-only hd210-hint">PNG, JPG, JPEG o JFIF · Máximo 5 MB</div>
+                    <div id="firma188Status" class="text-xs text-slate-600" aria-live="polite"></div>
+                    <button type="button" id="firma188Remove" class="text-rose-700 font-bold text-sm">Eliminar firma</button></div></div>
+                    <p class="hd210-only hd210-hint">La autorización de uso corresponde exclusivamente al titular de la firma.</p>
                 </div>
-                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-100">
+                <div class="hd210-footer flex justify-end space-x-3 pt-3 border-t border-slate-100"><span class="hd210-only hd210-hint">(*) Campos obligatorios</span>
                     <button type="button" onclick="closeCatalogModal()" class="px-5 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 font-bold transition">Cancelar</button>
                     <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-500/30 transition">Guardar Cambios</button>
                 </div>
@@ -4942,7 +4951,16 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             } else {
                 document.getElementById('catalogOldIndex').value = "";
             }
-            document.getElementById('catalogModal').classList.remove('hidden');
+            const hd210Modal=document.getElementById('catalogModal');
+            hd210Modal.classList.toggle('hd210-personal',type==='Personal');
+            if(type==='Personal'){
+                document.getElementById('catalogModalTitle').textContent=index===null?'Registrar personal':'Editar personal y usuarios';
+                document.getElementById('hd210PersonName').textContent=document.getElementById('catalogInputValue').value.trim()||'Nuevo personal';
+                document.getElementById('hd210PersonDetail').textContent=[document.getElementById('catalogInputSecondary').value.trim(),document.getElementById('catalogInputUsuario').value.trim()].filter(Boolean).join(' · ')||'Registro de datos y perfil de acceso';
+                document.getElementById('catalogInputThird').type='text';
+            }
+            hd210Modal.classList.remove('hidden');
+            if(type==='Personal')hd210Modal.firstElementChild.scrollTop=0;
             window.HDFirmas188?.open(type,index===null?'':document.getElementById('catalogInputUsuario').value);
         }
 
@@ -6813,5 +6831,48 @@ window.hdNotif191OpenRecord_=async function(n){
 <style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=REV208"></script>
+
+<style id="hd210-personal-style">
+#catalogModal .hd210-only{display:none!important}
+#catalogModal.hd210-personal .hd210-only{display:block!important}
+#catalogModal.hd210-personal{font-family:inherit;color:#17365b}
+#catalogModal.hd210-personal>div{width:min(900px,100%)!important;max-width:900px!important;max-height:90dvh!important;padding:0!important;overflow:auto!important;border-radius:16px!important;background:#fff!important;display:block;scroll-padding-top:88px;scroll-padding-bottom:76px}
+#catalogModal.hd210-personal>div>div:first-child{position:sticky;top:0;z-index:5;background:#123366;color:#fff;padding:18px 24px!important;margin:0!important;gap:12px;border:0!important}
+#catalogModal.hd210-personal #catalogModalTitle{font-size:22px!important;line-height:1.25;color:#fff!important;font-weight:750;margin:0}
+#catalogModal.hd210-personal .hd210-subtitle{font-size:13px;color:#d5e4fa;margin:4px 0 0}
+#catalogModal.hd210-personal .hd210-close{width:auto!important;height:38px!important;padding:0 13px!important;gap:8px;border:1px solid #6586b1;background:#254b7c!important;color:#fff!important;border-radius:8px!important;font-size:13px;font-weight:700;flex-shrink:0}
+#catalogModal.hd210-personal .hd210-close:hover{background:#356096!important}
+#catalogModal.hd210-personal #catalogForm{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:18px 24px 0;margin:0!important;font-size:14px;line-height:1.45}
+#catalogModal.hd210-personal #catalogForm>*{margin:0!important;min-width:0}
+#catalogModal.hd210-personal #catalogForm>div:has(>#catalogInputValue),#catalogModal.hd210-personal .hd210-identity,#catalogModal.hd210-personal .hd210-section,#catalogModal.hd210-personal #catalogPersonalFieldsContainer,#catalogModal.hd210-personal #firma188Panel,#catalogModal.hd210-personal .hd210-footer{grid-column:1/-1}
+#catalogModal.hd210-personal .hd210-identity{display:flex!important;align-items:center;gap:12px;border:1px solid #d0ddef;background:#f0f5fc;border-radius:10px;padding:12px 14px}
+#catalogModal.hd210-personal .hd210-identity>i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#dbe7f8;color:#17396f;flex:none}
+#catalogModal.hd210-personal .hd210-identity strong{display:block;font-size:16px;color:#17396f;overflow-wrap:anywhere}
+#catalogModal.hd210-personal .hd210-identity span{display:block;font-size:12px;color:#536d8e;overflow-wrap:anywhere}
+#catalogModal.hd210-personal .hd210-section{display:flex!important;align-items:center;gap:8px;background:#e8eef7;color:#17396f;font-size:15px;font-weight:750;padding:10px 12px;border-radius:7px;margin:0!important}
+#catalogModal.hd210-personal .hd210-section span{margin-left:auto;font-size:12px;font-weight:500;color:#536d8e}
+#catalogModal.hd210-personal #catalogPersonalFieldsContainer:not(.hidden){display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;padding:0!important;border:0!important}
+#catalogModal.hd210-personal #catalogPersonalFieldsContainer>*{margin:0!important;min-width:0}
+#catalogModal.hd210-personal #catalogPersonalFieldsContainer .grid{display:contents!important}
+#catalogModal.hd210-personal #catalogPersonalFieldsContainer .grid>div:last-child{grid-column:1/-1}
+#catalogModal.hd210-personal #catalogForm label{font-size:13px!important;font-weight:650!important;text-transform:none!important;letter-spacing:0!important;color:#334863!important}
+#catalogModal.hd210-personal #catalogForm input:not([type=hidden]):not([type=file]),#catalogModal.hd210-personal #catalogForm select{font-family:inherit;font-size:14px!important;min-height:42px;padding-top:9px!important;padding-bottom:9px!important;font-weight:500!important;box-shadow:none!important;min-width:0}
+#catalogModal.hd210-personal #firma188Panel:not(.hidden){display:block!important;padding:0!important;border:0!important}
+#catalogModal.hd210-personal .hd210-old-sign-label{display:none!important}
+#catalogModal.hd210-personal .hd210-sign-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}
+#catalogModal.hd210-personal .hd210-sign-preview{min-height:112px;display:flex;align-items:center;justify-content:center;background:#f5f8fc;border:1px dashed #bccde1;border-radius:9px;padding:9px;text-align:center}
+#catalogModal.hd210-personal .hd210-sign-empty{color:#64748b;font-size:12px}
+#catalogModal.hd210-personal .hd210-sign-empty i{display:block;font-size:26px;color:#94a3b8;margin-bottom:6px}
+#catalogModal.hd210-personal #firma188Preview:not(.hidden)+.hd210-sign-empty{display:none!important}
+#catalogModal.hd210-personal .hd210-sign-actions{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#catalogModal.hd210-personal #firma188File{font-size:12px!important;padding:5px;max-width:100%;color:#536d8e}
+#catalogModal.hd210-personal #firma188File::file-selector-button{background:#e8eff9;color:#1555a8;border:1px solid #bccde1;border-radius:6px;font-weight:700;padding:8px;margin-right:8px;cursor:pointer}
+#catalogModal.hd210-personal #firma188Remove{border:1px solid #e4bfc4;border-radius:6px;padding:6px 10px;font-size:12px}
+#catalogModal.hd210-personal .hd210-hint{font-size:12px;color:#64748b;line-height:1.45}
+#catalogModal.hd210-personal .hd210-footer{position:sticky;bottom:0;z-index:4;background:#f0f4fa;border-top:1px solid #d4dfec!important;margin:4px -24px 0!important;padding:12px 24px!important;align-items:center;gap:10px;box-shadow:0 -4px 12px #17365b0a}
+#catalogModal.hd210-personal .hd210-footer>span{margin-right:auto!important}
+#catalogModal.hd210-personal .hd210-footer>button{font-size:13px!important;margin:0!important;white-space:nowrap;min-height:40px}
+@media(max-width:640px){#catalogModal.hd210-personal>div{max-height:95dvh!important;border-radius:12px!important}#catalogModal.hd210-personal>div>div:first-child{padding:12px 14px!important}#catalogModal.hd210-personal #catalogModalTitle{font-size:18px!important}#catalogModal.hd210-personal #catalogForm{grid-template-columns:minmax(0,1fr);padding:12px 14px 0;gap:10px}#catalogModal.hd210-personal #catalogPersonalFieldsContainer:not(.hidden),#catalogModal.hd210-personal .hd210-sign-grid{grid-template-columns:minmax(0,1fr)}#catalogModal.hd210-personal .hd210-footer{margin:4px -14px 0!important;padding:10px 14px!important;flex-wrap:wrap}#catalogModal.hd210-personal .hd210-footer>span{width:100%}#catalogModal.hd210-personal #catalogForm input:not([type=hidden]):not([type=file]),#catalogModal.hd210-personal #catalogForm select{font-size:16px!important}}
+</style>
 </body>
 </html>
