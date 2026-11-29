@@ -2087,6 +2087,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                                 <option value="Operador Documentos/OM5/UIA">Operador Documentos / OM5 / UIA</option>
                                 <option value="Asistente Documentos/OM5/UIA">Asistente Documentos / OM5 / UIA</option>
                                 <option value="Visitante OM5">Visitante OM5 / UIA</option>
+                                <option value="Operador Montaje OM5">Operador de Montaje OM5</option>
                             </select>
                         </div>
                     </div>
@@ -2971,6 +2972,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 'administrador om5':'Administrador OM5','administrador om5/uia':'Administrador OM5',
                 'asistente om5':'Asistente OM5','asistente om5/uia':'Asistente OM5',
                 'operador om5':'Operador OM5','operador om5/uia':'Operador OM5',
+                'operador montaje om5':'Operador Montaje OM5','operador de montaje om5':'Operador Montaje OM5',
                 'visitante om5':'Visitante OM5','visitante om5/uia':'Visitante OM5',
                 'operador documentos/om5/uia':'Operador Documentos/OM5/UIA',
                 'operador documento/om5/uia':'Operador Documentos/OM5/UIA',
@@ -2987,18 +2989,18 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
              'Operador Documentos/OM5/UIA':'Operador','Asistente Documentos/OM5/UIA':'Asistente',
              'Visitante documento':'Visita'})[rol] || rol;
         }
-        function hdEsSoloOM5_(rol) {return ['Administrador OM5','Operador OM5','Asistente OM5','Visitante OM5'].includes(rol);}
+        function hdEsSoloOM5_(rol) {return ['Administrador OM5','Operador OM5','Asistente OM5','Visitante OM5','Operador Montaje OM5'].includes(rol);}
         function hdPuedeModulo_(modulo){
           if(!currentUser)return false;
           const rol=currentUser.tipo;
           if(modulo==='Documentos')return ['Administrador','Administrador documentos','Asistente Documentos','Operador Documentos','Visitante documento','Asistente','Operador','Visita','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(rol);
-          return ['OM5','UIA'].includes(modulo)&&['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(rol);
+          return ['OM5','UIA'].includes(modulo)&&['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(rol);
         }
         function hdEtiquetaRol_(rol){
           return ({'Administrador Total':'Administrador','Administrador documentos':'Administrador Documentos',
             'Visitante documento':'Visitante Documentos',
             'Administrador OM5':'Administrador OM5 / UIA','Asistente OM5':'Asistente OM5 / UIA',
-            'Operador OM5':'Operador OM5 / UIA','Visitante OM5':'Visitante OM5 / UIA',
+            'Operador OM5':'Operador OM5 / UIA','Visitante OM5':'Visitante OM5 / UIA','Operador Montaje OM5':'Operador de Montaje OM5',
             'Operador Documentos/OM5/UIA':'Operador Documentos / OM5 / UIA',
             'Asistente Documentos/OM5/UIA':'Asistente Documentos / OM5 / UIA',
             'Asistente':'Asistente Documentos','Operador':'Operador Documentos','Visita':'Visitante Documentos'})[rol]||rol;
@@ -3020,14 +3022,14 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function applyUserPermissions() {
             if (!currentUser) return;
             window.HDInspecciones?.syncPermissions();
-            const isVisita = hdRolDocJS_(currentUser.tipo) === 'Visita' || currentUser.tipo === 'Visitante OM5';
+            const isVisita = hdRolDocJS_(currentUser.tipo) === 'Visita' || ['Visitante OM5','Operador Montaje OM5'].includes(currentUser.tipo);
             const isAdmin = ['Administrador','Administrador Total'].includes(String(currentUser.tipo));
-            const isAmpliaciones = ['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);
+            const isAmpliaciones = ['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);
             const canPerson = hdPuedeAdministrarUsuarios_();
             hdSincronizarModulos_();
             const canBackup = hdPuedeRespaldar_();
             const canDocs = hdPuedeModulo_('Documentos');
-            const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones;
+            const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones||currentUser.tipo==='Operador Montaje OM5';
             for (const [k,visible] of [['personal',canPerson],['copias',canBackup],['dash-ampl',isAmpliaciones],['reportes',canDocs||isAmpliaciones]]) {
                 const btn=document.getElementById('tab-btn-'+k);
                 if(btn) btn.style.display=visible?'':'none';
@@ -3053,7 +3055,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const execDoc = document.getElementById('hdKpiDocCard');
             if(execDoc) execDoc.style.display = canDocs ? '' : 'none';
             document.querySelectorAll('[data-hd-doc-action]').forEach(el=>el.style.display=canDocs && !isVisita?'':'none');
-            document.querySelectorAll('[data-hd-ampl-action]').forEach(el=>el.style.display=isAmpliaciones&&!String(currentUser.tipo).includes('Visitante')?'':'none');
+            document.querySelectorAll('[data-hd-ampl-action]').forEach(el=>el.style.display=isAmpliaciones&&!isVisita?'':'none');
             const execCopy=document.getElementById('hdExecBackup');if(execCopy)execCopy.style.display=canBackup?'':'none';
             const rolesMenu=document.getElementById('hdRoles208Launch');if(rolesMenu)rolesMenu.hidden=!isAdmin;
             const menuConfig=document.getElementById('hdMenuConfig');if(menuConfig)menuConfig.style.display=isAdmin?'':'none';
@@ -5452,7 +5454,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (tabId === 'personal' && !hdPuedeAdministrarUsuarios_()) return;
             if (tabId === 'copias' && !hdPuedeRespaldar_()) return;
             if (tabId === 'dash-ampl' && !hdAccesoAmpliaciones_()) return;
-            if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
+            if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
 
             if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
             const hdiLeaving=['inspecciones-om5','dash-insp-om5'].some(k=>k!==tabId&&!document.getElementById('tab-'+k)?.classList.contains('hidden'));
@@ -5661,7 +5663,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
   <div class="hd-ampl-preview-footer"><a id="hdAmplPreviewDownload" hidden>Descargar archivo</a></div>
  </div>
 </div>
-<script src="./ampliaciones-ui.js?v=REV197"></script>
+<script src="./ampliaciones-ui.js?v=REV209"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=REV190"></script>
 <script>
