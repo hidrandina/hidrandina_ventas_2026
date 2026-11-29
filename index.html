@@ -1746,7 +1746,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
   <p id="hdBackupEstado" role="status" aria-live="polite"></p><div id="hdBackupResultados"></div>
   <div id="hdBackupAviso" class="hd-backup-notice" role="alert" hidden></div>
 </section>
-        <section id="tab-personal" class="hidden hd-ampl-section"><h2 class="text-xl font-bold">Administración general de Personal y usuarios</h2><p>Usuarios y roles transversales. Se conserva la hoja Personal de la base documental.</p><div id="hdPersonalPanel" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section>
+        <section id="tab-personal" class="hidden hd-ampl-section"><h2 class="text-xl font-bold">Personal y usuarios</h2><p class="hd219-subtitle">Administración de cuentas de acceso y perfiles del sistema.</p><div id="hdPersonalPanel"></div></section>
         <!-- TAB 1: DOCUMENTOS -->
         <section id="tab-documentos" class="space-y-6">
             <div class="hd-title-row"><div class="hd-title-icon"><i class="fa-regular fa-file-lines"></i></div><div><h2>Gestión de Documentos</h2><p>Administra, registra y controla los documentos de la organización.</p></div></div>
@@ -1893,8 +1893,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <div class="flex items-center space-x-2 text-blue-600 font-extrabold text-sm"><i class="fa-solid fa-users"></i><span>Personal</span></div>
-                        <button id="btnAñadirPersonal" onclick="openCatalogModal('Personal')" class="text-xs bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-bold transition shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Añadir</button>
+                        <div class="flex items-center space-x-2 text-blue-600 font-extrabold text-sm"><i class="fa-solid fa-users"></i><span>Usuarios registrados</span></div>
+                        <button id="btnAñadirPersonal" onclick="openCatalogModal('Personal')" class="text-xs bg-blue-50 text-blue-600 hover:bg-blue-100 px-3 py-1.5 rounded-xl font-bold transition shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Nuevo usuario</button>
                     </div>
                     <div id="managePersonalList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1"></div>
                 </div>
@@ -4328,7 +4328,29 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 }
 </style>
 
-</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p></body></html>`;
+</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><style id="hd219-personal-style">
+#tab-personal .hd219-subtitle{font-size:13px;color:#526984;margin:6px 0 18px;line-height:1.5}
+#hdPersonalPanel{display:block;min-width:0;width:100%}
+#hdPersonalPanel>.bg-white{width:100%;min-width:0;padding:20px!important;border-radius:14px!important}
+#hdPersonalPanel #managePersonalList{max-height: min(65vh,650px)!important;overflow:auto!important;padding:0!important;border:1px solid #d4e0ef;border-radius:10px}
+#managePersonalList .hd219-personal-table{width:100%;min-width:860px;border-collapse:separate;border-spacing:0;font-size:13px;color:#18365f;line-height:1.5;text-align:left}
+#managePersonalList .hd219-personal-table th{position:sticky;top:0;z-index:1;background:#17396f;color:white;font-weight:700;padding:12px 10px;text-align:left;white-space:nowrap}
+#managePersonalList .hd219-personal-table td{padding:12px 10px;border-bottom:1px solid #dce5f1;vertical-align:middle;overflow-wrap:anywhere}
+#managePersonalList .hd219-personal-table tbody tr:nth-child(even){background:#f1f5fb}
+#managePersonalList .hd219-personal-table tbody tr:nth-child(odd){background:white}
+#managePersonalList .hd219-personal-table tbody tr:hover{background:#e8f0fc}
+#managePersonalList .hd219-personal-table :is(th,td):first-child{text-align:center;width:48px}
+#managePersonalList .hd219-name{font-weight:700;min-width:150px}
+#managePersonalList .hd219-role{display:inline-block;color:#18477d;background:#e8f0fb;border-radius:6px;padding:4px 7px;font-size:12px;font-weight:600}
+#managePersonalList .hd219-actions{display:flex;gap:6px;justify-content:center}
+#managePersonalList .hd219-actions button{width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;border-radius:7px!important;border:1px solid #b9ccec!important;background:#edf4ff!important;color:#1556ae!important}
+#managePersonalList .hd219-actions button.hd219-delete{border-color:#efb8bb!important;background:#fff0f0!important;color:#ba3038!important}
+#managePersonalList .hd219-actions button:hover:not(:disabled){filter:brightness(.94)}
+#managePersonalList .hd219-empty{padding:24px;text-align:center;color:#526984;font-size:13px}
+#hdPersonalPanel #btnAñadirPersonal{background:#1556ae!important;color:#fff!important;border:1px solid #1556ae!important;min-height:40px;font-size:13px!important;padding:8px 14px!important}
+@media(max-width:640px){#hdPersonalPanel>.bg-white{padding:12px!important}#hdPersonalPanel #managePersonalList{max-height:65vh!important}}
+</style>
+</body></html>`;
         }
         async function compartirExpedienteConsulta() {
             const idx=expedienteConsultaIndice;
@@ -4808,34 +4830,18 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function renderCatalogsManagement() {
             const isAdmin = currentUser && hdRolDocJS_(currentUser.tipo) === 'Administrador';
 
-            document.getElementById('managePersonalList').innerHTML = (!appData.Personal || appData.Personal.length === 0) ? '<p class="text-xs text-slate-400 py-3 text-center">Sin registros</p>' :
-                appData.Personal.map((p, i) => {
-                    const nom = typeof p === 'object' ? (p.Nombre_Completo || p.Nombre || p[1] || '') : p;
-                    const cargo = typeof p === 'object' ? (p.Cargo_Area || p.Cargo || p[2] || '') : '';
-                    const correo = typeof p === 'object' ? (p.Correo_Electronico || p.Correo || p[3] || '') : '';
-                    
-                    const usuario = typeof p === 'object' ? (p.usuario || p.Usuario || p['USUARIO'] || p[4] || '') : '';
-
-                    const tipo = typeof p === 'object' ? (p.tipo_usuario || p.Tipo_Usuario || p['TIPO_USUARIO'] || p[6] || 'Operador') : 'Operador';
-
-                    return `<div class="py-3.5 flex justify-between items-start text-xs border-b border-slate-100">
-                        <div class="space-y-1">
-                            <span class="font-extrabold text-slate-900 text-sm block">${nom}</span>
-                            ${cargo ? '<span class="text-slate-600 font-semibold block"><i class="fa-solid fa-briefcase mr-1 text-slate-400"></i>'+cargo+'</span>' : ''}
-                            ${correo ? '<span class="text-blue-600 font-semibold block"><i class="fa-regular fa-envelope mr-1"></i>'+correo+'</span>' : ''}
-                            
-                            <!-- TARJETA VISUAL AMPLIADA CON USUARIO, CLAVE Y TIPO DE USUARIO -->
-                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 mt-2 space-y-1">
-                                <span class="text-slate-800 block font-bold"><i class="fa-solid fa-user mr-1 text-indigo-500"></i>Usuario: <span class="text-indigo-700 font-extrabold">${usuario || 'No asignado'}</span></span>
-                                <span class="text-emerald-700 block font-extrabold text-[11px]"><i class="fa-solid fa-shield-halved mr-1"></i>Rol: ${tipo}</span>
-                            </div>
-                        </div>
-                        ${isAdmin ? `<div class="space-x-1 flex items-center pt-1">
-                            <button onclick="editCatalogItem('Personal', ${i})" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteCatalogItem('Personal', ${i})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
-                        </div>` : ''}
-                    </div>`;
-                }).join('');
+            // REV219: presentación tabular exclusiva del listado de personal.
+            const personalList = document.getElementById('managePersonalList');
+            const personalRows = Array.isArray(appData.Personal) ? appData.Personal : [];
+            const escPersonal = escapeHtmlSustento;
+            personalList.innerHTML = personalRows.length ? `<table class="hd219-personal-table" aria-label="Personal y usuarios"><thead><tr><th scope="col">N.º</th><th scope="col">Nombre completo</th><th scope="col">Cargo / área</th><th scope="col">Correo institucional</th><th scope="col">Usuario</th><th scope="col">Perfil de acceso</th>${isAdmin ? '<th scope="col">Acciones</th>' : ''}</tr></thead><tbody>${personalRows.map((p,i)=>{
+                const nom = typeof p === 'object' ? (p.Nombre_Completo || p.Nombre || p[1] || '') : p;
+                const cargo = typeof p === 'object' ? (p.Cargo_Area || p.Cargo || p[2] || '') : '';
+                const correo = typeof p === 'object' ? (p.Correo_Electronico || p.Correo || p[3] || '') : '';
+                const usuario = typeof p === 'object' ? (p.usuario || p.Usuario || p['USUARIO'] || p[4] || '') : '';
+                const tipo = typeof p === 'object' ? (p.tipo_usuario || p.Tipo_Usuario || p['TIPO_USUARIO'] || p[6] || 'Operador') : 'Operador';
+                return `<tr><td>${i+1}</td><td class="hd219-name">${escPersonal(nom||'—')}</td><td>${escPersonal(cargo||'—')}</td><td>${escPersonal(correo||'—')}</td><td>${escPersonal(usuario||'No asignado')}</td><td><span class="hd219-role">${escPersonal(tipo)}</span></td>${isAdmin ? `<td><div class="hd219-actions"><button type="button" onclick="editCatalogItem('Personal', ${i})" class="hd219-edit" title="Editar" aria-label="Editar"><i class="fa-solid fa-pen"></i></button><button type="button" onclick="deleteCatalogItem('Personal', ${i})" class="hd219-delete" title="Eliminar" aria-label="Eliminar"><i class="fa-solid fa-trash"></i></button></div></td>` : ''}</tr>`;
+            }).join('')}</tbody></table>` : '<p class="hd219-empty">No hay usuarios registrados.</p>';
 
             document.getElementById('manageEstadosList').innerHTML = (!appData.Estados || appData.Estados.length === 0) ? '<p class="text-xs text-slate-400 py-3 text-center">Sin registros</p>' :
                 appData.Estados.map((e, i) => {
