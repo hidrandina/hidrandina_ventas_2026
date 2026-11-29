@@ -1521,7 +1521,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
             <div class="flex items-center space-x-3">
                 <button type="button" id="hdNotif191Bell" hidden title="Notificaciones y alertas" aria-label="Notificaciones y alertas" class="relative p-2 text-slate-200 rounded-xl border border-white/10"><i class="fa-solid fa-bell"></i><span id="hdNotif191Count" hidden></span></button>
-                <button type="button" id="firma188Profile" title="Mi firma" class="p-2 text-slate-200 rounded-xl border border-white/10"><i class="fa-solid fa-signature"></i> <span class="hidden sm:inline">Mi firma</span></button>
                 <span id="userSessionBadge" class="hidden sm:inline-block text-xs font-bold text-slate-200 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10"></span>
                 <button onclick="logoutSession()" class="p-2.5 text-rose-300 hover:text-white hover:bg-rose-500/20 rounded-xl transition shadow-sm border border-rose-400/30" title="Cerrar Sesión">
                     <i class="fa-solid fa-right-from-bracket text-sm"></i>
@@ -1566,6 +1565,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-catalogos" class="tab-btn hd-side-item" onclick="switchTab('catalogos')"><i class="fa-solid fa-layer-group"></i><span>Gestión de catálogos</span></button>
       <button id="tab-btn-copias" class="tab-btn hd-side-item" onclick="switchTab('copias')"><i class="fa-solid fa-database"></i><span>Copias de seguridad</span></button>
       <button id="hdMenuConfig" class="hd-side-item" onclick="hdCloseMenu();openConfigModal()"><i class="fa-solid fa-gear"></i><span>Configuración del sistema</span></button>
+      <button type="button" id="firma188Profile" class="hd-side-item" title="Autorización de mi firma" aria-label="Autorización de mi firma"><i class="fa-solid fa-signature"></i><span>Autorización de mi firma</span></button>
       <button id="hdMenuSalir" type="button" class="hd-side-item hd-side-logout" onclick="hdCloseMenu();logoutSession()" title="Cerrar sesión de HIDRANDINA" aria-label="Salir y cerrar sesión"><i class="fa-solid fa-right-from-bracket"></i><span>Salir</span></button>
     </nav>
 
