@@ -55,6 +55,13 @@ const css=el('style');css.textContent=`#hdBandeja195[hidden],#hdBandeja195 [hidd
 #hdBandeja195 [data-page],#hdBandeja195 .hb-toolbar small{font-size:12px}
 @media(max-width:1100px){#hdBandeja195 .hb-filter-actions{grid-column:1/-1}}
 @media(max-width:650px){#hdBandeja195 header strong{font-size:18px}#hdBandeja195 header small{font-size:12px}#hdBandeja195 h3,#hdBandeja195 summary{font-size:14px}#hdBandeja195 .hb-kpi button{min-height:90px}#hdBandeja195 .hb-sources label{font-size:12px;justify-content:center}}
+
+/* REV201: emphasis of the two activity source selectors only */
+#hdBandeja195 .hb-sources label{box-sizing:border-box;min-height:58px;font-size:20px;font-weight:700;line-height:1.25;align-items:center;justify-content:center;text-align:center;gap:8px;color:#17396f}
+#hdBandeja195 .hb-sources label>span{font-size:inherit;font-weight:700;line-height:inherit;overflow-wrap:normal;word-break:normal}
+#hdBandeja195 .hb-sources label>i{font-size:22px;flex-shrink:0}
+#hdBandeja195 .hb-sources label>input{flex-shrink:0}
+@media(max-width:650px){#hdBandeja195 .hb-sources label{min-height:58px;font-size:16px;padding:8px 5px;gap:5px}#hdBandeja195 .hb-sources label>i{font-size:18px}}
 `;document.head.append(css);
 const q=s=>modal.querySelector(s),size=25;let data=[],summaryRows=[],indicator='',termIndicator='',filtered=[],source='',authorized=[],owner='',generation=0,page=0,busy=false,consulting=false,observer=null,applied={},catalogs={},dateLabel='';
 const configs={
