@@ -1535,7 +1535,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             <div class="flex items-center space-x-3">
                 <button type="button" id="hdNotif191Bell" hidden title="Notificaciones y alertas" aria-label="Notificaciones y alertas" class="relative p-2 text-slate-200 rounded-xl border border-white/10"><i class="fa-solid fa-bell"></i><span id="hdNotif191Count" hidden></span></button>
                 <span id="userSessionBadge" class="hidden sm:inline-block text-xs font-bold text-slate-200 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10"></span>
-                <button type="button" id="hd224ChangeKey" title="Cambiar mi contraseña" aria-label="Cambiar mi contraseña" hidden><i class="fa-solid fa-key" aria-hidden="true"></i></button>
                 <button onclick="logoutSession()" class="p-2.5 text-rose-300 hover:text-white hover:bg-rose-500/20 rounded-xl transition shadow-sm border border-rose-400/30" title="Cerrar Sesión">
                     <i class="fa-solid fa-right-from-bracket text-sm"></i>
                 </button>
@@ -6817,7 +6816,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <div id="hdiPreview" hidden role="dialog" aria-modal="true" aria-labelledby="hdiPreviewTitle"><div><div class="hdi-info"><h3 id="hdiPreviewTitle">Vista previa</h3><a id="hdiPreviewDownload" class="hdi-btn hdi-outline" download><i class="fa-solid fa-download"></i> Descargar</a><button type="button" class="hdi-btn" data-hdi-act="preview-close">Cerrar</button></div><div id="hdiPreviewContent"></div></div></div>
 <script src="./firmas-personal.js?v=REV204"></script>
 <script src="./informes-inspeccion-om5.js?v=REV189"></script>
-<script src="./inspecciones-om5.js?v=REV225"></script>
+<script src="./inspecciones-om5.js?v=REV217"></script>
 <script>
 window.hdNotif191OpenRecord_=async function(n){
  const t=window.hidraSessionToken;if(!t)throw Error('Sesión requerida.');
@@ -6903,7 +6902,5 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
-<link rel="stylesheet" href="./cambiar-clave.css?v=REV224">
-<script src="./cambiar-clave.js?v=REV224"></script>
 </body>
 </html>
