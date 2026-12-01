@@ -69,7 +69,10 @@ async function syncAll(){if(syncing||!navigator.onLine||!allowed())return;syncin
  await refreshRecord(item.id);await del(item.id);
  }
  const left=await count();if(form)setStatus(form,left?'Quedan '+left+' pendientes de sincronización.':'Todo el trabajo de campo está sincronizado.','ok');
- if(!left){window.HDInspecciones?.reset?.();await window.HDInspecciones?.enter?.('ops');}
+ if(!left){
+  // REV225: al sincronizar la cola offline, refrescar sin borrar el expediente abierto.
+  await window.HDInspecciones?.enter?.('ops');
+ }
  }finally{syncing=false;}}
 function updateEvidenceLabels(form){
  const check=$('.hdi162-checklist',form);let evidence=[];try{evidence=JSON.parse(check?.dataset.evidence||'[]');}catch(e){}
@@ -80,7 +83,10 @@ function bind(){
  document.addEventListener('click',async e=>{
   const cap=e.target.closest('[data-hdcampo-capture]');if(cap){const form=cap.closest('.hdi168-work'),req=cap.dataset.hdcampoCapture,reqInput=$('#hdiAttachmentReq',form);if(reqInput)reqInput.value=req;const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.matchMedia?.('(max-width: 700px)').matches;const input=mobile?($('#hdiEvidenceCamera',form)||$('#hdiEvidenceFile',form)):($('#hdiEvidenceFile',form)||$('#hdiEvidenceCamera',form));if(input)input.click();else alert('No está disponible el selector de fotografías.');return;}
   const action=e.target.closest('[data-hdcampo="sync"]');if(action){e.preventDefault();e.stopImmediatePropagation();const form=rootForm();try{await syncAll();}catch(err){setStatus(form,err.message,'error');}return;}
-  const b=e.target.closest('[data-hdi-act="save"],[data-hdi-act="submit"],[data-hdi-act="upload"]');if(!b)return;const form=rootForm(),id=recordId(form);if(!form||!isActiveFor(id))return;if(navigator.onLine&&b.dataset.hdiAct!=='upload')return;
+  const b=e.target.closest('[data-hdi-act="save"],[data-hdi-act="submit"],[data-hdi-act="upload"]');if(!b)return;const form=rootForm(),id=recordId(form);if(!form||!isActiveFor(id))return;
+  // REV225: con conexión, las operaciones se ejecutan en el módulo principal.
+  // La cola local solo interviene sin conexión; evita abandonar el formulario tras adjuntar.
+  if(navigator.onLine)return;
   e.preventDefault();e.stopImmediatePropagation();try{await queueCurrent(b.dataset.hdiAct==='upload'||!!selectedFile(form),b.dataset.hdiAct==='submit');}catch(err){setStatus(form,err.message,'error');}
  },true);
  document.addEventListener('change',async e=>{
