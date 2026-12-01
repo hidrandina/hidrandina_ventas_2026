@@ -1552,6 +1552,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             <div class="flex items-center space-x-3">
                 <button type="button" id="hdNotif191Bell" hidden title="Notificaciones y alertas" aria-label="Notificaciones y alertas" class="relative p-2 text-slate-200 rounded-xl border border-white/10"><i class="fa-solid fa-bell"></i><span id="hdNotif191Count" hidden></span></button>
                 <span id="userSessionBadge" class="hidden sm:inline-block text-xs font-bold text-slate-200 bg-white/10 px-3 py-1.5 rounded-xl border border-white/10"></span>
+                <button type="button" id="hdCuentaBtn" hidden onclick="window.HDCuentaUI?.open()" class="p-2.5 text-slate-200 hover:text-white hover:bg-white/15 rounded-xl transition shadow-sm border border-white/10" title="Mi perfil y cambio de contraseña" aria-label="Mi perfil y cambio de contraseña">
+                    <i class="fa-solid fa-user-gear text-sm"></i>
+                </button>
                 <button onclick="logoutSession()" class="p-2.5 text-rose-300 hover:text-white hover:bg-rose-500/20 rounded-xl transition shadow-sm border border-rose-400/30" title="Cerrar Sesión">
                     <i class="fa-solid fa-right-from-bracket text-sm"></i>
                 </button>
@@ -3132,6 +3135,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
               appData = {Documentos:[],Personal:[],Estados:[],Origenes:[],Alarmas:[],Adjuntos:[]};
               limpiarCacheAntigua_();
               hdSetAuthUI_('login');
+              window.HDCuentaUI?.sync();
               document.getElementById('userSessionBadge').classList.add('hidden');
               hidraCerrandoSesion = false;
             }
@@ -3288,6 +3292,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 currentUser = {nombre:u.nombre, usuario:u.usuario, tipo:u.tipo};
                 window.HDMenu214?.accept(data.profile215);
                 hdSetAuthUI_('app');
+                window.HDCuentaUI?.sync();
                 document.getElementById('userSessionBadge').innerText = `${currentUser.nombre} (${hdEtiquetaRol_(currentUser.tipo)})`;
                 document.getElementById('userSessionBadge').classList.remove('hidden');
                 applyUserPermissions();
@@ -5672,6 +5677,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           if(currentUser){
               window.HDMenu214?.accept(res.profile215);
               hdSetAuthUI_('app');
+              window.HDCuentaUI?.sync();
               document.getElementById('userSessionBadge').textContent=`${currentUser.nombre} (${hdEtiquetaRol_(currentUser.tipo)})`;
               document.getElementById('userSessionBadge').classList.remove('hidden');
               applyUserPermissions();
@@ -6929,5 +6935,6 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 
 <script src="./revision-om5.js?v=REV222"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
+<script src="./cuenta-ui.js?v=REV235"></script>
 </body>
 </html>
