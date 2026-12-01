@@ -438,7 +438,21 @@ body{background:#eef4fc!important}
 .hd-alert-item i{margin-right:7px}
 @media(max-width:1170px){.hd-executive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hd-quick-links{grid-row:auto;grid-column:span 2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.hd-quick-links h3{grid-column:span 2}}
 @media(max-width:900px){:root{--hd-top-height:0px}.hd-executive-sidebar{top:0!important;width:min(290px,83vw)!important;transform:translateX(-105%);transition:transform .22s ease;z-index:58;padding-top:73px}.hd-executive-sidebar.hd-menu-open{transform:translateX(0)}.hd-menu-toggle{display:flex;position:fixed;left:12px;bottom:14px;z-index:55;background:#0868df;color:white;border:0;border-radius:14px;align-items:center;gap:9px;padding:12px 15px;box-shadow:0 7px 21px #07356866;font-weight:800}.hd-menu-scrim.hd-scrim-active{display:block;position:fixed;inset:0;background:#081c3d99;z-index:57}.hd-menu-toggle.hd-menu-behind{z-index:56}#hdMainContent{margin-left:0!important;width:100%!important;padding:20px 14px 92px!important}.glass-header{position:relative!important}.hd-executive-kpis{gap:10px}.hd-kpi{min-height:98px;gap:11px;padding:12px}.hd-kpi i{font-size:28px}.hd-kpi strong{font-size:25px}.hd-kpi small{font-size:12px}.mobile-bottom-nav{display:none!important}}
-@media(max-width:620px){.hd-executive-intro{flex-direction:column}.hd-executive-kpis{grid-template-columns:1fr}.hd-kpi{justify-content:flex-start;min-height:85px;padding:13px 20px}.hd-kpi i{font-size:35px}.hd-kpi strong{font-size:29px}.hd-executive-grid{grid-template-columns:1fr}.hd-quick-links{grid-column:auto;grid-template-columns:1fr}.hd-quick-links h3{grid-column:auto}.hd-chart-holder{height:230px}}
+@media(max-width:620px){
+  .hd-executive-intro{flex-direction:column;gap:6px}
+  .hd-executive-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 14px}
+  .hd-kpi{justify-content:flex-start;min-height:78px;gap:9px;padding:11px}
+  .hd-kpi:last-child{grid-column:1 / -1}
+  .hd-kpi i{font-size:25px}
+  .hd-kpi strong{font-size:25px}
+  .hd-kpi small{font-size:11px}
+  .hd-executive-grid{grid-template-columns:1fr;gap:10px}
+  #tab-ejecutivo .hd-exec-card:has(.hd-chart-holder){display:none!important}
+  .hd-quick-links{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr));display:grid;gap:8px;padding:12px}
+  .hd-quick-links h3{grid-column:1 / -1;margin-bottom:2px}
+  .hd-action{min-height:48px;padding:9px;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+  .hd-executive-status{margin:5px 0;font-size:11px}
+}
 </style>
 <style id="hdSidebarContrastFix">
 /* REV04: corrige la colisión con los selectores antiguos body > nav.
@@ -1563,6 +1577,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-documentos" class="tab-btn hd-side-item" onclick="switchTab('documentos')"><i class="fa-regular fa-file-lines"></i><span>Gestión de Documentos</span></button>
       <button type="button" id="hdOM5Group197" class="hd-side-item" hidden aria-expanded="true"><i class="fa-solid fa-tower-broadcast"></i><span>Ampliaciones OM5</span><i class="fa-solid fa-chevron-down" style="margin-left:auto"></i></button>
       <button id="tab-btn-om5" class="tab-btn hd-side-item" onclick="switchTab('om5')"><i class="fa-solid fa-tower-broadcast"></i><span>Gestión de expedientes</span></button>
+      <button id="tab-btn-revision-om5" class="tab-btn hd-side-item" onclick="switchTab('revision-om5')" hidden><i class="fa-solid fa-file-circle-check"></i><span>Revisión de expedientes</span></button>
       <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de inspecciones</span></button>
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
@@ -1951,7 +1966,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
     <section id="tab-dash-insp-om5" class="hidden" data-hdi-root>
       <div class="hdi-shell"><header class="hdi-heading"><div><h2><i class="fa-solid fa-chart-column"></i> Dashboard Inspecciones OM5</h2><p>Seguimiento individual y consolidado, plazos y exportación Excel.</p></div><button type="button" class="hdi-btn" data-hdi-act="refresh"><i class="fa-solid fa-rotate"></i> Actualizar</button></header><div id="hdiDashStatus" class="hdi-status" role="status" aria-live="polite"></div><div id="hdiDashBody" class="hdi-root"></div></div>
     </section>
-    </main>
+    <section id="tab-revision-om5" class="hidden"></section>
+</main>
     </div><!-- /hd-executive-workspace -->
 
     <!-- MODAL: DOCUMENTO -->
@@ -4329,7 +4345,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 }
 </style>
 
-</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p></body></html>`;
+</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><link rel="stylesheet" href="revision-om5.css?v=REV221"><script src="revision-om5.js?v=REV221"></script>
+</body></html>`;
         }
         async function compartirExpedienteConsulta() {
             const idx=expedienteConsultaIndice;
@@ -5409,7 +5426,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         }
         let hdExecCharts=[];let hdExecRun=0;
         function hdExecText_(id,value){const el=document.getElementById(id);if(el)el.textContent=String(value);}
-        function hdExecGraph_(id,type,labels,values,colors){const canvas=document.getElementById(id);if(!canvas||!window.Chart)return;const ctx=canvas.getContext('2d');if(!ctx)return;hdExecCharts.push(new Chart(ctx,{type,data:{labels,datasets:[{label:'Expedientes',data:values,backgroundColor:colors,borderWidth:0,borderRadius:type==='bar'?5:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type!=='bar',position:'bottom'},tooltip:{enabled:true}},scales:type==='bar'?{y:{beginAtZero:true,ticks:{precision:0}}}:undefined}}));}
+        function hdExecGraph_(id,type,labels,values,colors){if(window.matchMedia("(max-width:620px)").matches)return;const canvas=document.getElementById(id);if(!canvas||!window.Chart)return;const ctx=canvas.getContext('2d');if(!ctx)return;hdExecCharts.push(new Chart(ctx,{type,data:{labels,datasets:[{label:'Expedientes',data:values,backgroundColor:colors,borderWidth:0,borderRadius:type==='bar'?5:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:type!=='bar',position:'bottom'},tooltip:{enabled:true}},scales:type==='bar'?{y:{beginAtZero:true,ticks:{precision:0}}}:undefined}}));}
         async function hdRenderExecutive(){
           const job=++hdExecRun;
           hdExecCharts.forEach(c=>{try{c.destroy()}catch(_){}});hdExecCharts=[];
@@ -5499,6 +5516,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (tabId === 'catalogos' || tabId === 'personal') renderCatalogsManagement();
             if (tabId === 'catalogos' && !window.hdAmplCatReady) hdAmplCatCargar();
             if (tabId === 'dash-ampl') hdMostrarDashboardAmpl();
+            if (tabId === 'revision-om5') window.HDRevisionOM5?.load();
             if (tabId === 'inspecciones-om5') window.HDInspecciones?.enter('ops');
             if (tabId === 'dash-insp-om5') window.HDInspecciones?.enter('dash');
             if (tabId === 'reportes') {hdSincronizarModulos_(); if(hdPuedeModulo_(document.getElementById('hdRepModulo').value))hdReporteVista();}
@@ -6822,6 +6840,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script>
 window.hdNotif191OpenRecord_=async function(n){
  const t=window.hidraSessionToken;if(!t)throw Error('Sesión requerida.');
+ if(n.module==='Revisión OM5'){await window.HDRevisionOM5.open(n.ref);return;}
  if(n.module==='Personal'){document.getElementById('firma188Profile').click();return;}
  if(n.module==='Documentos'){if(!hdPuedeModulo_('Documentos'))throw Error('Sin acceso al módulo documental.');if(!await fetchData()||t!==window.hidraSessionToken)throw Error('No se pudo actualizar la consulta.');const i=appData.Documentos.findIndex(d=>String(getProp(d,['ID', 'Id',0]))===String(n.ref));if(i<0)throw Error('El documento ya no está disponible.');await switchTab('documentos');if(document.getElementById('tab-documentos').classList.contains('hidden'))throw Error('No se pudo abrir el módulo.');verAdjuntosDocumento(i);return;}
  if(n.module==='Inspecciones OM5'){if(!window.HDInspecciones?.allowed())throw Error('Sin acceso a inspecciones OM5.');if(!n.ref)throw Error('Expediente no disponible.');if(!(await window.HDInspecciones.canLeave()))throw Error('Conserva o descarta primero el trabajo actual.');await window.HDInspecciones.consultExpediente(n.ref,n.description,n.inspectionId);return;}
@@ -6829,10 +6848,10 @@ window.hdNotif191OpenRecord_=async function(n){
  throw Error('Módulo no disponible.');
 };
 </script>
-<script src="./notificaciones-ui.js?v=REV206"></script>
+<script src="./notificaciones-ui.js?v=REV221"></script>
 <script src="./observaciones-om5.js?v=REV221"></script>
 <script src="./bandeja-trabajo.js?v=REV217"></script>
-<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=REV215"></script>
 
@@ -6882,7 +6901,7 @@ window.hdNotif191OpenRecord_=async function(n){
 html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
 html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
-<script src="permisos-menu.js?v=REV215"></script>
+<script src="permisos-menu.js?v=REV221"></script>
 <style id="hd-report-detail-professional">
 /* Presentacion local del reporte detallado. No altera otros modulos. */
 #tab-reportes > .hd-num-detail{box-sizing:border-box;min-width:0;margin:20px 0 0;padding:0;border:1px solid #cbdcf5;border-radius:16px;background:#fff;box-shadow:0 5px 18px #113f800d}

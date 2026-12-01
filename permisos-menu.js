@@ -1,11 +1,11 @@
 /* REV215: menú por perfil autenticado. No sustituye las autorizaciones operativas. */
 (function(){'use strict';
-const $=id=>document.getElementById(id), tabs=['ejecutivo','documentos','om5','inspecciones-om5','uia','ocr','dashboard','dash-ampl','dash-insp-om5','reportes','personal','catalogos','copias'];
+const $=id=>document.getElementById(id), tabs=['ejecutivo','documentos','om5','revision-om5','inspecciones-om5','uia','ocr','dashboard','dash-ampl','dash-insp-om5','reportes','personal','catalogos','copias'];
 const extra={tray:'hdBandeja195Launch',obs:'hdObs193Launch',memo:'hdMemoLaunch',roles:'hdRoles208Launch',config:'hdMenuConfig',firma:'firma188Profile',salir:'hdMenuSalir'};
 const all=[...tabs,...Object.keys(extra)];let snapshot=null,owner='';
 function role(){return typeof currentUser!=='undefined'&&currentUser?hdCanonRolJS_(currentUser.tipo):'';}
 function signed(){return !!role()&&!!window.hidraSessionToken&&document.body.dataset.hdAuthState==='app';}
-function allowed(id){if(!signed())return false;if(id==='salir')return true;if(role()==='Administrador')return all.includes(id);return owner===window.hidraSessionToken&&snapshot?.role===role()&&snapshot.allowed.includes(id);}
+function allowed(id){if(!signed())return false;if(id==='salir')return true;if(id==='revision-om5')return ['Administrador','Administrador OM5','Asistente Documentos/OM5/UIA'].includes(role())&&allowed('om5');if(role()==='Administrador')return all.includes(id);return owner===window.hidraSessionToken&&snapshot?.role===role()&&snapshot.allowed.includes(id);}
 /* REV216: Solo presentación y bloqueo de los botones del menú lateral.
    El servidor y HDMenu214.allowed siguen decidiendo los permisos. */
 const hdMenuVisualStyle=document.createElement('style');
