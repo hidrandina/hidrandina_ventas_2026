@@ -4348,7 +4348,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 }
 </style>
 
-</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><link rel="stylesheet" href="revision-om5.css?v=REV221"><script src="revision-om5.js?v=REV221"></script>
+</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><link rel="stylesheet" href="revision-om5.css?v=REV221"><script src="revision-om5.js?v=REV221"><\/script>
 </body></html>`;
         }
         async function compartirExpedienteConsulta() {
