@@ -1,25 +1,28 @@
-/* HD_CampoOM5 — estilos aislados, paleta institucional HIDRANDINA. */
-#hdiOpsBody .hdcampo-panel{border:1px solid #c9d9ee;border-radius:10px;background:#f5f8fd;padding:12px;margin:10px 0;display:grid;gap:9px}
-#hdiOpsBody .hdcampo-panel h4{margin:0;color:#17396f;font-size:15px}
-#hdiOpsBody .hdcampo-actions{display:flex;flex-wrap:wrap;gap:8px}
-#hdiOpsBody .hdcampo-btn{border:1px solid #a9bfdc;border-radius:8px;background:#fff;color:#17396f;font:inherit;font-weight:700;min-height:42px;padding:9px 13px;cursor:pointer}
-#hdiOpsBody .hdcampo-btn.primary{background:#1556ae;color:#fff;border-color:#1556ae}
-#hdiOpsBody .hdcampo-btn:disabled{opacity:.55;cursor:not-allowed}
-#hdiOpsBody .hdcampo-status{font-size:13px;color:#526d8e}
+/* HIDRANDINA_VENTAS — formulario de inspección OM5 simplificado. */
+#hdiOpsBody .hdcampo-panel{border:1px solid #c9d9ee;border-radius:9px;background:#f5f8fd;padding:10px 12px;margin:12px 0;display:grid;gap:8px}
+#hdiOpsBody .hdcampo-save-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#hdiOpsBody .hdcampo-save-check{display:inline-flex;align-items:center;gap:8px;color:#17396f;font-size:13px;font-weight:700;cursor:pointer}
+#hdiOpsBody .hdcampo-save-check input{width:19px;height:19px;accent-color:#16804a}
+#hdiOpsBody .hdcampo-status{font-size:12px;color:#526d8e}
 #hdiOpsBody .hdcampo-status[data-state="ok"]{color:#167447}
 #hdiOpsBody .hdcampo-status[data-state="error"]{color:#b4232c}
-#hdiOpsBody .hdcampo-req-photo{display:flex;flex-wrap:wrap;gap:7px;padding:5px 8px 10px}
-#hdiOpsBody .hdcampo-req-photo button{border:1px solid #b8cbe3;border-radius:7px;background:#f7faff;color:#1556ae;padding:8px 11px;font:inherit;font-size:13px;font-weight:650;min-height:40px}
-#hdiOpsBody .hdcampo-req-photo .hdcampo-evidence{font-size:12px;color:#167447;align-self:center}
+#hdiOpsBody .hdcampo-actions{display:flex;justify-content:flex-end;gap:8px}
+#hdiOpsBody .hdcampo-btn{border:1px solid #a9bfdc;border-radius:8px;background:#fff;color:#17396f;font:inherit;font-size:12px;font-weight:700;min-height:36px;padding:7px 11px;cursor:pointer}
+#hdiOpsBody .hdcampo-req-photo{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 10px 10px}
+#hdiOpsBody .hdcampo-req-photo button{border:1px solid #b8cbe3;border-radius:7px;background:#f7faff;color:#1556ae;padding:8px 11px;font:inherit;font-size:12px;font-weight:650;min-height:38px}
+#hdiOpsBody .hdcampo-evidence{font-size:12px;color:#a05b16}
+#hdiOpsBody .hdcampo-existing-evidence:empty{display:none}
+#hdiOpsBody .hdcampo-existing-evidence .hdi-files{margin:4px 10px 8px}
 #hdiOpsBody .hdi168-work.hdcampo-active .hdi168-sub{scroll-margin-top:12px}
 @media(max-width:700px){
- #hdiOpsBody .hdi168-work.hdcampo-active .hdi-info{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:10px}
- #hdiOpsBody .hdi168-work.hdcampo-active .hdcampo-panel{position:sticky;top:4px;z-index:5;box-shadow:0 3px 12px #102b541c}
+ #hdiOpsBody .hdcampo-panel{padding:9px 10px}
+ #hdiOpsBody .hdcampo-save-row{align-items:flex-start;flex-direction:column;gap:5px}
+ #hdiOpsBody .hdcampo-actions{justify-content:flex-start}
+ #hdiOpsBody .hdcampo-actions .hdcampo-btn{width:100%;min-height:42px}
  #hdiOpsBody .hdi168-work.hdcampo-active .hdi162-checklist .hdi162-row{padding:10px 8px;gap:7px}
  #hdiOpsBody .hdi168-work.hdcampo-active .hdi162-checklist .hdi162-option{min-height:44px;border-radius:8px}
  #hdiOpsBody .hdi168-work.hdcampo-active .hdi162-checklist .hdi162-option input{width:19px;height:19px}
  #hdiOpsBody .hdi168-work.hdcampo-active .hdi162-note textarea{min-height:78px;font-size:16px}
- #hdiOpsBody .hdi168-work.hdcampo-active .hdcampo-actions>*{flex:1 1 100%;min-height:46px}
  #hdiOpsBody .hdi168-work.hdcampo-active input,#hdiOpsBody .hdi168-work.hdcampo-active select,#hdiOpsBody .hdi168-work.hdcampo-active textarea{font-size:16px;min-height:44px}
  #hdiOpsBody .hdi168-work.hdcampo-active .hdi-actions{position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid #d3e0f0;z-index:4}
 }
