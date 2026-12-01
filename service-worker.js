@@ -1,7 +1,7 @@
 /* HIDRANDINA_VENTAS — shell PWA para inspección OM5 en campo.
  * Solo almacena recursos estáticos del mismo origen. Nunca intercepta POST/API ni datos personales.
  */
-const CACHE_NAME = 'hidrandina-shell-campo-om5-v5';
+const CACHE_NAME = 'hidrandina-shell-campo-om5-v3';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
   './inspecciones-om5.js?v=REV218', './campo-om5.js?v=1', './campo-om5.css?v=1',
@@ -29,8 +29,8 @@ self.addEventListener('fetch', event => {
     }).catch(() => caches.match('./index.html')));
     return;
   }
-  event.respondWith(fetch(req).then(response => {
-    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(()=>{}); }
+  event.respondWith(caches.match(req).then(cached => cached || fetch(req).then(response => {
+    if (response && response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put(req, copy)); }
     return response;
-  }).catch(async()=> (await caches.match(req)) || Response.error()));
+  })));
 });
