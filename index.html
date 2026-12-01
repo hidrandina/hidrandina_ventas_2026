@@ -1482,6 +1482,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 #hdi145Consult .hdi145-dialog > header > button[data-hdi-act="consult-close"]:focus-visible {outline:2px solid #fff;outline-offset:3px;}
 </style>
 <link rel="stylesheet" href="./personal-institucional.css?v=REV220">
+
+<link rel="stylesheet" href="./revision-om5.css?v=REV222">
+<link rel="stylesheet" href="./mejoras-ui-hidrandina.css?v=REV222">
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 antialiased bg-slate-100 selection:bg-blue-600 selection:text-white">
 
@@ -4345,7 +4348,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 }
 </style>
 
-</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><link rel="stylesheet" href="revision-om5.css?v=REV221"><script src="revision-om5.js?v=REV221"><\/script>
+</head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><link rel="stylesheet" href="revision-om5.css?v=REV221"><script src="revision-om5.js?v=REV221"></script>
 </body></html>`;
         }
         async function compartirExpedienteConsulta() {
@@ -6923,7 +6926,8 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
-<link rel="stylesheet" href="./revision-om5.css?v=REV221">
-<script src="./revision-om5.js?v=REV221"></script>
+
+<script src="./revision-om5.js?v=REV222"></script>
+<script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 </body>
 </html>
