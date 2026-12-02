@@ -35,3 +35,19 @@
 #tab-inspecciones-om5 .hdi-photo-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 6px;border:1px solid #cbdced;border-radius:7px;background:#f8fbff}
 #tab-inspecciones-om5 .hdi-photo-thumb{width:42px;height:38px;object-fit:cover;border-radius:4px;display:block}
 @media(max-width:700px){#tab-inspecciones-om5 .hdi-panel-heading h3{font-size:16px}#tab-inspecciones-om5 .hdi-panel-heading .hdi-btn{font-size:12px;padding:7px 9px}#tab-inspecciones-om5 .hdi-photo-row .hdi-btn{font-size:12px;padding:6px 8px}}
+
+/* Bandeja de inspecciones: columnas según contenido y lectura horizontal sin truncar */
+#tab-inspecciones-om5 .hdi-inspections-inbox{width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+#tab-inspecciones-om5 .hdi-inspections-inbox table{width:max-content;min-width:100%;table-layout:auto;border-collapse:separate;border-spacing:0}
+#tab-inspecciones-om5 .hdi-inspections-inbox th,
+#tab-inspecciones-om5 .hdi-inspections-inbox td{white-space:nowrap;word-break:normal;overflow-wrap:normal;text-overflow:clip;max-width:none}
+#tab-inspecciones-om5 .hdi-inspections-inbox th:first-child,
+#tab-inspecciones-om5 .hdi-inspections-inbox td:first-child{min-width:48px}
+#tab-inspecciones-om5 .hdi-inspections-inbox th:nth-child(2),
+#tab-inspecciones-om5 .hdi-inspections-inbox td:nth-child(2){width:1%;min-width:104px}
+#tab-inspecciones-om5 .hdi-inspections-inbox td:nth-child(2) .hdi-btn{white-space:nowrap}
+@media(max-width:700px){
+ #tab-inspecciones-om5 .hdi-inspections-inbox th,
+ #tab-inspecciones-om5 .hdi-inspections-inbox td{font-size:14px;line-height:1.35;padding:10px 12px;white-space:nowrap}
+ #tab-inspecciones-om5 .hdi-inspections-inbox td:nth-child(2) .hdi-btn{font-size:13px;min-height:38px;padding:8px 10px}
+}
