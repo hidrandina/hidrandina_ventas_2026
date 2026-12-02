@@ -26,3 +26,12 @@
  #hdiOpsBody .hdi168-work.hdcampo-active input,#hdiOpsBody .hdi168-work.hdcampo-active select,#hdiOpsBody .hdi168-work.hdcampo-active textarea{font-size:16px;min-height:44px}
  #hdiOpsBody .hdi168-work.hdcampo-active .hdi-actions{position:sticky;bottom:0;background:#fff;padding:10px 0;border-top:1px solid #d3e0f0;z-index:4}
 }
+
+/* Ajustes institucionales OM5: encabezados de proceso y evidencias compactas */
+#tab-inspecciones-om5 .hdi-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+#tab-inspecciones-om5 .hdi-panel-heading h3{margin:0;min-width:0}
+#tab-inspecciones-om5 .hdi-panel-heading .hdi-btn{flex:0 0 auto}
+#tab-inspecciones-om5 .hdi-photo-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+#tab-inspecciones-om5 .hdi-photo-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 6px;border:1px solid #cbdced;border-radius:7px;background:#f8fbff}
+#tab-inspecciones-om5 .hdi-photo-thumb{width:42px;height:38px;object-fit:cover;border-radius:4px;display:block}
+@media(max-width:700px){#tab-inspecciones-om5 .hdi-panel-heading h3{font-size:16px}#tab-inspecciones-om5 .hdi-panel-heading .hdi-btn{font-size:12px;padding:7px 9px}#tab-inspecciones-om5 .hdi-photo-row .hdi-btn{font-size:12px;padding:6px 8px}}
