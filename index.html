@@ -1582,6 +1582,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <div class="hd-side-heading">OPERACIONES</div>
       <button id="tab-btn-documentos" class="tab-btn hd-side-item" onclick="switchTab('documentos')"><i class="fa-regular fa-file-lines"></i><span>Gestión de Documentos</span></button>
       <button type="button" id="hdOM5Group197" class="hd-side-item" hidden aria-expanded="true"><i class="fa-solid fa-tower-broadcast"></i><span>Ampliaciones OM5</span><i class="fa-solid fa-chevron-down" style="margin-left:auto"></i></button>
+      <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-file-word"></i><span>Emisión de cartas OM5</span></button>
       <button id="tab-btn-om5" class="tab-btn hd-side-item" onclick="switchTab('om5')"><i class="fa-solid fa-tower-broadcast"></i><span>Gestión de expedientes</span></button>
       <button id="tab-btn-revision-om5" class="tab-btn hd-side-item" onclick="switchTab('revision-om5')" hidden><i class="fa-solid fa-file-circle-check"></i><span>Revisión de expedientes</span></button>
       <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de inspecciones</span></button>
@@ -6936,5 +6937,136 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <script src="./revision-om5.js?v=REV222"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
+
+<style id="hdCartasOM5Styles">
+/* Módulo aislado Cartas OM5. Paleta institucional existente. */
+.hdc-root{position:fixed;inset:0;z-index:10050;overflow:auto;background:rgba(8,26,71,.48);padding:clamp(10px,3vw,28px);box-sizing:border-box}
+.hdc-root[hidden]{display:none!important}
+.hdc-root .hdc-panel{margin:0 auto;max-width:1100px;max-height:calc(100vh - 56px);overflow:auto;background:#fff;border:1px solid #d5e1f0;border-radius:14px;padding:20px;color:#17365f;box-shadow:0 18px 55px rgba(8,26,71,.25);font-family:'Plus Jakarta Sans',sans-serif}
+.hdc-root .hdc-head{display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,#081a47,#12396d);color:#fff;padding:16px 20px;border-radius:10px;margin-bottom:18px}
+.hdc-root .hdc-head h2{margin:4px 0 0;font-size:22px;font-weight:800}.hdc-root .hdc-head small{opacity:.85}
+.hdc-root .hdc-panel label{display:block;font-weight:700;margin:12px 0 6px;font-size:13px}
+.hdc-root .hdc-panel input:not([type=checkbox]),.hdc-root .hdc-panel select,.hdc-root .hdc-panel textarea{box-sizing:border-box;width:100%;border:1px solid #c7d6e9;border-radius:8px;padding:10px 12px;font:inherit;color:#17365f;background:#fff}
+.hdc-root .hdc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.hdc-root .hdc-list{max-height:280px;overflow:auto;border:1px solid #d5e1f0;border-radius:8px;padding:8px;margin-top:8px}
+.hdc-root .hdc-row,.hdc-root .hdc-result{display:flex;gap:10px;align-items:center;padding:9px;border-bottom:1px solid #e6edf5}
+.hdc-root .hdc-row span,.hdc-root .hdc-result{flex:1}.hdc-root .hdc-row small,.hdc-root .hdc-result small{display:block;color:#61758e;font-size:12px}
+.hdc-root .hdc-result{width:100%;text-align:left;background:#fff;border:0;cursor:pointer;color:#17365f}.hdc-root .hdc-result:hover{background:#eef4fb}
+.hdc-root .hdc-note{background:#eef4fb;border-left:3px solid #2c70b7;padding:12px;margin-top:14px;border-radius:5px}
+.hdc-root .hdc-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.hdc-root .hdc-btn{border:1px solid #b7cbe3;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer}
+.hdc-root .hdc-primary{background:#1559a6;color:#fff;border-color:#1559a6}.hdc-root .hdc-light{background:#fff;color:#16477f}
+.hdc-root .hdc-btn:disabled{opacity:.55;cursor:wait}.hdc-root .hdc-loading,.hdc-root .hdc-error{padding:20px;color:#17365f}.hdc-root .hdc-error{color:#b42318}
+#hdExecutiveSidebar.hd197-collapsed #hdCartasOM5Launch{display:none!important}
+@media(max-width:650px){.hdc-root{padding:8px}.hdc-root .hdc-panel{padding:12px;max-height:calc(100vh - 16px)}.hdc-root .hdc-grid{grid-template-columns:1fr}.hdc-root .hdc-head h2{font-size:18px}.hdc-root .hdc-actions{flex-wrap:wrap}.hdc-root .hdc-actions button{flex:1}}
+
+</style>
+<div id="hdCartasOM5Root" class="hdc-root" hidden aria-modal="true" role="dialog" aria-label="Emisión de cartas OM5"></div>
+<script>
+/* Módulo independiente Cartas OM5. Requiere postGateway() y sesión del sistema. */
+(function(){
+'use strict';
+const TYPES=[
+ 'Observación de expediente','Observaciones de campo',
+ 'Conformidad de ampliación individual','Derivación individual de expediente a Área Técnica',
+ 'Derivación masiva de expedientes a Área Técnica'
+];
+let model={expedientes:[],modalidades:[],historial:[]},selected=new Set(),type=1;
+const $=s=>document.querySelector(s);
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function api(action,extra={}){return postGateway({action,...extra});}
+function open(){
+ if(!window.hidraSessionToken) throw Error('Debes iniciar sesión.');
+ const host=document.getElementById('hdCartasOM5Root'); if(!host) return;
+ host.hidden=false; load();
+}
+async function load(){
+ const host=$('#hdCartasOM5Root'); host.innerHTML='<div class="hdc-loading">Consultando expedientes OM5…</div>';
+ try{const r=await api('hdCartasOM5Read');if(!r||!r.success)throw Error(r?.error||'No se pudo consultar OM5.');model=r;render();}
+ catch(e){host.innerHTML='<div class="hdc-error">'+esc(e.message)+'</div>';}
+}
+function render(){
+ const host=$('#hdCartasOM5Root');
+ const modes=model.modalidades||[];
+ host.innerHTML=`<section class="hdc-panel"><header class="hdc-head"><div><small>HIDRANDINA · SUPERVISIÓN OM5</small><h2>Emisión de cartas OM5</h2></div><button id="hdcClose" class="hdc-btn hdc-light">Cerrar</button></header>
+ <label>Tipo de carta</label><select id="hdcType">${TYPES.map((x,i)=>`<option value="${i+1}" ${type===i+1?'selected':''}>${i+1}. ${esc(x)}</option>`).join('')}</select>
+ <div id="hdcSelection"></div><div class="hdc-grid"><div><label>Destinatario</label><select id="hdcDest"></select></div><div><label>Referencia (opcional)</label><input id="hdcRef" maxlength="500" placeholder="Documento de referencia"></div></div>
+ <label>Asunto</label><input id="hdcSubject" maxlength="500">
+ <div id="hdcObsWrap"><label>Observaciones (solo texto; no se insertan fotografías)</label><textarea id="hdcObs" rows="4" maxlength="5000"></textarea></div>
+ <div id="hdcMassWrap"><label>Presentación de la relación</label><select id="hdcPresentation"><option value="anexo">Relación en anexo</option><option value="tabla">Tabla en la carta</option></select></div>
+ <div class="hdc-note">Firmante fijo: <strong>GERENCIA COMERCIAL</strong>. Las cartas no incluyen fotografías.</div>
+ <div class="hdc-actions"><button id="hdcPreview" class="hdc-btn hdc-light">Vista previa</button><button id="hdcEmit" class="hdc-btn hdc-primary">Generar Word</button></div><div id="hdcStatus" aria-live="polite"></div></section>`;
+ $('#hdcType').onchange=e=>{type=Number(e.target.value);selected.clear();renderSelection();setDefaults();};
+ $('#hdcClose').onclick=()=>{host.hidden=true;};
+ $('#hdcPreview').onclick=preview;
+ $('#hdcEmit').onclick=emit;
+ renderSelection();setDefaults();
+}
+function setDefaults(){
+ const dest=$('#hdcDest'), defaults=type<=2?'Responsable del expediente':'Gerencia Técnica';
+ dest.innerHTML=['Gerencia Técnica','Responsable del expediente'].map(x=>`<option ${x===defaults?'selected':''}>${x}</option>`).join('');
+ $('#hdcSubject').value=['','Observaciones a la documentación del expediente','Observaciones identificadas durante la inspección de campo','Conformidad de expediente para ampliación de redes','Derivación de expediente para evaluación y programación','Derivación de expedientes conformes para programación'][type];
+ $('#hdcObsWrap').hidden=!(type===1||type===2);$('#hdcMassWrap').hidden=type!==5;
+}
+function renderSelection(){
+ const box=$('#hdcSelection');if(!box)return;
+ if(type===5){
+  const mode=model.modalidades[0]||'';
+  box.innerHTML=`<label>Modalidad (catálogo OM5 dinámico)</label><select id="hdcMode">${model.modalidades.map(m=>`<option>${esc(m)}</option>`).join('')}</select><div class="hdc-list" id="hdcRows"></div>`;
+  $('#hdcMode').onchange=()=>drawRows();drawRows();
+ }else{
+  box.innerHTML=`<label>Buscar expediente, sector o suministro</label><input id="hdcSearch" placeholder="Escriba para buscar…"><div class="hdc-list" id="hdcRows"></div><div id="hdcChosen" class="hdc-note">Seleccione un expediente.</div>`;
+  $('#hdcSearch').oninput=drawRows;drawRows();
+ }
+}
+function drawRows(){
+ const box=$('#hdcRows');if(!box)return;
+ if(type===5){
+  const mode=$('#hdcMode').value,rows=model.expedientes.filter(x=>x.modalidad===mode&&!x.observado&&String(x.estado).toLowerCase().indexOf('observ')<0);
+  if(!selected.size)rows.forEach(x=>selected.add(x.id));
+  box.innerHTML=`<button type="button" class="hdc-btn hdc-light" id="hdcAll">Seleccionar todos / ninguno</button>`+rows.map(x=>`<label class="hdc-row"><input type="checkbox" data-id="${esc(x.id)}" ${selected.has(x.id)?'checked':''}><span><b>${esc(x.id)} · ${esc(x.sector)}</b><small>Suministro: ${esc(x.suministro)}</small></span></label>`).join('');
+  box.querySelectorAll('[data-id]').forEach(c=>c.onchange=()=>c.checked?selected.add(c.dataset.id):selected.delete(c.dataset.id));
+  $('#hdcAll').onclick=()=>{if(rows.every(x=>selected.has(x.id)))rows.forEach(x=>selected.delete(x.id));else rows.forEach(x=>selected.add(x.id));drawRows();};
+ }else{
+  const q=($('#hdcSearch').value||'').toLowerCase();
+  const rows=model.expedientes.filter(x=>(type<=2||!x.observado)&&[x.id,x.sector,x.suministro].join(' ').toLowerCase().includes(q)).slice(0,40);
+  box.innerHTML=rows.map(x=>`<button type="button" class="hdc-result" data-id="${esc(x.id)}"><b>${esc(x.id)} · ${esc(x.sector)}</b><small>Suministro ${esc(x.suministro)} · ${esc(x.estado)}</small></button>`).join('')||'<small>No hay coincidencias.</small>';
+  box.querySelectorAll('[data-id]').forEach(b=>b.onclick=()=>{selected=new Set([b.dataset.id]);$('#hdcChosen').textContent='Seleccionado: '+b.dataset.id;});
+ }
+}
+function payload(){
+ const ids=[...selected], mode=type===5?$('#hdcMode').value:'';
+ return {action:'hdCartasOM5Emit',datos:JSON.stringify({tipo:type,destinatario:$('#hdcDest').value,referencia:$('#hdcRef').value,asunto:$('#hdcSubject').value,observaciones:$('#hdcObs')?.value||'',modalidad:mode,expedientes:ids})};
+}
+function preview(){
+ const p=payload(),d=JSON.parse(p.datos);$('#hdcStatus').textContent=`Vista previa: ${TYPES[type-1]}. Destinatario: ${d.destinatario}. Expedientes: ${d.expedientes.length}. Firmante: GERENCIA COMERCIAL. Sin fotografías.`;
+}
+async function emit(){
+ const btn=$('#hdcEmit'),status=$('#hdcStatus');btn.disabled=true;status.textContent='Generando documento Word…';
+ try{const r=await api('hdCartasOM5Emit',{datos:payload().datos});if(!r||!r.success)throw Error(r?.error||'No se pudo generar la carta.');status.innerHTML=`Carta ${esc(r.id)} generada. <a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir Word</a>`;}
+ catch(e){status.textContent=e.message;}finally{btn.disabled=false;}
+}
+window.HDCartasOM5={open,load};
+})();
+
+</script>
+<script>
+(function(){
+  const launch=document.getElementById('hdCartasOM5Launch');
+  function allowed(){
+    const role=currentUser?.tipo||'';
+    return !!window.hidraSessionToken &&
+      ['Administrador','Administrador OM5','Asistente Documentos/OM5/UIA'].includes(role) &&
+      typeof window.HDCartasOM5?.open==='function';
+  }
+  function sync(){launch.hidden=!allowed();}
+  launch.addEventListener('click',function(){
+    if(!allowed()){if(window.hdAviso171_)hdAviso171_('No tienes permisos para emitir cartas OM5.');return;}
+    if(window.hdCloseMenu)hdCloseMenu();
+    window.HDCartasOM5.open();
+  });
+  setInterval(sync,700);sync();
+})();
+</script>
+
 </body>
 </html>
