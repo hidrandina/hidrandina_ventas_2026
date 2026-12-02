@@ -1454,7 +1454,8 @@ body:has(#tab-dash-ampl:not(.hidden)) #amplModal:is(.hd-om5-consulta,.hd-uia-con
 <style id="hd-om5-submenu-rev153">
 /* Subopciones OM5: sangria visual sin cambiar navegacion ni permisos. */
 body #hdExecutiveSidebar #tab-btn-inspecciones-om5,
-body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
+body #hdExecutiveSidebar #hdMemoLaunch,
+body #hdExecutiveSidebar #hdCartasOM5Launch { padding-left: 28px !important; }
 </style>
 
 <style id="hd-checklist-colors-rev156">
@@ -6861,7 +6862,7 @@ window.hdNotif191OpenRecord_=async function(n){
 <script src="./notificaciones-ui.js?v=REV221"></script>
 <script src="./observaciones-om5.js?v=REV221"></script>
 <script src="./bandeja-trabajo.js?v=REV217"></script>
-<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch,#hdCartasOM5Launch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=REV215"></script>
 
@@ -7053,9 +7054,9 @@ window.HDCartasOM5={open,load};
 (function(){
   const launch=document.getElementById('hdCartasOM5Launch');
   function allowed(){
-    const role=currentUser?.tipo||'';
+    const role=String(currentUser?.tipo||'');
     return !!window.hidraSessionToken &&
-      ['Administrador','Administrador OM5','Asistente Documentos/OM5/UIA'].includes(role) &&
+      ['Administrador','Administrador Total','Administrador OM5','Asistente Documentos/OM5/UIA'].includes(role) &&
       typeof window.HDCartasOM5?.open==='function';
   }
   function sync(){launch.hidden=!allowed();}
