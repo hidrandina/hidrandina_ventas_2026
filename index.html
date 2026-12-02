@@ -6936,5 +6936,40 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <script src="./revision-om5.js?v=REV222"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
+
+<style id="hdi-om5-institutional-polish">
+/* Ajuste exclusivamente visual de Gestión de inspecciones OM5. No modifica estructura, distribución, dimensiones ni comportamiento. */
+#tab-inspecciones-om5{--hdi-blue:#0b2f63;--hdi-accent:#1456a0;--hdi-border:#cbd8e8;--hdi-text:#243b56;color:var(--hdi-text)}
+#tab-inspecciones-om5 .hdi-heading{background:linear-gradient(115deg,#092b5b 0%,#124b8c 58%,#1760a8 100%)}
+#tab-inspecciones-om5 .hdi-heading h2{font-size:clamp(21px,1.7vw,24px);letter-spacing:-.2px}
+#tab-inspecciones-om5 .hdi-heading p{font-size:13px;color:#e1ebf7}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-panel{border-color:#cbd8e8;color:#243b56}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-panel>h3{background:#eaf0f7;color:#123b70;border-bottom-color:#cbd8e8;font-size:16px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-panel:has(>.hdi168-work)>h3{background:#123b70;color:#fff}
+#tab-inspecciones-om5 #hdiOpsBody .hdi168-sub>h4{background:#edf2f8;color:#194779;border-bottom-color:#d3deeb;font-size:14px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-tabs{background:#fff;border-color:#cbd8e8}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-btn{font-size:13px;font-weight:700}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-btn:not(.hdi-outline):not(.hdi-danger):not(.hdi-link){background:#1456a0;border-color:#1456a0;color:#fff}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-btn:not(.hdi-outline):not(.hdi-danger):not(.hdi-link):hover:not(:disabled){background:#0d407c;border-color:#0d407c}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-btn.hdi-outline{background:#fff;color:#173f70;border-color:#aebfd3}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-btn.hdi-outline:hover:not(:disabled){background:#edf3fa;border-color:#809bb9}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-wrap{border-color:#cbd8e8}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-wrap thead{background:#173f70;color:#fff}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-wrap th{font-size:12.5px;font-weight:750}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-wrap td{font-size:13px;color:#2d4057}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-wrap tbody tr:nth-child(even){background:#f5f8fc}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-wrap tbody tr:hover{background:#eaf1f8}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-field{color:#304b69;font-size:12.5px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-field input:not([type=checkbox]):not([type=radio]),#tab-inspecciones-om5 #hdiOpsBody .hdi-field select,#tab-inspecciones-om5 #hdiOpsBody .hdi-field textarea{color:#243b56;border-color:#bdcddd;background:#fbfcfe;font-size:13px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-metrics small{font-size:12px;color:#536b85}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-metrics strong{font-size:22px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-metric[data-kind="done"]{background:#eaf4ee;color:#236747;border-color:#c9dfd1}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-metric[data-kind="pending"]{background:#fbf4e6;color:#805a19;border-color:#e8d7b5}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-metric[data-kind="late"]{background:#faeded;color:#a52d35;border-color:#e9c9cc}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-status{color:#345675;background:#edf3f9;border-left-color:#6f91b6;font-size:13px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-status[data-error="1"]{color:#9e2933;background:#fbefef;border-left-color:#bd4b53}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-muted{color:#64778d;font-size:12px}
+#tab-inspecciones-om5 #hdiOpsBody :is(button,input,select,textarea):focus-visible{outline-color:#d5a900}
+</style>
 </body>
 </html>
