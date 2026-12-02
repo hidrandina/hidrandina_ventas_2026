@@ -1,10 +1,10 @@
 /* HIDRANDINA_VENTAS — shell PWA para inspección OM5 en campo.
  * Solo almacena recursos estáticos del mismo origen. Nunca intercepta POST/API ni datos personales.
  */
-const CACHE_NAME = 'hidrandina-shell-campo-om5-v15';
+const CACHE_NAME = 'hidrandina-shell-campo-om5-v16';
 const SHELL = [
   './', './index.html', './manifest.webmanifest',
-  './inspecciones-om5.js?v=REV233', './campo-om5.js?v=REV219', './campo-om5.css?v=REV219',
+  './inspecciones-om5.js?v=REV237', './campo-om5.js?v=REV219', './campo-om5.css?v=REV219',
   './revision-om5.js?v=REV222', './revision-om5.css?v=REV222', './mejoras-ui-hidrandina.js?v=REV222', './mejoras-ui-hidrandina.css?v=REV222', './ampliaciones-ui.js', './informes-inspeccion-om5.js', './observaciones-om5.js',
   './bandeja-trabajo.js', './firmas-personal.js', './notificaciones-ui.js',
   './mensajes-ui.js', './memorandos-masivos.js', './permisos-menu.js', './roles-permisos.js',
@@ -12,7 +12,7 @@ const SHELL = [
   './icons/icon-192.png', './icons/icon-512.png'
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL)).catch(() => Promise.resolve()));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL.map(url => new Request(url, {cache: "reload"})))).catch(() => Promise.resolve()));
   self.skipWaiting();
 });
 self.addEventListener('activate', event => {
@@ -24,9 +24,19 @@ self.addEventListener('fetch', event => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    event.respondWith(fetch(req).then(response => {
-      const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)); return response;
-    }).catch(() => caches.match('./index.html')));
+    event.respondWith(fetch(req, {cache: "no-store"}).then(response => {
+      if (response.ok) { const copy = response.clone(); caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy)); } return response;
+    }).catch(() => caches.open(CACHE_NAME).then(cache => cache.match('./index.html'))));
+    return;
+  }
+  if (url.pathname.endsWith('/inspecciones-om5.js')) {
+    event.respondWith(fetch(req, {cache: 'no-store'}).then(async response => {
+      if (response.ok) { const cache = await caches.open(CACHE_NAME); await cache.put(req, response.clone()); }
+      return response;
+    }).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      return (await cache.match(req)) || Response.error();
+    }));
     return;
   }
   event.respondWith(caches.match(req).then(cached => cached || fetch(req).then(response => {
