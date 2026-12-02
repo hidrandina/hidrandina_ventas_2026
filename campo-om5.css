@@ -51,3 +51,15 @@
  #tab-inspecciones-om5 .hdi-inspections-inbox td{font-size:14px;line-height:1.35;padding:10px 12px;white-space:nowrap}
  #tab-inspecciones-om5 .hdi-inspections-inbox td:nth-child(2) .hdi-btn{font-size:13px;min-height:38px;padding:8px 10px}
 }
+
+/* Pie del checklist OM5: fecha compacta y tipografía uniforme */
+#hdiOpsBody .hdi-inspection-footer{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;font-size:13px;line-height:1.35}
+#hdiOpsBody .hdi-inspection-footer .hdi-inspection-date{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;margin:0;color:#17396f;font-size:13px;font-weight:600;white-space:nowrap}
+#hdiOpsBody .hdi-inspection-footer .hdi-inspection-date input{display:inline-block!important;flex:0 0 142px!important;width:142px!important;min-width:142px!important;max-width:142px!important;height:38px;min-height:38px;padding:6px 9px;font-size:13px!important;line-height:1.3;text-align:center;box-sizing:border-box}
+#hdiOpsBody .hdi-inspection-footer .hdi-btn{font-size:13px;line-height:1.3;min-height:38px;padding:8px 12px}
+@media(max-width:700px){
+ #hdiOpsBody .hdi-inspection-footer{justify-content:flex-start;gap:8px;font-size:13px}
+ #hdiOpsBody .hdi-inspection-footer .hdi-inspection-date{justify-content:flex-start;flex-wrap:wrap;white-space:normal;font-size:13px}
+ #hdiOpsBody .hdi-inspection-footer .hdi-inspection-date input{flex-basis:132px!important;width:132px!important;min-width:132px!important;max-width:132px!important;height:38px}
+ #hdiOpsBody .hdi-inspection-footer .hdi-btn{font-size:13px;min-height:40px}
+}
