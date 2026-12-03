@@ -6,19 +6,22 @@ const TYPES=[
  'Conformidad de ampliación individual','Derivación individual de expediente a Área Técnica',
  'Derivación masiva de expedientes a Área Técnica'
 ];
-let model={expedientes:[],modalidades:[],historial:[]},selected=new Set(),type=1;
+let model={expedientes:[],modalidades:[],historial:[]},selected=new Set(),type=1,previousSection=null;
 const $=s=>document.querySelector(s);
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function api(action,extra={}){return postGateway({action,...extra});}
 function open(){
  if(!window.hidraSessionToken) throw Error('Debes iniciar sesión.');
  const host=document.getElementById('hdCartasOM5Root'); if(!host) return;
+ const sections=[...document.querySelectorAll('#hdMainContent > section')];
+ previousSection=sections.find(x=>!x.hidden&&!x.classList.contains('hidden'))?.id||null;
+ sections.forEach(x=>{if(x!==host)x.classList.add('hidden');});
  host.hidden=false; load();
 }
 async function load(){
  const host=$('#hdCartasOM5Root'); host.innerHTML='<div class="hdc-loading">Consultando expedientes OM5…</div>';
- try{const r=await api('hdCartasOM5Read');if(!r||!r.success)throw Error(r?.error||'No se pudo consultar OM5.');model=r;render();}
- catch(e){host.innerHTML='<div class="hdc-error">'+esc(e.message)+'</div>';}
+ try{const r=await api('hdCartasOM5Read');if(!r||!r.success)throw Error(r?.message||r?.error||'No se pudo consultar OM5.');model=r;render();}
+ catch(e){host.innerHTML='<div class="hdc-error">'+esc(e.message||e)+'</div>';}
 }
 function render(){
  const host=$('#hdCartasOM5Root');
@@ -32,7 +35,7 @@ function render(){
  <div class="hdc-note">Firmante fijo: <strong>GERENCIA COMERCIAL</strong>. Las cartas no incluyen fotografías.</div>
  <div class="hdc-actions"><button id="hdcPreview" class="hdc-btn hdc-light">Vista previa</button><button id="hdcEmit" class="hdc-btn hdc-primary">Generar Word</button></div><div id="hdcStatus" aria-live="polite"></div></section>`;
  $('#hdcType').onchange=e=>{type=Number(e.target.value);selected.clear();renderSelection();setDefaults();};
- $('#hdcClose').onclick=()=>{host.hidden=true;};
+ $('#hdcClose').onclick=()=>{host.hidden=true;document.querySelectorAll('#hdMainContent > section').forEach(x=>x.classList.add('hidden'));if(previousSection)document.getElementById(previousSection)?.classList.remove('hidden');else document.getElementById('tab-ejecutivo')?.classList.remove('hidden');};
  $('#hdcPreview').onclick=preview;
  $('#hdcEmit').onclick=emit;
  renderSelection();setDefaults();
@@ -48,7 +51,7 @@ function renderSelection(){
  if(type===5){
   const mode=model.modalidades[0]||'';
   box.innerHTML=`<label>Modalidad (catálogo OM5 dinámico)</label><select id="hdcMode">${model.modalidades.map(m=>`<option>${esc(m)}</option>`).join('')}</select><div class="hdc-list" id="hdcRows"></div>`;
-  $('#hdcMode').onchange=()=>drawRows();drawRows();
+  $('#hdcMode').onchange=()=>{selected.clear();drawRows();};drawRows();
  }else{
   box.innerHTML=`<label>Buscar expediente, sector o suministro</label><input id="hdcSearch" placeholder="Escriba para buscar…"><div class="hdc-list" id="hdcRows"></div><div id="hdcChosen" class="hdc-note">Seleccione un expediente.</div>`;
   $('#hdcSearch').oninput=drawRows;drawRows();
@@ -78,7 +81,7 @@ function preview(){
 }
 async function emit(){
  const btn=$('#hdcEmit'),status=$('#hdcStatus');btn.disabled=true;status.textContent='Generando documento Word…';
- try{const r=await api('hdCartasOM5Emit',{datos:payload().datos});if(!r||!r.success)throw Error(r?.error||'No se pudo generar la carta.');status.innerHTML=`Carta ${esc(r.id)} generada. <a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir Word</a>`;}
+ try{const r=await api('hdCartasOM5Emit',{datos:payload().datos});if(!r||!r.success)throw Error(r?.message||r?.error||'No se pudo generar la carta.');status.innerHTML=`Carta ${esc(r.id)} generada. <a href="${esc(r.url)}" target="_blank" rel="noopener">Abrir Word</a>`;}
  catch(e){status.textContent=e.message;}finally{btn.disabled=false;}
 }
 window.HDCartasOM5={open,load};
