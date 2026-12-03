@@ -270,7 +270,8 @@ function select(idValue){const mod=activeAmplModule();if(!mod)return;curso=mod;N
 function page(delta){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.page=Math.max(0,n.page+delta);render(curso);}
 function search(){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.filter=$('amplSearch').value;n.col=$('amplField').value;n.start=$('amplStart').value;n.end=$('amplEnd').value;n.page=0;render(curso);}
 function valuesOptions(c){let catalog=sheet(curso).catalogos||{},map={Modalidad:'A',TipoSuministro:'B',Departamento:'C',Provincia:'D',Distrito:'E',EstadoExpVentas:'F',EstadoInspeccionVentas:'G',EstadoUMD:'H',EstadoCaptacionClientes:'I',UUEE:'J'};let col=map[Object.keys(map).find(x=>key(x)===key(c))];return col?catalog[col]||[]:[];}
-function fieldInput(h,value,editable){let date=/^fecha/i.test(key(h)),text=/observac|obs|memo/i.test(key(h)),opts=valuesOptions(h);if(curso==='OM5'&&/^memo(envio|obs)/.test(key(h)))text=false;if(key(h)==='estadoactual'&&curso==='UIA')opts=['Pendiente','Atendido'];let disabled=editable?'':'disabled';let val=format(value);
+function om5MetradoSoloLectura_(campo){return curso==='OM5'&&['redesmt','postesmt','sed','postesbt','redesbt'].includes(key(campo));}
+function fieldInput(h,value,editable){let date=/^fecha/i.test(key(h)),text=/observac|obs|memo/i.test(key(h)),opts=valuesOptions(h);if(curso==='OM5'&&/^memo(envio|obs)/.test(key(h)))text=false;if(key(h)==='estadoactual'&&curso==='UIA')opts=['Pendiente','Atendido'];const metradoReadonly=om5MetradoSoloLectura_(h);let disabled=editable&&!metradoReadonly?'':'disabled';let val=format(value);
  if(date&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val)){
   const [dd,mm,yyyy]=val.split('/');val=yyyy+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0');
  }
@@ -315,7 +316,7 @@ function captureStage(){
  const changes={};
  form.querySelectorAll('[data-k]').forEach(el=>{
   if(el.closest('[data-doc]')?.hidden)return;
-  const k=el.getAttribute('data-k');if(k&&(!montaje209()||montajeCampo209(k))&&!(el.dataset.hdAutoPendiente==='1'&&el.value==='Pendiente'))changes[k]=String(el.value??'').trim();
+  const k=el.getAttribute('data-k');if(k&&!om5MetradoSoloLectura_(k)&&(!montaje209()||montajeCampo209(k))&&!(el.dataset.hdAutoPendiente==='1'&&el.value==='Pendiente'))changes[k]=String(el.value??'').trim();
  });
  registro.drafts[registro.stage]=changes;
  const selected=[];
@@ -339,7 +340,7 @@ function snapshotStage_(){
  form.querySelectorAll('[data-k]').forEach(el=>{
   if(el.closest('[data-doc]')?.hidden)return;
   const k=el.getAttribute('data-k');
-  if(k)data[k]=String(el.value??'').trim();
+  if(k&&!om5MetradoSoloLectura_(k))data[k]=String(el.value??'').trim();
  });
  return data;
 }
@@ -823,7 +824,7 @@ async function close(){
  }
  $('amplModal').hidden=true;registro=null;
 }
-function collect(){let result={};$('amplFormBody').querySelectorAll('[data-k]').forEach(e=>{if(e.closest('[data-doc]')?.hidden)return;const fieldName=e.getAttribute('data-k');if(registro?.mod==='UIA'&&key(fieldName)==='tipo')return;result[fieldName]=e.value.trim();});return result;}
+function collect(){let result={};$('amplFormBody').querySelectorAll('[data-k]').forEach(e=>{if(e.closest('[data-doc]')?.hidden)return;const fieldName=e.getAttribute('data-k');if(om5MetradoSoloLectura_(fieldName))return;if(registro?.mod==='UIA'&&key(fieldName)==='tipo')return;result[fieldName]=e.value.trim();});return result;}
 /* REV41: guardar conserva abierto el editor y actualiza su versión antes de otro guardado. */
 async function save(){
  if(saving)return;
