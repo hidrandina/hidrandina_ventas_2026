@@ -270,7 +270,7 @@ function select(idValue){const mod=activeAmplModule();if(!mod)return;curso=mod;N
 function page(delta){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.page=Math.max(0,n.page+delta);render(curso);}
 function search(){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.filter=$('amplSearch').value;n.col=$('amplField').value;n.start=$('amplStart').value;n.end=$('amplEnd').value;n.page=0;render(curso);}
 function valuesOptions(c){let catalog=sheet(curso).catalogos||{},map={Modalidad:'A',TipoSuministro:'B',Departamento:'C',Provincia:'D',Distrito:'E',EstadoExpVentas:'F',EstadoInspeccionVentas:'G',EstadoUMD:'H',EstadoCaptacionClientes:'I',UUEE:'J'};let col=map[Object.keys(map).find(x=>key(x)===key(c))];return col?catalog[col]||[]:[];}
-function om5MetradoSoloLectura_(campo){return curso==='OM5'&&['redesmt','postesmt','sed','postesbt','redesbt'].includes(key(campo));}
+function om5MetradoSoloLectura_(campo){const mod=registro?.mod||curso;return mod==='OM5'&&['redesmt','postesmt','sed','postesbt','redesbt'].includes(key(campo));}
 function fieldInput(h,value,editable){let date=/^fecha/i.test(key(h)),text=/observac|obs|memo/i.test(key(h)),opts=valuesOptions(h);if(curso==='OM5'&&/^memo(envio|obs)/.test(key(h)))text=false;if(key(h)==='estadoactual'&&curso==='UIA')opts=['Pendiente','Atendido'];const metradoReadonly=om5MetradoSoloLectura_(h);let disabled=editable&&!metradoReadonly?'':'disabled';let val=format(value);
  if(date&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val)){
   const [dd,mm,yyyy]=val.split('/');val=yyyy+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0');
@@ -563,6 +563,21 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
    originalLabels.filter(label=>remaining.has(label)),3);
   for(const doc of originalDocs)if(!rendered.includes(doc))rendered.push(doc);
   ui.replaceChildren(...rendered);
+ }
+
+ // REV63: bloqueo DOM definitivo de metrados en TODOS los formularios OM5.
+ // La única pantalla autorizada para escribirlos es la ficha independiente de campo.
+ if((registro?.mod||curso)==='OM5'){
+  const metradoFields=new Set(['redesmt','postesmt','sed','postesbt','redesbt']);
+  ui.querySelectorAll('[data-k]').forEach(el=>{
+   if(!metradoFields.has(key(el.dataset.k)))return;
+   el.disabled=true;
+   el.setAttribute('disabled','disabled');
+   el.setAttribute('aria-readonly','true');
+   el.setAttribute('data-hd-metrado-readonly','1');
+   el.title='Solo lectura. Este metrado se registra y modifica exclusivamente en la ficha de inspección de campo.';
+   if(el instanceof HTMLInputElement||el instanceof HTMLTextAreaElement)el.readOnly=true;
+  });
  }
 
  if(curso==='OM5'){
