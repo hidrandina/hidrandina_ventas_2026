@@ -1603,7 +1603,36 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="hdMenuConfig" class="hd-side-item" onclick="hdCloseMenu();openConfigModal()"><i class="fa-solid fa-gear"></i><span>Configuración del sistema</span></button>
       <button type="button" id="firma188Profile" class="hd-side-item" title="Autorización de mi firma" aria-label="Autorización de mi firma"><i class="fa-solid fa-signature"></i><span>Autorización de mi firma</span></button>
       <button id="hdMenuSalir" type="button" class="hd-side-item hd-side-logout" onclick="hdCloseMenu();logoutSession()" title="Cerrar sesión de HIDRANDINA" aria-label="Salir y cerrar sesión"><i class="fa-solid fa-right-from-bracket"></i><span>Salir</span></button>
-    <style id="hd-cartas-submenu-rev007">#hdExecutiveSidebar #hdCartasOM5Launch{padding-left:28px!important}</style>
+    <style id="hd-cartas-submenu-rev008">
+/* Emisión de Cartas: mismo bloque, sangría y alineación que las subopciones OM5. */
+body > nav#hdExecutiveSidebar #hdCartasOM5Launch{
+  display:flex!important;
+  box-sizing:border-box!important;
+  width:calc(100% - 50px)!important;
+  min-height:50px!important;
+  margin:0 16px 10px 34px!important;
+  padding:12px 12px 12px 28px!important;
+  align-items:center!important;
+  gap:12px!important;
+  color:#f4f8ff!important;
+  background:#142f55!important;
+  border:0!important;
+  border-left:3px solid #4779ad!important;
+  border-radius:0 10px 10px 0!important;
+  text-align:left!important;
+  font-size:13px!important;
+  font-weight:650!important;
+  line-height:1.4!important;
+}
+body > nav#hdExecutiveSidebar #hdCartasOM5Launch:hover,
+body > nav#hdExecutiveSidebar #hdCartasOM5Launch:focus-visible{
+  color:#fff!important;
+  background:#204575!important;
+}
+body > nav#hdExecutiveSidebar #hdCartasOM5Launch[hidden]{
+  display:none!important;
+}
+</style>
 </nav>
 
     <!-- Contenido Principal -->
