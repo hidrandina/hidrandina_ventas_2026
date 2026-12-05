@@ -1486,109 +1486,65 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 <link rel="stylesheet" href="./revision-om5.css?v=REV222">
 <link rel="stylesheet" href="./mejoras-ui-hidrandina.css?v=REV222">
 <style id="hd-cartas-om5-style">
-.hd-cartas-overlay[hidden]{display:none!important}.hd-cartas-overlay{position:relative;inset:auto;z-index:auto;background:transparent;display:block;padding:0 16px 20px;font-family:inherit;color:#17365b;overflow:visible}.hd-cartas-panel{width:min(1240px,100%);min-height:0;height:auto;max-height:none;margin:18px auto;background:#fff;border:1px solid #d7e2f1;border-radius:14px;box-shadow:0 8px 24px rgba(15,43,83,.10);overflow:visible;display:flex;flex-direction:column}.hd-cartas-header{background:#123875;color:#fff;padding:17px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}.hd-cartas-header h2{font-size:22px;font-weight:900;margin:0}.hd-cartas-header small{font-size:11px;opacity:.85}.hd-cartas-close{background:#fff;color:#123875;border:1px solid #d6e2f4;border-radius:9px;padding:9px 13px;font-weight:800}.hd-cartas-body{padding:22px clamp(16px,2.5vw,40px);overflow:visible;flex:1}.hd-cartas-label{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:13px}.hd-cartas-label select,.hd-cartas-search input,.hd-cartas-search select{border:1px solid #c4d5ee;border-radius:9px;padding:10px 12px;background:#fff;color:#17365b;min-width:0;width:100%;font-weight:500}.hd-cartas-mode{margin-top:14px;background:#edf4fd;border:1px solid #d8e6f8;border-radius:12px;padding:13px}.hd-cartas-chip{font-size:10px;background:#d9ebff;color:#174a86;border-radius:20px;padding:3px 8px;margin-left:6px}.hd-cartas-search{margin-top:15px}.hd-cartas-search h3{font-size:15px;font-weight:900;margin:0 0 9px;color:#173b73}.hd-cartas-search-grid{display:grid;grid-template-columns:1.5fr 1fr auto;gap:8px}.hd-cartas-primary,.hd-cartas-secondary,.hd-cartas-export{border:0;border-radius:9px;padding:9px 13px;font-weight:800;white-space:nowrap}.hd-cartas-primary{background:#1559ad;color:#fff}.hd-cartas-secondary{background:#e9eef6;color:#17365b;margin-left:7px}.hd-cartas-export{background:#168052;color:#fff;margin-left:8px}.hd-cartas-primary:disabled,.hd-cartas-export:disabled{opacity:.45;cursor:not-allowed}.hd-cartas-count{font-size:12px;color:#64748b;margin:9px 0}.hd-cartas-list{border:1px solid #d7e2f1;border-radius:10px;overflow:auto;max-height:300px}.hd-cartas-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #e4ebf4}.hd-cartas-row:nth-child(even){background:#f1f6fc}.hd-cartas-check input{width:17px;height:17px;accent-color:#1559ad}.hd-cartas-record{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.hd-cartas-record strong{font-size:13px}.hd-cartas-record small{font-size:11px;color:#52647d}.hd-cartas-status{font-size:10px;font-weight:800;border-radius:20px;padding:4px 8px}.hd-cartas-status.ok{background:#dff4e8;color:#12623b}.hd-cartas-status.warn{background:#fff0d7;color:#8a4a00}.hd-cartas-empty,.hd-cartas-info{padding:15px;color:#64748b;font-size:13px}.hd-cartas-bulk,.hd-cartas-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#edf4fd;border-radius:10px;padding:10px 12px;font-size:12px;margin:10px 0}.hd-cartas-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}.hd-cartas-footnote{font-size:11px;color:#64748b;margin-top:12px}.hd-cartas-error{background:#fff0f0;color:#a12525;padding:10px;border-radius:8px}.hd-cartas-paper{margin-top:18px;border:1px solid #d7e2f1;border-radius:10px;padding:24px;background:#fff;color:#202c3c;line-height:1.55;font-family:Arial,sans-serif;font-size:13px}.hd-cartas-number{text-align:center;font-weight:800}.hd-cartas-date{text-align:right}.hd-cartas-paper hr{border:0;border-top:1px solid #d8dee8;margin:14px 0}.hd-cartas-paper li{margin:5px 0}.hd-cartas-photo-caption{margin:14px 0}.hd-cartas-photo-placeholder{height:110px;border:1px dashed #9db3d1;background:#f2f6fb;display:flex;align-items:center;justify-content:center;color:#718096;margin-top:6px}.hd-cartas-table-wrap{overflow:auto;margin:10px 0}.hd-cartas-paper table{border-collapse:collapse;width:100%;font-size:10px}.hd-cartas-paper th,.hd-cartas-paper td{border:1px solid #8fa4bf;padding:5px;text-align:left}.hd-cartas-paper th{background:#eaf1fa}.hd-cartas-total{text-align:right;font-weight:900}
-@media(max-width:760px){.hd-cartas-overlay{padding:0}.hd-cartas-panel{width:100%;min-height:100dvh;max-height:none;border-radius:0}.hd-cartas-header{padding:12px}.hd-cartas-header h2{font-size:18px}.hd-cartas-body{padding:12px}.hd-cartas-search-grid{grid-template-columns:1fr}.hd-cartas-bulk{align-items:flex-start;flex-direction:column}.hd-cartas-actions{flex-direction:column}.hd-cartas-actions button{width:100%;margin:0}.hd-cartas-status{font-size:9px}.hd-cartas-row{padding:8px}.hd-cartas-paper{padding:13px}}
-
-
-.hd-cartas-body{padding:18px clamp(14px,2vw,26px);overflow:visible;flex:1}
-.hd-cartas-label select,.hd-cartas-search input,.hd-cartas-search select{min-height:40px;padding:8px 11px}
-.hd-cartas-mode,.hd-cartas-search{margin-top:12px}
-.hd-cartas-search-grid{grid-template-columns:minmax(220px,1.35fr) minmax(190px,.9fr) auto;gap:8px}
-.hd-cartas-list{max-height:360px}
-.hd-cartas-actions{gap:10px;margin-top:14px}
-.hd-cartas-footnote{margin-top:12px}
-@media(max-width:760px){.hd-cartas-overlay{padding:0 8px 14px}.hd-cartas-panel{margin:8px auto}.hd-cartas-search-grid{grid-template-columns:1fr}.hd-cartas-header{padding:14px}.hd-cartas-body{padding:14px}.hd-cartas-list{max-height:320px}}
-
+#hdCartasTopButton[hidden]{display:none!important}
+#tab-cartas-om5{width:100%;min-width:0}
+#tab-cartas-om5 .hd-cartas-workspace{width:100%;max-width:1240px;margin:0 auto;padding:18px 16px 28px;box-sizing:border-box}
+#tab-cartas-om5 .hd-cartas-panel{width:100%;min-width:0;margin:0;background:#fff;border:1px solid #d7e2f1;border-radius:14px;box-shadow:0 4px 16px rgba(15,43,83,.08);overflow:hidden;display:flex;flex-direction:column}
+#tab-cartas-om5 .hd-cartas-header{background:#123875;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#tab-cartas-om5 .hd-cartas-header h2{font-size:21px;line-height:1.25;font-weight:900;margin:0}
+#tab-cartas-om5 .hd-cartas-header small{font-size:11px;opacity:.88}
+#tab-cartas-om5 .hd-cartas-close{background:#fff;color:#123875;border:1px solid #d6e2f4;border-radius:8px;padding:8px 12px;font-weight:800;white-space:nowrap}
+#tab-cartas-om5 .hd-cartas-body{padding:18px 22px;overflow:visible;min-width:0}
+#tab-cartas-om5 .hd-cartas-label{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:13px}
+#tab-cartas-om5 .hd-cartas-label select,#tab-cartas-om5 .hd-cartas-search input,#tab-cartas-om5 .hd-cartas-search select{border:1px solid #c4d5ee;border-radius:8px;padding:9px 11px;background:#fff;color:#17365b;min-width:0;width:100%;font-weight:500;box-sizing:border-box}
+#tab-cartas-om5 .hd-cartas-mode{margin-top:12px;background:#edf4fd;border:1px solid #d8e6f8;border-radius:10px;padding:11px}
+#tab-cartas-om5 .hd-cartas-chip{font-size:10px;background:#d9ebff;color:#174a86;border-radius:20px;padding:3px 8px;margin-left:6px}
+#tab-cartas-om5 .hd-cartas-search{margin-top:14px}
+#tab-cartas-om5 .hd-cartas-search h3{font-size:15px;font-weight:900;margin:0 0 8px;color:#173b73}
+#tab-cartas-om5 .hd-cartas-search-grid{display:grid;grid-template-columns:minmax(220px,1.5fr) minmax(180px,1fr) auto;gap:8px}
+#tab-cartas-om5 .hd-cartas-primary,#tab-cartas-om5 .hd-cartas-secondary,#tab-cartas-om5 .hd-cartas-export{border:0;border-radius:8px;padding:9px 12px;font-weight:800;white-space:nowrap}
+#tab-cartas-om5 .hd-cartas-primary{background:#1559ad;color:#fff}
+#tab-cartas-om5 .hd-cartas-secondary{background:#e9eef6;color:#17365b;margin-left:7px}
+#tab-cartas-om5 .hd-cartas-export{background:#168052;color:#fff;margin-left:8px}
+#tab-cartas-om5 .hd-cartas-primary:disabled,#tab-cartas-om5 .hd-cartas-export:disabled{opacity:.45;cursor:not-allowed}
+#tab-cartas-om5 .hd-cartas-count{font-size:12px;color:#64748b;margin:8px 0}
+#tab-cartas-om5 .hd-cartas-list{border:1px solid #d7e2f1;border-radius:9px;overflow:auto;max-height:360px}
+#tab-cartas-om5 .hd-cartas-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border-bottom:1px solid #e4ebf4}
+#tab-cartas-om5 .hd-cartas-row:nth-child(even){background:#f1f6fc}
+#tab-cartas-om5 .hd-cartas-check input{width:17px;height:17px;accent-color:#1559ad}
+#tab-cartas-om5 .hd-cartas-record{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+#tab-cartas-om5 .hd-cartas-record strong{font-size:13px}
+#tab-cartas-om5 .hd-cartas-record small{font-size:11px;color:#52647d}
+#tab-cartas-om5 .hd-cartas-status{font-size:10px;font-weight:800;border-radius:20px;padding:4px 8px}
+#tab-cartas-om5 .hd-cartas-status.ok{background:#dff4e8;color:#12623b}
+#tab-cartas-om5 .hd-cartas-status.warn{background:#fff0d7;color:#8a4a00}
+#tab-cartas-om5 .hd-cartas-empty,#tab-cartas-om5 .hd-cartas-info{padding:13px;color:#64748b;font-size:13px}
+#tab-cartas-om5 .hd-cartas-bulk,#tab-cartas-om5 .hd-cartas-summary{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#edf4fd;border-radius:9px;padding:9px 11px;font-size:12px;margin:9px 0}
+#tab-cartas-om5 .hd-cartas-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:13px}
+#tab-cartas-om5 .hd-cartas-footnote{font-size:11px;color:#64748b;margin-top:10px}
+#tab-cartas-om5 .hd-cartas-error{background:#fff0f0;color:#a12525;padding:10px;border-radius:8px}
+#tab-cartas-om5 .hd-cartas-paper{margin-top:16px;border:1px solid #d7e2f1;border-radius:9px;padding:22px;background:#fff;color:#202c3c;line-height:1.55;font-family:Arial,sans-serif;font-size:13px}
+#tab-cartas-om5 .hd-cartas-number{text-align:center;font-weight:800}
+#tab-cartas-om5 .hd-cartas-date{text-align:right}
+#tab-cartas-om5 .hd-cartas-paper hr{border:0;border-top:1px solid #d8dee8;margin:14px 0}
+#tab-cartas-om5 .hd-cartas-paper li{margin:5px 0}
+#tab-cartas-om5 .hd-cartas-photo-caption{margin:14px 0}
+#tab-cartas-om5 .hd-cartas-photo-placeholder{height:110px;border:1px dashed #9db3d1;background:#f2f6fb;display:flex;align-items:center;justify-content:center;color:#718096;margin-top:6px}
+#tab-cartas-om5 .hd-cartas-table-wrap{overflow:auto;margin:10px 0}
+#tab-cartas-om5 .hd-cartas-paper table{border-collapse:collapse;width:100%;font-size:10px}
+#tab-cartas-om5 .hd-cartas-paper th,#tab-cartas-om5 .hd-cartas-paper td{border:1px solid #8fa4bf;padding:5px;text-align:left}
+#tab-cartas-om5 .hd-cartas-paper th{background:#eaf1fa}
+#tab-cartas-om5 .hd-cartas-total{text-align:right;font-weight:900}
+@media(max-width:760px){
+ #tab-cartas-om5 .hd-cartas-workspace{padding:10px 8px 20px}
+ #tab-cartas-om5 .hd-cartas-header{padding:12px}
+ #tab-cartas-om5 .hd-cartas-header h2{font-size:18px}
+ #tab-cartas-om5 .hd-cartas-body{padding:14px}
+ #tab-cartas-om5 .hd-cartas-search-grid{grid-template-columns:1fr}
+ #tab-cartas-om5 .hd-cartas-bulk,#tab-cartas-om5 .hd-cartas-summary{align-items:flex-start;flex-direction:column}
+ #tab-cartas-om5 .hd-cartas-actions{flex-wrap:wrap}
+}
 </style>
-
-<!-- HD CARTAS: panel compacto y desplazamiento vertical interno -->
-<style id="hd-cartas-layout-fix-20261205-v2">
-  body > .hd-cartas-overlay:not([hidden]) {
-    position: fixed !important;
-    top: 240px !important;
-    right: 24px !important;
-    bottom: 20px !important;
-    left: 340px !important;
-    inset: 240px 24px 20px 340px !important;
-    z-index: 1200 !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    background: rgba(7, 27, 54, .16) !important;
-    overflow: hidden !important;
-  }
-  body > .hd-cartas-overlay[hidden] {
-    display: none !important;
-  }
-  body > .hd-cartas-overlay:not([hidden]) > .hd-cartas-panel {
-    width: min(1120px, 100%) !important;
-    height: 100% !important;
-    max-height: 100% !important;
-    min-height: 0 !important;
-    margin: 0 auto !important;
-    border-radius: 14px !important;
-    overflow: hidden !important;
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 0 1 1120px !important;
-  }
-  body > .hd-cartas-overlay:not([hidden]) #hdCartasMount {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-header {
-    flex: 0 0 auto !important;
-    padding: 14px 20px !important;
-  }
-  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-header h2 {
-    font-size: 21px !important;
-  }
-  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body {
-    display: block !important;
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    height: 0 !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-    scrollbar-gutter: stable !important;
-    padding: 18px 24px !important;
-  }
-  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body::-webkit-scrollbar {
-    width: 10px;
-  }
-  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body::-webkit-scrollbar-thumb {
-    background: #9aacc5;
-    border-radius: 8px;
-    border: 2px solid #fff;
-  }
-  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body::-webkit-scrollbar-track {
-    background: #f1f5fa;
-  }
-  @media (max-width: 900px) {
-    body > .hd-cartas-overlay:not([hidden]) {
-      inset: 0 !important;
-      padding: 8px !important;
-      background: rgba(7, 27, 54, .28) !important;
-    }
-    body > .hd-cartas-overlay:not([hidden]) > .hd-cartas-panel {
-      width: 100% !important;
-      height: 100% !important;
-      max-height: 100% !important;
-      border-radius: 12px !important;
-      flex-basis: 100% !important;
-    }
-    body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body {
-      padding: 14px !important;
-    }
-  }
-</style>
-
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 antialiased bg-slate-100 selection:bg-blue-600 selection:text-white">
 
@@ -1668,7 +1624,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 <button id="btnConfigAppsScript" onclick="openConfigModal()" class="hidden p-2.5 text-slate-200 hover:text-white hover:bg-white/15 rounded-xl transition shadow-sm border border-white/10" title="Configurar URL Backend">
                     <i class="fa-solid fa-sliders text-sm"></i>
                 </button>
-                <button type="button" id="hdCartasTopButton" class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl text-sm font-bold border border-white/30 transition" title="Emisión de Cartas" aria-label="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
+                <button type="button" id="hdCartasTopButton" hidden class="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white px-4 py-2.5 rounded-xl text-sm font-bold border border-white/30 transition" title="Emisión de Cartas" aria-label="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
                 <button id="btnNuevoDocHeader" onclick="openDocFormModal()" class="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition transform active:scale-95 border border-blue-300/30">
                     <i class="fa-solid fa-plus text-xs"></i>
                     <span>Nuevo Documento</span>
@@ -1740,6 +1696,12 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         <!-- NUEVA INTERFAZ OM5 / UIA — aislada de Gestión de Documentos -->
         <section id="tab-om5" class="hidden hd-ampl-section"></section>
+        <!-- Emisión de Cartas OM5: vista integrada al área de trabajo, sin modal ni overlay. -->
+        <section id="tab-cartas-om5" class="hidden hd-ampl-section">
+          <div class="hd-cartas-workspace">
+            <div id="hdCartasMount"></div>
+          </div>
+        </section>
         <section id="tab-uia" class="hidden hd-ampl-section"></section>
         <section id="tab-ocr" class="hidden hd-ampl-section hd-smart-search">
           <div class="hd-smart-heading"><div class="hd-smart-heading-icon"><i class="fa-solid fa-magnifying-glass"></i></div><div><h2>BÚSQUEDA INTELIGENTE DE EXPEDIENTES</h2><p class="hd-smart-help">Consulta expedientes de Ampliaciones OM5 y UIA. Los resultados se abren en modo de solo lectura.</p></div></div>
@@ -3174,7 +3136,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const canBackup = hdPuedeRespaldar_();
             const canDocs = hdPuedeModulo_('Documentos');
             const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones;
-            const cartasMenu=document.getElementById('hdCartasOM5Launch');const canIssueLetters=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);if(cartasMenu)cartasMenu.hidden=!canIssueLetters;
+            const cartasMenu=document.getElementById('hdCartasTopButton');const canIssueLetters=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);if(cartasMenu)cartasMenu.hidden=!canIssueLetters;
             for (const [k,visible] of [['personal',canPerson],['copias',canBackup],['dash-ampl',isAmpliaciones],['reportes',canDocs||isAmpliaciones]]) {
                 const btn=document.getElementById('tab-btn-'+k);
                 if(btn) btn.style.display=visible?'':'none';
@@ -5583,6 +5545,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (tabId === 'personal' && !hdPuedeAdministrarUsuarios_()) return;
             if (tabId === 'copias' && !hdPuedeRespaldar_()) return;
             if (tabId === 'dash-ampl' && !hdAccesoAmpliaciones_()) return;
+            if (tabId === 'cartas-om5' && (!currentUser || !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))) return;
             if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
 
             if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
@@ -5595,8 +5558,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             });
             document.getElementById(`tab-${tabId}`).classList.remove('hidden');
             const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-            activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-bold');
-            activeBtn.classList.add('border-blue-600', 'text-blue-600', 'font-extrabold');
+            if(activeBtn){
+              activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-bold');
+              activeBtn.classList.add('border-blue-600', 'text-blue-600', 'font-extrabold');
+            }
             document.querySelectorAll('.hd-side-item').forEach(btn=>btn.classList.toggle('hd-side-active',btn.id==='tab-btn-'+tabId));
             hdCloseMenu();
             const headDoc=document.getElementById('btnNuevoDocHeader');if(headDoc){headDoc.style.display=tabId==='documentos' && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && !hdEsSoloOM5_(currentUser.tipo)?'inline-flex':'none';}
