@@ -1564,7 +1564,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 <button id="btnConfigAppsScript" onclick="openConfigModal()" class="hidden p-2.5 text-slate-200 hover:text-white hover:bg-white/15 rounded-xl transition shadow-sm border border-white/10" title="Configurar URL Backend">
                     <i class="fa-solid fa-sliders text-sm"></i>
                 </button>
-<button id="btnNuevoDocHeader" onclick="openDocFormModal()" class="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition transform active:scale-95 border border-blue-300/30">
+                <button id="btnNuevoDocHeader" onclick="openDocFormModal()" class="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition transform active:scale-95 border border-blue-300/30">
                     <i class="fa-solid fa-plus text-xs"></i>
                     <span>Nuevo Documento</span>
                 </button>
@@ -1587,7 +1587,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de inspecciones</span></button>
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
-      <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden title="Emisión de Cartas" aria-label="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
+      <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden type="button" title="Emisión de Cartas" aria-label="Emisión de Cartas" onclick="if(window.HDCartasOM5&&typeof window.HDCartasOM5.open==='function'){window.HDCartasOM5.open();}else{alert('No se cargó el módulo Emisión de Cartas. Verifique emision-cartas-om5.js.');}"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
       <button id="tab-btn-uia" class="tab-btn hd-side-item" onclick="switchTab('uia')"><i class="fa-solid fa-network-wired"></i><span>Ampliaciones UIA</span></button>
       <button id="tab-btn-ocr" class="tab-btn hd-side-item" onclick="switchTab('ocr')"><i class="fa-solid fa-camera"></i><span>Búsqueda inteligente</span></button>
       <div class="hd-side-heading">ANÁLISIS</div>
@@ -1603,7 +1603,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="hdMenuConfig" class="hd-side-item" onclick="hdCloseMenu();openConfigModal()"><i class="fa-solid fa-gear"></i><span>Configuración del sistema</span></button>
       <button type="button" id="firma188Profile" class="hd-side-item" title="Autorización de mi firma" aria-label="Autorización de mi firma"><i class="fa-solid fa-signature"></i><span>Autorización de mi firma</span></button>
       <button id="hdMenuSalir" type="button" class="hd-side-item hd-side-logout" onclick="hdCloseMenu();logoutSession()" title="Cerrar sesión de HIDRANDINA" aria-label="Salir y cerrar sesión"><i class="fa-solid fa-right-from-bracket"></i><span>Salir</span></button>
-</nav>
+    </nav>
 
     <!-- Contenido Principal -->
     <main id="hdMainContent" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-6">
@@ -4356,40 +4356,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 </style>
 
 </head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><link rel="stylesheet" href="revision-om5.css?v=REV221"><script src="revision-om5.js?v=REV221"><\/script>
-
-<style id="hd-cartas-submenu-rev009">
-/* Emisión de Cartas: alinear como subopción de Ampliaciones OM5.
-   Se usa el ID del sidebar sin exigir que nav sea hijo directo de body. */
-#hdExecutiveSidebar #hdCartasOM5Launch {
-  box-sizing: border-box !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  width: calc(100% - 13px) !important;
-  min-height: 50px !important;
-  margin: 0 0 10px 13px !important;
-  padding: 12px 11px 12px 23px !important;
-  color: #f4f8ff !important;
-  background: #142f55 !important;
-  border: 0 !important;
-  border-left: 3px solid #4779ad !important;
-  border-radius: 0 10px 10px 0 !important;
-  text-align: left !important;
-  font-size: 13px !important;
-  font-weight: 650 !important;
-  line-height: 1.4 !important;
-  white-space: normal !important;
-}
-#hdExecutiveSidebar #hdCartasOM5Launch:hover,
-#hdExecutiveSidebar #hdCartasOM5Launch:focus-visible {
-  color: #fff !important;
-  background: #204575 !important;
-}
-#hdExecutiveSidebar #hdCartasOM5Launch[hidden] {
-  display: none !important;
-}
-</style>
-
 </body></html>`;
         }
         async function compartirExpedienteConsulta() {
@@ -5728,7 +5694,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 <script src="./ampliaciones-ui.js?v=REV218"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=REV217"></script>
-<script src="./emision-cartas-om5.js?v=REV007"></script>
+<script src="./emision-cartas-om5.js?v=REV004"></script>
 <script>
 
 /* REV28: búsqueda autónoma; el módulo de ampliaciones y sus datos no se modifican. */
@@ -6502,41 +6468,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   const kp=document.querySelector('#hdDashContenido')?.innerText||'';
   const head=['Módulo','Ítem','Nombre / solicitante','Sector / dirección','Estado principal','Clientes previstos','Clientes captados'];
   const safeRows=rows.map(r=>'<tr>'+head.map(k=>'<td>'+escape(r[k])+'</td>').join('')+'</tr>').join('');
-  const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Dashboard Ampliaciones</title><style>body{font:12px Arial,sans-serif;color:#183b69;padding:22px}h1{background:#113d80;color:white;padding:16px;font-size:19px}p{white-space:pre-line}table{border-collapse:collapse;width:100%;font-size:10px}th{background:#173d7d;color:#fff}td,th{border:1px solid #c8d6ec;padding:7px;text-align:left}@page{size:A4 landscape;margin:12mm}</style></head><body><h1>HIDRANDINA · DASHBOARD AMPLIACIONES ${escape(mod)}</h1><p>Generado: ${escape(new Date().toLocaleString('es-PE'))} · Registros: ${rows.length}</p><h2>Indicadores</h2><p>${escape(kp)}</p><h2>Expedientes filtrados</h2><table><thead><tr>${head.map(k=>'<th>'+escape(k)+'</th>').join('')}</tr></thead><tbody>${safeRows}</tbody></table>
-<style id="hd-cartas-submenu-rev009">
-/* Emisión de Cartas: alinear como subopción de Ampliaciones OM5.
-   Se usa el ID del sidebar sin exigir que nav sea hijo directo de body. */
-#hdExecutiveSidebar #hdCartasOM5Launch {
-  box-sizing: border-box !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  width: calc(100% - 13px) !important;
-  min-height: 50px !important;
-  margin: 0 0 10px 13px !important;
-  padding: 12px 11px 12px 23px !important;
-  color: #f4f8ff !important;
-  background: #142f55 !important;
-  border: 0 !important;
-  border-left: 3px solid #4779ad !important;
-  border-radius: 0 10px 10px 0 !important;
-  text-align: left !important;
-  font-size: 13px !important;
-  font-weight: 650 !important;
-  line-height: 1.4 !important;
-  white-space: normal !important;
-}
-#hdExecutiveSidebar #hdCartasOM5Launch:hover,
-#hdExecutiveSidebar #hdCartasOM5Launch:focus-visible {
-  color: #fff !important;
-  background: #204575 !important;
-}
-#hdExecutiveSidebar #hdCartasOM5Launch[hidden] {
-  display: none !important;
-}
-</style>
-
-</body></html>`;
+  const html=`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Dashboard Ampliaciones</title><style>body{font:12px Arial,sans-serif;color:#183b69;padding:22px}h1{background:#113d80;color:white;padding:16px;font-size:19px}p{white-space:pre-line}table{border-collapse:collapse;width:100%;font-size:10px}th{background:#173d7d;color:#fff}td,th{border:1px solid #c8d6ec;padding:7px;text-align:left}@page{size:A4 landscape;margin:12mm}</style></head><body><h1>HIDRANDINA · DASHBOARD AMPLIACIONES ${escape(mod)}</h1><p>Generado: ${escape(new Date().toLocaleString('es-PE'))} · Registros: ${rows.length}</p><h2>Indicadores</h2><p>${escape(kp)}</p><h2>Expedientes filtrados</h2><table><thead><tr>${head.map(k=>'<th>'+escape(k)+'</th>').join('')}</tr></thead><tbody>${safeRows}</tbody></table></body></html>`;
   const w=window.open('','_blank');
   if(!w){$('hdDashEstado').textContent='El navegador bloqueó la ventana del reporte. Permite las ventanas emergentes para imprimir o guardar como PDF.';return;}
   w.document.open();w.document.write(html);w.document.close();w.focus();w.print();
@@ -6998,39 +6930,5 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
 <script src="./calculo-caida-tension.js?v=REV003"></script>
-
-<style id="hd-cartas-submenu-rev009">
-/* Emisión de Cartas: alinear como subopción de Ampliaciones OM5.
-   Se usa el ID del sidebar sin exigir que nav sea hijo directo de body. */
-#hdExecutiveSidebar #hdCartasOM5Launch {
-  box-sizing: border-box !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 12px !important;
-  width: calc(100% - 13px) !important;
-  min-height: 50px !important;
-  margin: 0 0 10px 13px !important;
-  padding: 12px 11px 12px 23px !important;
-  color: #f4f8ff !important;
-  background: #142f55 !important;
-  border: 0 !important;
-  border-left: 3px solid #4779ad !important;
-  border-radius: 0 10px 10px 0 !important;
-  text-align: left !important;
-  font-size: 13px !important;
-  font-weight: 650 !important;
-  line-height: 1.4 !important;
-  white-space: normal !important;
-}
-#hdExecutiveSidebar #hdCartasOM5Launch:hover,
-#hdExecutiveSidebar #hdCartasOM5Launch:focus-visible {
-  color: #fff !important;
-  background: #204575 !important;
-}
-#hdExecutiveSidebar #hdCartasOM5Launch[hidden] {
-  display: none !important;
-}
-</style>
-
 </body>
 </html>
