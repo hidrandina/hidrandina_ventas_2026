@@ -1501,51 +1501,90 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
 </style>
 
-<!-- HD CARTAS: ajuste aislado de posicionamiento y aprovechamiento del espacio -->
-<style id="hd-cartas-layout-fix-20261205">
+<!-- HD CARTAS: panel compacto y desplazamiento vertical interno -->
+<style id="hd-cartas-layout-fix-20261205-v2">
   body > .hd-cartas-overlay:not([hidden]) {
     position: fixed !important;
-    inset: 118px 0 0 var(--hd-side-width, 340px) !important;
-    z-index: 80 !important;
+    top: 240px !important;
+    right: 24px !important;
+    bottom: 20px !important;
+    left: 340px !important;
+    inset: 240px 24px 20px 340px !important;
+    z-index: 1200 !important;
     display: flex !important;
-    align-items: stretch !important;
+    align-items: center !important;
     justify-content: center !important;
-    padding: 12px 18px !important;
+    padding: 0 !important;
     margin: 0 !important;
-    background: #edf3fb !important;
-    overflow: auto !important;
-    overscroll-behavior: contain;
+    background: rgba(7, 27, 54, .16) !important;
+    overflow: hidden !important;
   }
-  body > .hd-cartas-overlay[hidden] { display: none !important; }
+  body > .hd-cartas-overlay[hidden] {
+    display: none !important;
+  }
   body > .hd-cartas-overlay:not([hidden]) > .hd-cartas-panel {
-    width: 100% !important;
-    max-width: none !important;
+    width: min(1120px, 100%) !important;
     height: 100% !important;
     max-height: 100% !important;
     min-height: 0 !important;
-    margin: 0 !important;
+    margin: 0 auto !important;
+    border-radius: 14px !important;
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;
+    flex: 0 1 1120px !important;
   }
-  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body,
   body > .hd-cartas-overlay:not([hidden]) #hdCartasMount {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 auto !important;
     min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-header {
+    flex: 0 0 auto !important;
+    padding: 14px 20px !important;
+  }
+  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-header h2 {
+    font-size: 21px !important;
   }
   body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body {
+    display: block !important;
     flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    overflow-x: hidden !important;
     overflow-y: auto !important;
-    overscroll-behavior: contain;
+    overscroll-behavior: contain !important;
+    scrollbar-gutter: stable !important;
+    padding: 18px 24px !important;
+  }
+  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body::-webkit-scrollbar {
+    width: 10px;
+  }
+  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body::-webkit-scrollbar-thumb {
+    background: #9aacc5;
+    border-radius: 8px;
+    border: 2px solid #fff;
+  }
+  body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body::-webkit-scrollbar-track {
+    background: #f1f5fa;
   }
   @media (max-width: 900px) {
     body > .hd-cartas-overlay:not([hidden]) {
       inset: 0 !important;
       padding: 8px !important;
+      background: rgba(7, 27, 54, .28) !important;
     }
     body > .hd-cartas-overlay:not([hidden]) > .hd-cartas-panel {
       width: 100% !important;
       height: 100% !important;
+      max-height: 100% !important;
       border-radius: 12px !important;
+      flex-basis: 100% !important;
+    }
+    body > .hd-cartas-overlay:not([hidden]) .hd-cartas-body {
+      padding: 14px !important;
     }
   }
 </style>
