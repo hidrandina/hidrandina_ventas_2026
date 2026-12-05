@@ -19,7 +19,7 @@
     const section=document.createElement('section');
     section.id='tab-'+TAB; section.className='hidden hd-ampl-section hdct-root';
     section.innerHTML=`
-      <div class="hdct-header"><div class="hdct-mark"><i class="fa-solid fa-bolt"></i></div><div><h2>Calculo de caida de tension</h2><p>Herramienta de evaluación eléctrica</p></div></div>
+      <div class="hdct-header"><div class="hdct-mark"><i class="fa-solid fa-bolt"></i></div><div><h2>Cálculo de caída de tensión</h2><p>Herramienta de evaluación eléctrica</p></div></div>
       <div class="hdct-card">
         <h3>01 · Tipo de conexión</h3>
         <div class="hdct-types" role="group" aria-label="Tipo de conexión">
@@ -53,27 +53,53 @@
     main.appendChild(section);
     window.HDMenu214?.sync?.();
     const style=document.createElement('style'); style.id='hdctStyles'; style.textContent=`
-      #tab-${TAB}{min-width:0} .hdct-header{display:flex;align-items:center;gap:14px;padding:20px 24px;border-radius:18px;background:linear-gradient(110deg,#10366f,#1b5ba5);color:#fff;margin-bottom:16px;box-shadow:0 8px 22px #123e7518}
-      #tab-${TAB} .hdct-mark{width:46px;height:46px;display:grid;place-items:center;border-radius:12px;background:#ffffff20;font-size:23px;flex:none}
-      #tab-${TAB} .hdct-header h2{font-size:24px;font-weight:800;margin:0} #tab-${TAB} .hdct-header p{font-size:13px;margin:3px 0 0;color:#e0edff}
-      #tab-${TAB} .hdct-card{background:#fff;border:1px solid #d4e1f2;border-radius:14px;padding:18px;margin-bottom:14px;box-shadow:0 3px 12px #153b6b0a;min-width:0}
-      #tab-${TAB} .hdct-card h3{font-size:15px;font-weight:800;color:#173f78;margin:0 0 13px}
-      #tab-${TAB} .hdct-card h3:not(:first-child){margin-top:20px}
-      #tab-${TAB} .hdct-types{display:flex;flex-wrap:wrap;gap:9px}
-      #tab-${TAB} .hdct-types label{display:flex;align-items:center;gap:8px;border:1px solid #c6d7ed;border-radius:9px;padding:10px 13px;color:#24466f;font-size:13px;font-weight:700;cursor:pointer;background:#f8fbff}
-      #tab-${TAB} .hdct-types input{accent-color:#1759ad;width:16px;height:16px}
-      #tab-${TAB} .hdct-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-      #tab-${TAB} .hdct-grid label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#24466f;font-size:12px;font-weight:700}
-      #tab-${TAB} .hdct-grid input,#tab-${TAB} .hdct-grid select{width:100%;height:42px;box-sizing:border-box;border:1px solid #c4d6ed;border-radius:8px;padding:8px 10px;background:#fff;color:#173b70;font-family:inherit;font-size:14px;font-weight:500;min-width:0}
-      #tab-${TAB} .hdct-wide{grid-column:1/-1}
-      #tab-${TAB} .hdct-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-      #tab-${TAB} .hdct-result{min-width:0;background:#f4f8fd;border:1px solid #d6e3f3;border-radius:11px;padding:15px;display:flex;flex-direction:column;gap:5px}
-      #tab-${TAB} .hdct-result span{font-size:12px;color:#526b8c;font-weight:700} #tab-${TAB} .hdct-result strong{font-size:25px;line-height:1.2;color:#173f79;font-weight:800;font-variant-numeric:tabular-nums} #tab-${TAB} .hdct-result b{font-size:17px;color:#173f79}
-      #tab-${TAB} .hdct-track{height:12px;background:#dce7f5;border-radius:99px;overflow:hidden;margin-top:8px} #tab-${TAB} .hdct-track div{height:100%;width:0;background:#23965b;border-radius:99px;transition:width .2s}
-      #tab-${TAB} .hdct-result small{font-size:11px;color:#667d99} #tab-${TAB} .hdct-result p{font-size:12px;font-weight:700;color:#24764a;margin:2px 0 0}
-      #tab-${TAB} .hdct-error{margin:12px 0 0;padding:10px;border-radius:8px;background:#fff1f1;color:#a32121;font-size:13px;font-weight:700}
-      #tab-${TAB} .hdct-note{font-size:11px;line-height:1.5;color:#667b96;margin:6px 2px}
-      @media(max-width:700px){#tab-${TAB} .hdct-header{padding:15px}#tab-${TAB} .hdct-header h2{font-size:19px}#tab-${TAB} .hdct-card{padding:13px}#tab-${TAB} .hdct-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#tab-${TAB} .hdct-results{grid-template-columns:1fr}#tab-${TAB} .hdct-result{padding:12px}#tab-${TAB} .hdct-result strong{font-size:23px}}
+      /* Presentación institucional compacta: alcance exclusivo de la calculadora */
+      #tab-${TAB}{min-width:0;padding-top:0}
+      #tab-${TAB} .hdct-header{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:linear-gradient(105deg,#081a47 0%,#1455a5 100%);color:#fff;margin:0 0 10px;box-shadow:0 3px 10px #102f6518}
+      #tab-${TAB} .hdct-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:9px;background:#ffffff20;font-size:19px;flex:none}
+      #tab-${TAB} .hdct-header h2{font-size:19px!important;line-height:1.2;font-weight:800;margin:0;color:#fff!important;letter-spacing:-.02em}
+      #tab-${TAB} .hdct-header p{font-size:11px;margin:2px 0 0;color:#e5efff}
+      #tab-${TAB} .hdct-card{background:#fff;border:1px solid #cbdcf2;border-radius:10px;padding:12px 14px;margin:0 0 10px;box-shadow:0 2px 7px #153b6b08;min-width:0}
+      #tab-${TAB} .hdct-card h3{font-size:13px;line-height:1.25;font-weight:800;color:#103b78;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid #e0eaf7}
+      #tab-${TAB} .hdct-card h3:not(:first-child){margin-top:12px}
+      #tab-${TAB} .hdct-types{display:flex;flex-wrap:wrap;gap:7px}
+      #tab-${TAB} .hdct-types label{display:flex;align-items:center;gap:7px;border:1px solid #c5d7ed;border-radius:7px;padding:7px 10px;color:#173b70;font-size:12px;font-weight:700;cursor:pointer;background:#f6f9fe}
+      #tab-${TAB} .hdct-types label:has(input:checked){border-color:#1455c8;background:#eaf2ff;color:#103f88}
+      #tab-${TAB} .hdct-types input{accent-color:#1455c8;width:15px;height:15px;margin:0}
+      #tab-${TAB} .hdct-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}
+      #tab-${TAB} .hdct-grid label{display:flex;flex-direction:column;gap:4px;min-width:0;color:#173b70;font-size:11px;font-weight:700}
+      #tab-${TAB} .hdct-grid input,#tab-${TAB} .hdct-grid select{width:100%;height:35px;box-sizing:border-box;border:1px solid #bfd2ec;border-radius:7px;padding:6px 9px;background:#fff;color:#12396f;font-family:inherit;font-size:13px;font-weight:500;min-width:0;outline:none}
+      #tab-${TAB} .hdct-grid input:focus,#tab-${TAB} .hdct-grid select:focus{border-color:#1455c8;box-shadow:0 0 0 2px #1455c81a}
+      #tab-${TAB} .hdct-wide{grid-column:span 2}
+      #tab-${TAB} .hdct-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+      #tab-${TAB} .hdct-result{min-width:0;background:#f5f8fd;border:1px solid #cfddf0;border-radius:8px;padding:10px 11px;display:flex;flex-direction:column;gap:4px}
+      #tab-${TAB} .hdct-result span{font-size:11px;color:#4e6789;font-weight:700}
+      #tab-${TAB} .hdct-result strong{font-size:21px;line-height:1.15;color:#103b78;font-weight:800;font-variant-numeric:tabular-nums}
+      #tab-${TAB} .hdct-result b{font-size:14px;color:#103b78}
+      #tab-${TAB} .hdct-track{height:9px;background:#dce7f5;border-radius:99px;overflow:hidden;margin-top:5px}
+      #tab-${TAB} .hdct-track div{height:100%;width:0;background:#23965b;border-radius:99px;transition:width .2s}
+      #tab-${TAB} .hdct-result small{font-size:10px;color:#667d99}
+      #tab-${TAB} .hdct-result p{font-size:11px;font-weight:700;color:#24764a;margin:1px 0 0}
+      #tab-${TAB} .hdct-error{margin:8px 0 0;padding:8px 10px;border-radius:7px;background:#fff1f1;color:#a32121;font-size:12px;font-weight:700}
+      #tab-${TAB} .hdct-note{font-size:10px;line-height:1.4;color:#667b96;margin:3px 2px}
+      @media(max-width:900px){#tab-${TAB} .hdct-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+      @media(max-width:700px){
+        #tab-${TAB} .hdct-header{padding:10px 12px;margin-bottom:8px;border-radius:9px}
+        #tab-${TAB} .hdct-mark{width:32px;height:32px;font-size:16px}
+        #tab-${TAB} .hdct-header h2{font-size:16px!important}
+        #tab-${TAB} .hdct-card{padding:9px 10px;margin-bottom:8px;border-radius:8px}
+        #tab-${TAB} .hdct-card h3{font-size:12px;margin-bottom:7px;padding-bottom:5px}
+        #tab-${TAB} .hdct-types{gap:5px}
+        #tab-${TAB} .hdct-types label{padding:6px 8px;font-size:11px}
+        #tab-${TAB} .hdct-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 8px}
+        #tab-${TAB} .hdct-grid label{font-size:10px}
+        #tab-${TAB} .hdct-grid input,#tab-${TAB} .hdct-grid select{height:33px;font-size:12px}
+        #tab-${TAB} .hdct-wide{grid-column:span 2}
+        #tab-${TAB} .hdct-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+        #tab-${TAB} .hdct-result{padding:8px}
+        #tab-${TAB} .hdct-result:first-child{grid-column:1/-1}
+        #tab-${TAB} .hdct-result strong{font-size:19px}
+      }
     `; document.head.appendChild(style);
     section.addEventListener('input',calculate); section.addEventListener('change',calculate); calculate();
     window.HDMenu214?.sync?.();
