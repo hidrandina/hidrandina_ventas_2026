@@ -94,7 +94,8 @@ function bind(){
   const save=input.closest?.('[data-hdcampo-save]');if(save){const form=rootForm();if(!save.checked)return;try{await queueCurrent(false,false);setStatus(form,'Guardado en este dispositivo.','ok');}catch(err){save.checked=false;setStatus(form,err.message,'error');}}
  },true);
  window.addEventListener('online',()=>syncAll().catch(()=>{}));
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)syncAll().catch(()=>{});});
+ // No sincronizar al recuperar el foco: evita lecturas y refrescos involuntarios del expediente.
+ // La cola se sincroniza al completar una operación, al recuperar conexión (online) o por acción manual.
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.ready.then(()=>{}).catch(()=>{});
  observer=new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('.hdcampo-panel,.hdcampo-req-photo')))enhance();});observer.observe(document.getElementById('hdiOpsBody')||document.body,{childList:true,subtree:true});enhance();
 }
