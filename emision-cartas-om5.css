@@ -1,0 +1,71 @@
+/* HIDRANDINA_VENTAS — Emisión de Cartas OM5 REV001
+   Estilos aislados del módulo; respeta la presentación institucional existente. */
+#tab-cartas-om5.hd-cartas-page{width:100%;min-width:0}
+#hdCartasMount{width:100%;max-width:1180px;margin:0 auto;background:#fff;border:1px solid #d5e1f0;border-radius:14px;box-shadow:0 5px 18px rgba(16,43,84,.07);overflow:hidden;color:#17396f}
+#hdCartasMount .hd-cartas-header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:17px 22px;background:#123b78;color:#fff}
+#hdCartasMount .hd-cartas-header h2{margin:0;font-size:22px;line-height:1.25;font-weight:900;letter-spacing:-.02em}
+#hdCartasMount .hd-cartas-header small{display:block;margin-top:4px;font-size:11px;font-weight:600;opacity:.88}
+#hdCartasMount .hd-cartas-close{flex:0 0 auto;border:1px solid #d7e2f1;border-radius:8px;background:#fff;color:#17396f;padding:9px 14px;font-size:13px;font-weight:800;cursor:pointer}
+#hdCartasMount .hd-cartas-body{padding:18px 22px 20px;display:flex;flex-direction:column;gap:15px}
+#hdCartasMount .hd-cartas-info,#hdCartasMount .hd-cartas-error{margin:0;padding:9px 12px;border-radius:7px;font-size:12px}
+#hdCartasMount .hd-cartas-info{background:#eff6ff;color:#315b91}
+#hdCartasMount .hd-cartas-error{background:#fff1f2;color:#a32932;border:1px solid #fecdd3}
+#hdCartasMount .hd-cartas-label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:800;color:#17396f}
+#hdCartasMount .hd-cartas-label select,
+#hdCartasMount .hd-cartas-search-grid input,
+#hdCartasMount .hd-cartas-search-grid select{box-sizing:border-box;width:100%;min-width:0;height:42px;padding:8px 11px;border:1px solid #c8d8eb;border-radius:8px;background:#fff;color:#17396f;font:500 13px/1.35 'Plus Jakarta Sans',sans-serif;outline:none}
+#hdCartasMount .hd-cartas-label select:focus,
+#hdCartasMount .hd-cartas-search-grid input:focus,
+#hdCartasMount .hd-cartas-search-grid select:focus{border-color:#2868bd;box-shadow:0 0 0 3px #dbeafe}
+#hdCartasMount .hd-cartas-mode{padding:12px 14px;background:#eff6ff;border:1px solid #d5e5fa;border-radius:10px}
+#hdCartasMount .hd-cartas-chip{display:inline-block;margin-left:6px;padding:3px 9px;border-radius:20px;background:#dbeafe;color:#24548e;font-size:10px;font-weight:800}
+#hdCartasMount .hd-cartas-search h3{margin:0 0 9px;font-size:16px;font-weight:900;color:#17396f}
+#hdCartasMount .hd-cartas-search-grid{display:grid;grid-template-columns:minmax(220px,1.35fr) minmax(180px,1fr) auto;gap:9px;align-items:center}
+#hdCartasMount .hd-cartas-primary,
+#hdCartasMount .hd-cartas-secondary,
+#hdCartasMount .hd-cartas-export{min-height:40px;padding:9px 14px;border:1px solid transparent;border-radius:8px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
+#hdCartasMount .hd-cartas-primary{background:#1559ad;color:#fff}
+#hdCartasMount .hd-cartas-secondary{background:#e9eef6;color:#17396f}
+#hdCartasMount .hd-cartas-export{background:#168052;color:#fff}
+#hdCartasMount button:disabled{opacity:.45;cursor:not-allowed}
+#hdCartasMount .hd-cartas-count{margin-top:7px;color:#64748b;font-size:12px}
+#hdCartasMount .hd-cartas-bulk{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:9px 0;padding:10px 12px;background:#eff6ff;border-radius:9px;font-size:12px}
+#hdCartasMount .hd-cartas-bulk>div{display:flex;gap:7px;flex-wrap:wrap}
+#hdCartasMount .hd-cartas-list{max-height:360px;overflow:auto;border:1px solid #d7e2f1;border-radius:9px;overscroll-behavior:contain}
+#hdCartasMount .hd-cartas-row{display:flex;align-items:center;gap:11px;padding:10px 12px;border-bottom:1px solid #e5edf6;min-height:58px}
+#hdCartasMount .hd-cartas-row:nth-child(even){background:#f4f8fd}
+#hdCartasMount .hd-cartas-row:last-child{border-bottom:0}
+#hdCartasMount .hd-cartas-check{flex:0 0 18px}
+#hdCartasMount .hd-cartas-check input{width:16px;height:16px;accent-color:#1559ad}
+#hdCartasMount .hd-cartas-record{display:flex;flex:1;min-width:0;flex-direction:column;gap:2px}
+#hdCartasMount .hd-cartas-record strong{font-size:12px;font-weight:800;color:#17396f}
+#hdCartasMount .hd-cartas-record small{font-size:11px;line-height:1.4;color:#52647d;overflow-wrap:anywhere}
+#hdCartasMount .hd-cartas-status{flex:0 0 auto;padding:4px 9px;border-radius:20px;font-size:10px;font-weight:800}
+#hdCartasMount .hd-cartas-status.ok{background:#dcfce7;color:#166534}
+#hdCartasMount .hd-cartas-status.warn{background:#fef3c7;color:#92400e}
+#hdCartasMount .hd-cartas-empty{padding:18px 14px;color:#64748b;font-size:12px}
+#hdCartasMount .hd-cartas-summary{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:8px;background:#edf4fc;color:#17396f;font-size:12px}
+#hdCartasMount .hd-cartas-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+#hdCartasMount .hd-cartas-footnote{margin:0;color:#64748b;font-size:11px;line-height:1.5}
+#hdCartasMount .hd-cartas-preview{border:1px solid #d7e2f1;border-radius:9px;background:#f8fafc;padding:12px}
+#hdCartasMount .hd-cartas-paper{max-width:760px;margin:0 auto;padding:26px 32px;background:#fff;border:1px solid #e2e8f0;color:#1e293b;box-shadow:0 2px 8px #0f172a12;font:13px/1.65 Georgia,serif}
+#hdCartasMount .hd-cartas-paper p{margin:10px 0}
+#hdCartasMount .hd-cartas-number{text-align:right;font-weight:bold}
+#hdCartasMount .hd-cartas-date{text-align:right}
+#hdCartasMount .hd-cartas-table-wrap{overflow-x:auto}
+#hdCartasMount .hd-cartas-table-wrap table{width:100%;border-collapse:collapse;font:11px Arial,sans-serif}
+#hdCartasMount .hd-cartas-table-wrap th,#hdCartasMount .hd-cartas-table-wrap td{border:1px solid #9ca3af;padding:5px;text-align:left}
+#hdCartasMount .hd-cartas-total{text-align:right;font-weight:bold}
+@media(max-width:760px){
+ #hdCartasMount{border-radius:10px}
+ #hdCartasMount .hd-cartas-header{padding:14px 15px}
+ #hdCartasMount .hd-cartas-header h2{font-size:18px}
+ #hdCartasMount .hd-cartas-body{padding:13px;gap:12px}
+ #hdCartasMount .hd-cartas-search-grid{grid-template-columns:1fr 1fr}
+ #hdCartasMount .hd-cartas-search-grid input{grid-column:1/-1}
+ #hdCartasMount .hd-cartas-search-grid button{grid-column:1/-1}
+ #hdCartasMount .hd-cartas-row{align-items:flex-start;padding:9px}
+ #hdCartasMount .hd-cartas-status{font-size:9px}
+ #hdCartasMount .hd-cartas-bulk,#hdCartasMount .hd-cartas-summary{align-items:flex-start;flex-direction:column}
+ #hdCartasMount .hd-cartas-actions>*{flex:1}
+}
