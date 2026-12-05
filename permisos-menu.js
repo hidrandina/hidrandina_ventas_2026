@@ -66,20 +66,7 @@ function sync(){
  for(const [k,id] of Object.entries(extra))show($(id),allowed(k));
  show($('hdOM5Group197'),['om5','inspecciones-om5','obs','memo'].some(allowed));
  const headings=$('hdExecutiveSidebar')?.querySelectorAll('.hd-side-heading')||[];
- /* Clasificar los encabezados por su texto, no por su posición.
-    Así HERRAMIENTA queda independiente y ADMINISTRACIÓN conserva
-    todos sus accesos aunque se agreguen nuevas secciones al menú. */
- const headingRules={
-  'OPERACIONES':['documentos','om5','inspecciones-om5','obs','memo','uia','ocr'],
-  'ANÁLISIS':['dashboard','dash-ampl','dash-insp-om5','reportes'],
-  'HERRAMIENTA':['calculo-caida-tension'],
-  'ADMINISTRACIÓN':['personal','roles','catalogos','copias','config']
- };
- headings.forEach(h=>{
-  const label=String(h.textContent||'').trim().toUpperCase();
-  const keys=headingRules[label];
-  if(keys)show(h,keys.some(allowed));
- });
+ [['documentos','om5','inspecciones-om5','obs','memo','uia','ocr'],['dashboard','dash-ampl','dash-insp-om5','reportes'],['calculo-caida-tension'],['personal','roles','catalogos','copias','config']].forEach((keys,i)=>show(headings[i],keys.some(allowed)));
  for(const [id,k] of [['hdKpiDocCard','documentos'],['hdKpiOM5Card','om5'],['hdKpiUIACard','uia'],['hdExecBackup','copias']])show($(id),allowed(k));
  show($('hdExecDocChart')?.closest('article'),allowed('documentos'));show($('hdExecOM5Chart')?.closest('article'),allowed('om5'));
  const writable=signed()&&!['Visitante documento','Visitante OM5','Operador Montaje OM5'].includes(role());
