@@ -65,7 +65,7 @@ function consultStyles(){if($('hdi145Styles'))return;const style=document.create
 
 function registration(r,fields=data?.camposRegistro||[]){return `<details class="hdi-details"><summary>Datos completos del Registro OM5 y documentos</summary><dl>${fields.filter(k=>canon(k)!=='item').map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(txt(r.expediente[k])||'—')}</dd></div>`).join('')}<div><dt>Estado del expediente</dt><dd>${esc(prop(r.expediente,'EstadoExpVentas'))}</dd></div></dl>${documentList(r.documentos)}</details>`;}
 function table(headers,rows){return `<div class="hdi-table-wrap"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="hdi-empty">No existen expedientes para esta consulta.</td></tr>`}</tbody></table></div>`;}
-function tableFit(headers,rows){return `<div class="hdi-table-wrap hdi-table-fit"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="hdi-empty">No existen expedientes para esta consulta.</td></tr>`}</tbody></table></div>`;}
+function tableFit(headers,rows){const kind=headers.includes('Estado / actividad')?' hdi-table-super':headers.includes('Sector')?' hdi-table-inbox':' hdi-table-derive';return `<div class="hdi-table-wrap hdi-table-fit${kind}"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="hdi-empty">No existen expedientes para esta consulta.</td></tr>`}</tbody></table></div>`;}
 function row(cells){return '<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';}
 function listFilter(){return filters[activePage==='dash'?'dash':view];}
 /* REV176: filtros y presentación exclusivos del Dashboard. */
@@ -278,7 +278,43 @@ function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElem
 #hdiOpsBody .hdi168-meter .hdi-field:has(input[type=number]){flex:0 0 105px;width:105px}
 #hdiOpsBody .hdi168-reassign .hdi-field{flex:1 1 240px;max-width:350px}
 }
-@media(max-width:767px){#hdiOpsBody .hdi-panel{padding:8px}#hdiOpsBody .hdi-panel>h3{margin:-8px -8px 8px;padding:8px;font-size:14px}#hdiOpsBody .hdi-field{flex:1 1 135px}#hdiOpsBody .hdi-field input:not([type=checkbox]):not([type=radio]),#hdiOpsBody .hdi-field select,#hdiOpsBody .hdi-field textarea{font-size:16px;min-height:40px}#hdiOpsBody .hdi168-meter .hdi-field:has(input[type=number]){flex:1 1 90px}#hdiOpsBody .hdi-field:has(input[type=date]){flex:0 1 155px;min-width:135px}#hdiOpsBody .hdi-tabs .hdi-btn{flex:1 1 auto}}
+@media(max-width:767px){
+#hdiOpsBody .hdi-panel{padding:8px}
+#hdiOpsBody .hdi-panel>h3{margin:-8px -8px 8px;padding:8px;font-size:14px}
+#hdiOpsBody .hdi-field{flex:1 1 135px;min-width:0}
+#hdiOpsBody .hdi-field input:not([type=checkbox]):not([type=radio]),#hdiOpsBody .hdi-field select,#hdiOpsBody .hdi-field textarea{font-size:16px;min-height:40px}
+#hdiOpsBody .hdi168-meter .hdi-field:has(input[type=number]){flex:1 1 90px}
+#hdiOpsBody .hdi-field:has(input[type=date]){flex:1 1 0;min-width:0;width:auto}
+#hdiOpsBody .hdi-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:7px}
+#hdiOpsBody .hdi-tabs .hdi-btn{width:100%;min-width:0;min-height:44px;flex:none;white-space:normal;padding:8px 7px;text-align:center}
+/* Filtros de supervisión: cuadrícula móvil de dos columnas, sin controles comprimidos. */
+#hdiOpsBody .hdi168-search{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;width:100%;}
+#hdiOpsBody .hdi168-search>.hdi-field{width:100%;min-width:0;max-width:none;flex:none;margin:0;}
+#hdiOpsBody .hdi168-search>.hdi-field>*{min-width:0;max-width:100%;}
+#hdiOpsBody .hdi170-period{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 8px;width:100%;}
+#hdiOpsBody .hdi170-period>.hdi-field{width:100%;min-width:0;max-width:none;flex:none;margin:0;}
+#hdiOpsBody .hdi170-period>.hdi-btn{grid-column:1/-1;justify-self:end;}
+/* Las bandejas conservan todas sus columnas y ofrecen desplazamiento horizontal. */
+#hdiOpsBody .hdi-table-wrap{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit table{width:max-content;min-width:1050px;table-layout:fixed;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit th,#hdiOpsBody .hdi-table-wrap.hdi-table-fit td{white-space:normal;overflow-wrap:normal;word-break:normal;vertical-align:middle;padding:9px 10px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit th{white-space:nowrap;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit th:nth-child(1),#hdiOpsBody .hdi-table-wrap.hdi-table-fit td:nth-child(1){width:68px;min-width:68px;text-align:center;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit th:nth-child(2),#hdiOpsBody .hdi-table-wrap.hdi-table-fit td:nth-child(2){width:105px;min-width:105px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit th:nth-child(3),#hdiOpsBody .hdi-table-wrap.hdi-table-fit td:nth-child(3){width:220px;min-width:220px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit th:nth-child(4),#hdiOpsBody .hdi-table-wrap.hdi-table-fit td:nth-child(4){width:190px;min-width:190px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit th:nth-child(n+5),#hdiOpsBody .hdi-table-wrap.hdi-table-fit td:nth-child(n+5){width:145px;min-width:145px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-fit td .hdi-btn{max-width:100%;white-space:normal;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-super table{min-width:1180px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-super th:nth-child(1),#hdiOpsBody .hdi-table-wrap.hdi-table-super td:nth-child(1){width:68px;min-width:68px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-super th:nth-child(2),#hdiOpsBody .hdi-table-wrap.hdi-table-super td:nth-child(2){width:65px;min-width:65px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-super th:nth-child(3),#hdiOpsBody .hdi-table-wrap.hdi-table-super td:nth-child(3){width:85px;min-width:85px;text-align:center;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-super th:nth-child(4),#hdiOpsBody .hdi-table-wrap.hdi-table-super td:nth-child(4){width:230px;min-width:230px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-super th:nth-child(5),#hdiOpsBody .hdi-table-wrap.hdi-table-super td:nth-child(5){width:170px;min-width:170px;}
+#hdiOpsBody .hdi-table-wrap.hdi-table-super th:nth-child(6),#hdiOpsBody .hdi-table-wrap.hdi-table-super td:nth-child(6){width:205px;min-width:205px;}
+#hdiOpsBody .hdi-pagination{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;align-items:center;}
+#hdiOpsBody .hdi-pagination .hdi-btn{min-height:40px;}
+}
 `;document.head.appendChild(st);}
 function dashStyles176(){if($('hdi176Styles'))return;const st=document.createElement('style');st.id='hdi176Styles';st.textContent=`
 #hdiDashStatus:empty{display:none}
