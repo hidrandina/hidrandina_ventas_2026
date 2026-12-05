@@ -40,19 +40,6 @@ function onChange(e){const f=e.target.dataset.field;if(f==='type'){S.type=e.targ
 async function onClick(e){const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='close')return close();if(a==='search'){S.preview=false;render();return;}if(a==='all'){S.selected=filtered().filter(eligible).map(r=>r.id);S.preview=false;render();return;}if(a==='none'){S.selected=[];S.preview=false;render();return;}if(a==='preview'){if((S.type==='1'||S.type==='2')&&S.selected.length!==1){window.alert('Seleccione un expediente para esta carta.');return;}if((S.type==='3'||S.type==='4')&&S.selected.length!==1){window.alert('Seleccione un expediente.');return;}S.preview=true;render();return;}if(a==='word'){if((S.type!=='5')&&S.selected.length!==1){window.alert('Seleccione un expediente.');return;}if(S.type==='5'&&!S.mode){window.alert('Seleccione una modalidad.');return;}S.exporting=true;render();try{const r=await api('hdCartasWord',{tipo:S.type,expedientes:JSON.stringify(S.selected),modalidad:S.mode});if(!r?.success||!r.base64)throw Error(r?.message||'No se pudo generar el documento Word.');const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.nombre||'Carta_Hidrandina.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(err){window.alert(err.message||String(err));}finally{S.exporting=false;render();}}}
 function sync(){bindLaunch();}
 window.HDCartasOM5={open,close,sync};
-function bindLaunch(){
- const btn=$('hdCartasTopButton');
- if(!btn)return;
- btn.type='button';
- btn.removeAttribute('aria-haspopup');
- if(btn.dataset.hdCartasLaunchBound==='1')return;
- btn.dataset.hdCartasLaunchBound='1';
- btn.addEventListener('click',function(e){
-   e.preventDefault();e.stopPropagation();
-   open();
- },true);
-}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});
-else sync();
-window.addEventListener('load',sync,{once:true});
+function bindLaunch(){const btn=$('hdCartasTopButton');if(!btn)return;btn.type='button';btn.removeAttribute('aria-haspopup');btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}open();return false;};}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
 })();
