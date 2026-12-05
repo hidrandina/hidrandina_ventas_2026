@@ -5694,7 +5694,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 <script src="./ampliaciones-ui.js?v=REV220"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=REV217"></script>
-<script src="./emision-cartas-om5.js?v=REV003"></script>
+<script src="./emision-cartas-om5.js?v=REV004"></script>
 <script>
 
 /* REV28: búsqueda autónoma; el módulo de ampliaciones y sus datos no se modifican. */
@@ -6852,7 +6852,7 @@ window.hdNotif191OpenRecord_=async function(n){
 <script src="./notificaciones-ui.js?v=REV221"></script>
 <script src="./observaciones-om5.js?v=REV221"></script>
 <script src="./bandeja-trabajo.js?v=REV217"></script>
-<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch,#hdCartasOM5Launch){display:none!important}</style>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar #hdCartasOM5Launch{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch,#hdCartasOM5Launch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=REV215"></script>
 
@@ -6902,7 +6902,7 @@ window.hdNotif191OpenRecord_=async function(n){
 html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
 html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
-<script src="permisos-menu.js?v=REV222"></script>
+<script src="permisos-menu.js?v=REV223"></script>
 <style id="hd-report-detail-professional">
 /* Presentacion local del reporte detallado. No altera otros modulos. */
 #tab-reportes > .hd-num-detail{box-sizing:border-box;min-width:0;margin:20px 0 0;padding:0;border:1px solid #cbdcf5;border-radius:16px;background:#fff;box-shadow:0 5px 18px #113f800d}

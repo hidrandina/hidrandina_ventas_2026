@@ -65,6 +65,11 @@ function sync(){
  for(const k of tabs){show($('tab-btn-'+k),allowed(k));document.querySelectorAll('[data-mobile-tab="'+k+'"]').forEach(e=>show(e,allowed(k)));}
  for(const [k,id] of Object.entries(extra))show($(id),allowed(k));
  show($('hdOM5Group197'),['om5','inspecciones-om5','obs','memo'].some(allowed));
+ /* Emision de Cartas es una opcion interna de OM5 y hereda exactamente su permiso. */
+ const cartasBtn=$('hdCartasOM5Launch');
+ const cartasOk=allowed('om5');
+ show(cartasBtn,cartasOk);
+ if(cartasBtn)cartasBtn.hidden=!cartasOk;
  const headings=$('hdExecutiveSidebar')?.querySelectorAll('.hd-side-heading')||[];
  const headingRules={
   'OPERACIONES':['documentos','om5','inspecciones-om5','obs','memo','uia','ocr'],
