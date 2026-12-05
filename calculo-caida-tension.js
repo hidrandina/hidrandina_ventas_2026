@@ -76,6 +76,7 @@
       @media(max-width:700px){#tab-${TAB} .hdct-header{padding:15px}#tab-${TAB} .hdct-header h2{font-size:19px}#tab-${TAB} .hdct-card{padding:13px}#tab-${TAB} .hdct-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#tab-${TAB} .hdct-results{grid-template-columns:1fr}#tab-${TAB} .hdct-result{padding:12px}#tab-${TAB} .hdct-result strong{font-size:23px}}
     `; document.head.appendChild(style);
     section.addEventListener('input',calculate); section.addEventListener('change',calculate); calculate();
+    window.HDMenu214?.sync?.();
   }
   function calculate(){
     const n=id=>Number($(id)?.value), v=n('hdctV'),i=n('hdctI'),l=n('hdctL'),s=n('hdctS'),fp=n('hdctFp'),x=n('hdctX');

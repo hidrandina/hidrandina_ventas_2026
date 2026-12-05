@@ -1485,12 +1485,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
 <link rel="stylesheet" href="./revision-om5.css?v=REV222">
 <link rel="stylesheet" href="./mejoras-ui-hidrandina.css?v=REV222">
-
-<style id="hdExecutiveChartsRemoval">
-  #tab-ejecutivo .hd-executive-grid{grid-template-columns:minmax(0,1fr)}
-  #tab-ejecutivo .hd-quick-links{grid-row:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-  #tab-ejecutivo .hd-quick-links h3{grid-column:1 / -1}
-</style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 antialiased bg-slate-100 selection:bg-blue-600 selection:text-white">
 
@@ -1626,6 +1620,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             <button type="button" class="hd-kpi hd-kpi-purple" onclick="switchTab('uia')" id="hdKpiUIACard"><i class="fa-solid fa-network-wired"></i><span><small>Expedientes UIA</small><strong id="hdKpiUIA">—</strong></span></button>
           </div>
           <div class="hd-executive-grid">
+            
+            
             <aside class="hd-exec-card hd-quick-links"><h3><i class="fa-solid fa-bolt"></i> Accesos rápidos</h3>
              <button data-hd-doc-action onclick="switchTab('documentos').then(()=>{if(!document.getElementById('tab-documentos').classList.contains('hidden'))openDocFormModal()})" class="hd-action hd-act-blue"><i class="fa-solid fa-file-circle-plus"></i> Nuevo Documento</button>
              <button data-hd-ampl-action onclick="hdExecNewAmpl('OM5')" class="hd-action hd-act-green"><i class="fa-solid fa-plus"></i> Nuevo Expediente OM5</button>
@@ -4358,7 +4354,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 </style>
 
 </head><body><h1>HIDRANDINA — Atención de Documentos</h1><h2>Resumen del expediente</h2><table>${filas.map(x=>campo(...x)).join('')}</table><h2>Archivos adjuntos</h2>${adj?'<ol>'+adj+'</ol>':'<p>Este expediente no tiene adjuntos.</p>'}<p class="nota">Los archivos originales se incluyen en las carpetas Sustentos y Atencion de este ZIP. Documento generado por un usuario autorizado.</p><link rel="stylesheet" href="revision-om5.css?v=REV221"><script src="revision-om5.js?v=REV221"><\/script>
-<script src="./calculo-caida-tension.js?v=REV001"></script>
 </body></html>`;
         }
         async function compartirExpedienteConsulta() {
@@ -5439,8 +5434,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         }
         let hdExecRun=0;
         function hdExecText_(id,value){const el=document.getElementById(id);if(el)el.textContent=String(value);}
+        
         async function hdRenderExecutive(){
           const job=++hdExecRun;
+          
           const canDoc=hdPuedeModulo_('Documentos'),canAmpl=hdAccesoAmpliaciones_();
           const docs=canDoc&&Array.isArray(appData?.Documentos)?appData.Documentos:null;
           hdExecText_('hdKpiDocumentos',docs?docs.length.toLocaleString('es-PE'):'—');
@@ -5453,7 +5450,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             try {
               r=await postGateway({action:'amplSummary'},45000);
             } catch(summaryErr) {
-              // Compatibilidad con instalaciones cuyo backend aún no publica amplSummary.
+              // REV131: compatibilidad temporal si el backend todavía no publicó amplSummary.
+              // No ocultar errores de autorización, sesión o red.
               if (!/Acci[oó]n de ampliaciones desconocida/i.test(String(summaryErr?.message||summaryErr))) throw summaryErr;
               const [om5,uia]=await Promise.all([hdAsegurarAmpl_('OM5'),hdAsegurarAmpl_('UIA')]);
               r={success:true,OM5:{total:om5.registros.length},UIA:{total:uia.registros.length}};
@@ -6462,8 +6460,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function repaint(){const start=$('hdDaStart').value,end=$('hdDaEnd').value;if(start&&end&&start>end){$('hdDashEstado').textContent='La fecha inicial no puede superar la fecha final.';return;}filtered.OM5=kept(stores.OM5?.registros||[],'OM5');filtered.UIA=kept(stores.UIA?.registros||[],'UIA');$('hdDashContenido').innerHTML=metrics().join('');chartsFor();attention();$('hdDashEstado').textContent='Datos reales consultados · OM5: '+filtered.OM5.length+' expedientes · UIA: '+filtered.UIA.length+' expedientes. Las fechas filtran expedientes que contienen al menos una fecha registrada dentro del período.';}
  function exportData(){const result=[];for(const m of ['OM5','UIA']){if(mod==='OM5'&&m==='UIA'||mod==='UIA'&&m==='OM5')continue;for(const r of filtered[m])result.push({Módulo:m,'Ítem':result.length+1,'Nombre / solicitante':get(r,m==='OM5'?'Solicitante':'Nombre'),'Sector / dirección':get(r,m==='OM5'?'NombreSector':'Direccion','Dirección'),Departamento:get(r,'Departamento'),Provincia:get(r,'Provincia'),Distrito:get(r,'Distrito'),Modalidad:m==='OM5'?get(r,'Modalidad'):'','Estado principal':get(r,m==='OM5'?'EstadoExpVentas':'Estado Actual'),'Estado de captación':get(r,m==='OM5'?'EstadoCaptacionClientes':'Estado Captación Clientes'),'Clientes previstos':get(r,m==='OM5'?'ClientesCaptar':'N° Clientes'),'Clientes captados':get(r,m==='OM5'?'ClientesCaptados':'Clentes Captados','Clientes Captados')});}return result;}
  async function excel(){if(!window.XLSX){$('hdDashEstado').textContent='El exportador de Excel no está disponible.';return;}const r=exportData();if(!r.length){$('hdDashEstado').textContent='No existen expedientes para exportar con los filtros actuales.';return;}try{const headers=Object.keys(r[0]);const metas=[['Reporte','Dashboard Ampliaciones '+mod],['Fecha de generación',new Date().toLocaleString('es-PE')],['Fecha inicial',$('hdDaStart').value||'Todas'],['Fecha final',$('hdDaEnd').value||'Todas'],['Modalidad',$('hdDaModalidad').value||'Todas'],['Departamento',$('hdDaDept').value||'Todos'],['Provincia',$('hdDaProv').value||'Todas'],['Distrito',$('hdDaDist').value||'Todos'],['Expedientes exportados',r.length]];const blob=await hdBLibroProfesional_('Ampliaciones '+mod,[{nombre:'Expedientes',titulo:'Dashboard de ampliaciones '+mod,headers,filas:r.map(row=>headers.map(k=>row[k]??''))},{nombre:'Filtros',titulo:'Filtros aplicados',headers:['Criterio','Valor'],filas:metas}]);await hdBGuardar_(blob,'Dashboard_Ampliaciones_'+mod+'_'+new Date().toISOString().slice(0,10)+'.xlsx',null);$('hdDashEstado').textContent='Excel preparado con '+r.length+' expedientes y los filtros aplicados.';hdAviso171_('Reporte de ampliaciones generado satisfactoriamente.','success',r.length+' expedientes. Descarga iniciada.');}catch(e){$('hdDashEstado').textContent='No se pudo exportar Excel: '+e.message;hdAviso171_('No se pudo exportar Excel.','error',e.message);}}
- function printReport(){const rows=exportData();const kp=document.querySelector('#hdDashContenido')?.innerText||'';const head=['Módulo','Ítem','Nombre / solicitante','Sector / dirección','Estado principal','Clientes previstos','Clientes captados'];const safeRows=rows.map(r=>'<tr>'+head.map(k=>'<td>'+escape(r[k])+'</td>').join('')+'</tr>').join('');const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Dashboard Ampliaciones</title><style>body{font:12px Arial,sans-serif;color:#183b69;padding:22px}h1{background:#113d80;color:white;padding:16px;font-size:19px}p{white-space:pre-line}table{border-collapse:collapse;width:100%;font-size:10px}th{background:#173d7d;color:#fff}td,th{border:1px solid #c8d6ec;padding:7px;text-align:left}@page{size:A4 landscape;margin:12mm}</style></head><body><h1>HIDRANDINA · DASHBOARD AMPLIACIONES '+escape(mod)+'</h1><p>Generado: '+escape(new Date().toLocaleString('es-PE'))+' · Registros: '+rows.length+'</p><h2>Indicadores</h2><p>'+escape(kp)+'</p><h2>Expedientes filtrados</h2><table><thead><tr>'+head.map(k=>'<th>'+escape(k)+'</th>').join('')+'</tr></thead><tbody>'+safeRows+'</tbody></table><script src="./calculo-caida-tension.js?v=REV001"></script>
-</body></html>';
+ function printReport(){const rows=exportData();const kp=document.querySelector('#hdDashContenido')?.innerText||'';const head=['Módulo','Ítem','Nombre / solicitante','Sector / dirección','Estado principal','Clientes previstos','Clientes captados'];const safeRows=rows.map(r=>'<tr>'+head.map(k=>'<td>'+escape(r[k])+'</td>').join('')+'</tr>').join('');const html='<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Dashboard Ampliaciones</title><style>body{font:12px Arial,sans-serif;color:#183b69;padding:22px}h1{background:#113d80;color:white;padding:16px;font-size:19px}p{white-space:pre-line}table{border-collapse:collapse;width:100%;font-size:10px}th{background:#173d7d;color:#fff}td,th{border:1px solid #c8d6ec;padding:7px;text-align:left}@page{size:A4 landscape;margin:12mm}</style></head><body><h1>HIDRANDINA · DASHBOARD AMPLIACIONES '+escape(mod)+'</h1><p>Generado: '+escape(new Date().toLocaleString('es-PE'))+' · Registros: '+rows.length+'</p><h2>Indicadores</h2><p>'+escape(kp)+'</p><h2>Expedientes filtrados</h2><table><thead><tr>'+head.map(k=>'<th>'+escape(k)+'</th>').join('')+'</tr></thead><tbody>'+safeRows+'</tbody></table></body></html>';
  const w=window.open('','_blank');if(!w){$('hdDashEstado').textContent='El navegador bloqueó la ventana del reporte. Permite las ventanas emergentes para imprimir o guardar como PDF.';return;}w.document.open();w.document.write(html);w.document.close();w.focus();w.print();}
  function whatsapp(){const rows=exportData();const lines=['HIDRANDINA - Dashboard de Ampliaciones '+mod,'Expedientes filtrados: '+rows.length];if(mod!=='UIA')lines.push('OM5: '+filtered.OM5.length+' expedientes · Clientes a captar: '+sum(filtered.OM5,['ClientesCaptar'])+' · Captados: '+sum(filtered.OM5,['ClientesCaptados']));if(mod!=='OM5')lines.push('UIA: '+filtered.UIA.length+' expedientes · Clientes captados: '+sum(filtered.UIA,['Clentes Captados','Clientes Captados']));lines.push('Generado: '+new Date().toLocaleString('es-PE'));const url='https://web.whatsapp.com/send?text='+encodeURIComponent(lines.join('\n'));const w=window.open(url,'_blank');if(!w)$('hdDashEstado').textContent='El navegador bloqueó WhatsApp Web; permite las ventanas emergentes. HIDRANDINA permanece abierta.';}
  async function show(){const token=++runId;try{init();$('hdDashEstado').textContent='Consultando bases OM5 y UIA...';const result=await Promise.all(['OM5','UIA'].map(m=>window.hdAsegurarAmpl_?window.hdAsegurarAmpl_(m):hdAsegurarAmpl_(m)));if(token!==runId)return;stores={OM5:result[0],UIA:result[1]};filterOptions();setView();repaint();}catch(e){if(token===runId)$('hdDashEstado').textContent='No se pudo cargar el dashboard: '+(e.message||e);}}
@@ -6920,6 +6917,6 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <script src="./revision-om5.js?v=REV222"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
-<script src="./calculo-caida-tension.js?v=REV001"></script>
+<script src="./calculo-caida-tension.js?v=REV002"></script>
 </body>
 </html>
