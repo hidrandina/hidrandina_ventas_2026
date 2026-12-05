@@ -15,9 +15,64 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const fmt=v=>String(v??'').trim();
 const api=async(action,extra={})=>{if(typeof window.postGateway!=='function')throw Error('No está disponible la conexión segura con Apps Script.');return await window.postGateway({action,...extra},110000);};
-function modal(){const el=$(ID),mount=$('hdCartasMount');if(!el||!mount)return null;if(!mount.dataset.hdCartasBound){mount.dataset.hdCartasBound='1';mount.addEventListener('click',onClick);mount.addEventListener('change',onChange);mount.addEventListener('input',onInput);}return el;}
-function close(){S.open=false;S.preview=false;if(typeof window.switchTab==='function')window.switchTab('om5');}
-async function open(){if(!window.hidraSessionToken){window.alert('Inicia sesión para acceder a Emisión de Cartas.');return;}const el=modal();if(!el){window.alert('No está disponible la sección Emisión de Cartas. Actualiza la página.');return;}S.open=true;S.loading=true;S.error='';S.type='1';S.mode='';S.query='';S.field='todos';S.selected=[];S.preview=false;if(typeof window.switchTab==='function')await window.switchTab('cartas-om5');render();try{const r=await api('hdCartasRead');if(!r?.success)throw Error(r?.message||'No se pudieron consultar los expedientes.');S.data=r;S.loading=false;render();}catch(e){S.loading=false;S.error=e.message||String(e);render();}}
+function ensureModal(){
+ let root=$(ID),mount=$('hdCartasMount');
+ if(!root){
+  root=document.createElement('div');root.id=ID;root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Emisión de Cartas OM5');
+  root.innerHTML='<div class="hd-cartas-backdrop" data-cartas-backdrop></div><section class="hd-cartas-dialog"><div id="hdCartasMount"></div></section>';
+  document.body.appendChild(root);
+ }
+ mount=$('hdCartasMount');
+ if(!document.getElementById('hdCartasModalStyles')){
+  const style=document.createElement('style');style.id='hdCartasModalStyles';style.textContent=`
+   #tab-cartas-om5[hidden]{display:none!important}
+   #tab-cartas-om5{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px}
+   #tab-cartas-om5 .hd-cartas-backdrop{position:absolute;inset:0;background:rgba(5,20,48,.62)}
+   #tab-cartas-om5 .hd-cartas-dialog{position:relative;z-index:1;width:min(1180px,96vw);max-height:88vh;background:#fff;border:1px solid #cbd9ed;border-radius:16px;box-shadow:0 22px 65px rgba(5,20,48,.3);overflow:hidden;display:flex;flex-direction:column}
+   #tab-cartas-om5 #hdCartasMount{min-height:0;display:flex;flex-direction:column;max-height:88vh}
+   #tab-cartas-om5 .hd-cartas-header{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 20px;background:#173d7d;color:#fff}
+   #tab-cartas-om5 .hd-cartas-header h2{margin:0;font-size:21px;font-weight:800;letter-spacing:.01em}
+   #tab-cartas-om5 .hd-cartas-header small{display:block;margin-top:3px;color:#dce8fa;font-size:11px}
+   #tab-cartas-om5 .hd-cartas-close{border:1px solid #d8e3f2;border-radius:8px;background:#fff;color:#173d7d;font-weight:700;padding:8px 13px;white-space:nowrap}
+   #tab-cartas-om5 .hd-cartas-body{padding:16px 20px 18px;overflow-y:auto;overscroll-behavior:contain;color:#183b69;font-size:13px}
+   #tab-cartas-om5 .hd-cartas-label{display:block;margin:0 0 12px;font-weight:700;color:#183b69}
+   #tab-cartas-om5 .hd-cartas-label select,#tab-cartas-om5 .hd-cartas-search-grid input,#tab-cartas-om5 .hd-cartas-search-grid select{width:100%;min-width:0;margin-top:5px;padding:9px 11px;border:1px solid #c7d7ee;border-radius:8px;background:#fff;color:#17365f;font:inherit}
+   #tab-cartas-om5 .hd-cartas-search h3{font-weight:800;font-size:15px;margin:8px 0}
+   #tab-cartas-om5 .hd-cartas-search-grid{display:grid;grid-template-columns:minmax(180px,1fr) minmax(150px,.65fr) auto;gap:8px;align-items:end}
+   #tab-cartas-om5 .hd-cartas-primary,#tab-cartas-om5 .hd-cartas-secondary,#tab-cartas-om5 .hd-cartas-export{border-radius:8px;padding:9px 13px;font-weight:700;border:1px solid #b8cbe7}
+   #tab-cartas-om5 .hd-cartas-primary{background:#1958a8;color:#fff;border-color:#1958a8}
+   #tab-cartas-om5 .hd-cartas-secondary{background:#fff;color:#173d7d}
+   #tab-cartas-om5 .hd-cartas-export{background:#14845a;color:#fff;border-color:#14845a}
+   #tab-cartas-om5 button:disabled{opacity:.45;cursor:not-allowed}
+   #tab-cartas-om5 .hd-cartas-count,#tab-cartas-om5 .hd-cartas-footnote{margin:8px 0;color:#607795;font-size:12px}
+   #tab-cartas-om5 .hd-cartas-list{max-height:34vh;overflow:auto;border:1px solid #d5e1f0;border-radius:9px}
+   #tab-cartas-om5 .hd-cartas-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #e2eaf4}
+   #tab-cartas-om5 .hd-cartas-row:nth-child(even){background:#f3f7fc}
+   #tab-cartas-om5 .hd-cartas-check{flex:0 0 22px}
+   #tab-cartas-om5 .hd-cartas-record{min-width:0;flex:1}
+   #tab-cartas-om5 .hd-cartas-record strong,#tab-cartas-om5 .hd-cartas-record small{display:block;overflow-wrap:anywhere}
+   #tab-cartas-om5 .hd-cartas-record small{font-size:11px;color:#637995;margin-top:2px}
+   #tab-cartas-om5 .hd-cartas-status{font-size:11px;font-weight:700;white-space:nowrap}
+   #tab-cartas-om5 .hd-cartas-status.ok{color:#087443}
+   #tab-cartas-om5 .hd-cartas-status.warn{color:#b45309}
+   #tab-cartas-om5 .hd-cartas-empty,#tab-cartas-om5 .hd-cartas-error,#tab-cartas-om5 .hd-cartas-info{padding:12px;border-radius:8px;background:#f2f6fc;margin:8px 0}
+   #tab-cartas-om5 .hd-cartas-error{color:#b42318;background:#fff1f0}
+   #tab-cartas-om5 .hd-cartas-bulk,#tab-cartas-om5 .hd-cartas-summary,#tab-cartas-om5 .hd-cartas-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px}
+   #tab-cartas-om5 .hd-cartas-paper{max-width:850px;margin:16px auto;padding:28px 34px;border:1px solid #d6deea;background:#fff;color:#1f2937;box-shadow:0 3px 12px #173d7d14;line-height:1.55}
+   #tab-cartas-om5 .hd-cartas-paper table{width:100%;border-collapse:collapse;font-size:11px}
+   #tab-cartas-om5 .hd-cartas-paper th,#tab-cartas-om5 .hd-cartas-paper td{border:1px solid #cbd5e1;padding:5px;text-align:left}
+   #tab-cartas-om5 .hd-cartas-paper th{background:#eaf1fb}
+   @media(max-width:700px){#tab-cartas-om5{padding:6px}#tab-cartas-om5 .hd-cartas-dialog,#tab-cartas-om5 #hdCartasMount{max-height:94vh}#tab-cartas-om5 .hd-cartas-header{padding:12px}#tab-cartas-om5 .hd-cartas-header h2{font-size:17px}#tab-cartas-om5 .hd-cartas-body{padding:12px}#tab-cartas-om5 .hd-cartas-search-grid{grid-template-columns:1fr}#tab-cartas-om5 .hd-cartas-list{max-height:38vh}#tab-cartas-om5 .hd-cartas-paper{padding:16px}}
+  `;
+  document.head.appendChild(style);
+ }
+ if(mount&&!mount.dataset.hdCartasBound){mount.dataset.hdCartasBound='1';mount.addEventListener('click',onClick);mount.addEventListener('change',onChange);mount.addEventListener('input',onInput);}
+ if(root&&!root.dataset.hdCartasBackdropBound){root.dataset.hdCartasBackdropBound='1';root.addEventListener('click',function(e){if(e.target&&e.target.hasAttribute('data-cartas-backdrop'))close();});}
+ return root;
+}
+function modal(){return ensureModal();}
+function close(){S.open=false;S.preview=false;const el=modal();if(el)el.hidden=true;document.body.style.overflow='';}
+async function open(){if(!window.hidraSessionToken){window.alert('Inicia sesión para acceder a Emisión de Cartas.');return;}const el=modal();if(!el){window.alert('No está disponible la sección Emisión de Cartas. Actualiza la página.');return;}S.open=true;S.loading=true;S.error='';S.type='1';S.mode='';S.query='';S.field='todos';S.selected=[];S.preview=false;el.hidden=false;document.body.style.overflow='hidden';render();try{const r=await api('hdCartasRead');if(!r?.success)throw Error(r?.message||'No se pudieron consultar los expedientes.');S.data=r;S.loading=false;render();}catch(e){S.loading=false;S.error=e.message||String(e);render();}}
 function records(){return S.data?.registros||[];}
 function filtered(){const q=norm(S.query);return records().filter(r=>{if(S.type==='5'&&(!S.mode||norm(r.modalidad)!==norm(S.mode)))return false;if(!q)return true;const vals={solicitud:r.solicitudes||'',solicitante:r.solicitante||'',sector:r.sector||'',expediente:r.id||''};if(S.field==='todos')return Object.values(vals).some(v=>norm(v).includes(q));return norm(vals[S.field]||'').includes(q);});}
 function eligible(r){return norm(r.estado)==='conforme';}
@@ -57,9 +112,9 @@ function cartaBody(data){const type=String(data.tipo),rows=data.registros||[],r=
 async function createCartaDocx(data){if(!window.JSZip)throw Error('No se cargó el componente de generación Word (JSZip). Actualice la página.');const zip=new JSZip(),header='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';zip.file('[Content_Types].xml',header+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');zip.file('_rels/.rels',header+`<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="word/document.xml"/></Relationships>`);const sect='<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr>';zip.file('word/document.xml',header+`<w:document xmlns:w="${WNS}"><w:body>${cartaBody(data)}${sect}</w:body></w:document>`);return await zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:DOCX_MIME});}
 function cartaNotice(message,type='error',detail=''){if(typeof window.hdAviso171_==='function')window.hdAviso171_(message,type,detail);else window.alert(message+(detail?'\n'+detail:''));}
 
-async function onClick(e){const b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='close')return close();if(action==='search'){S.preview=false;render();return;}if(action==='all'){S.selected=filtered().filter(eligible).map(r=>r.id);S.preview=false;render();return;}if(action==='none'){S.selected=[];S.preview=false;render();return;}if(action==='preview'){if((S.type==='1'||S.type==='2')&&S.selected.length!==1){cartaNotice('Seleccione un expediente para esta carta.','warning');return;}if((S.type==='3'||S.type==='4')&&S.selected.length!==1){cartaNotice('Seleccione un expediente.','warning');return;}S.preview=true;render();return;}if(action==='word'){if(S.type!=='5'&&S.selected.length!==1){cartaNotice('Seleccione un expediente.','warning');return;}if(S.type==='5'&&!S.mode){cartaNotice('Seleccione una modalidad.','warning');return;}if(!window.JSZip){cartaNotice('No se pudo generar el documento Word.','error','No se cargó JSZip. Actualice la página.');return;}S.exporting=true;render();try{const result=await api('hdCartasWord',{tipo:S.type,expedientes:JSON.stringify(S.selected),modalidad:S.mode});if(!result?.success||!Array.isArray(result.registros)||!result.numero||!result.fecha)throw Error(result?.message||'No se recibieron los datos completos para generar la carta.');const blob=await createCartaDocx(result);const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=(result.numero||'Carta_Hidrandina')+'.docx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);cartaNotice('Documento Word generado satisfactoriamente.','success','Descarga iniciada en el navegador.');}catch(err){cartaNotice('No se pudo generar el documento Word.','error',err.message||String(err));}finally{S.exporting=false;render();}}}
+async function onClick(e){if(e.target&&e.target.hasAttribute('data-cartas-backdrop'))return close();const b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;if(action==='close')return close();if(action==='search'){S.preview=false;render();return;}if(action==='all'){S.selected=filtered().filter(eligible).map(r=>r.id);S.preview=false;render();return;}if(action==='none'){S.selected=[];S.preview=false;render();return;}if(action==='preview'){if((S.type==='1'||S.type==='2')&&S.selected.length!==1){cartaNotice('Seleccione un expediente para esta carta.','warning');return;}if((S.type==='3'||S.type==='4')&&S.selected.length!==1){cartaNotice('Seleccione un expediente.','warning');return;}S.preview=true;render();return;}if(action==='word'){if(S.type!=='5'&&S.selected.length!==1){cartaNotice('Seleccione un expediente.','warning');return;}if(S.type==='5'&&!S.mode){cartaNotice('Seleccione una modalidad.','warning');return;}if(!window.JSZip){cartaNotice('No se pudo generar el documento Word.','error','No se cargó JSZip. Actualice la página.');return;}S.exporting=true;render();try{const result=await api('hdCartasWord',{tipo:S.type,expedientes:JSON.stringify(S.selected),modalidad:S.mode});if(!result?.success||!Array.isArray(result.registros)||!result.numero||!result.fecha)throw Error(result?.message||'No se recibieron los datos completos para generar la carta.');const blob=await createCartaDocx(result);const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=(result.numero||'Carta_Hidrandina')+'.docx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);cartaNotice('Documento Word generado satisfactoriamente.','success','Descarga iniciada en el navegador.');}catch(err){cartaNotice('No se pudo generar el documento Word.','error',err.message||String(err));}finally{S.exporting=false;render();}}}
 function sync(){bindLaunch();}
 window.HDCartasOM5={open,close,sync};
-function bindLaunch(){const btn=$('hdCartasTopButton');if(!btn)return;btn.type='button';btn.removeAttribute('aria-haspopup');btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}open();return false;};}
+function bindLaunch(){const btn=$('hdCartasTopButton');if(!btn)return;btn.hidden=false;btn.removeAttribute('hidden');btn.classList.remove('hidden');btn.style.display='inline-flex';if(btn.dataset.hdCartasBound==='1')return;btn.dataset.hdCartasBound='1';btn.type='button';btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}open();return false;};}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
 })();
