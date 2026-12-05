@@ -59,9 +59,102 @@ function renderPreview(){
 function render(){const el=modal(),mount=$('hdCartasMount');if(!mount)return;const mass=S.type==='5',list=filtered(),chosen=records().filter(r=>S.selected.includes(r.id)),total=chosen.reduce((a,r)=>a+(Number(r.clientes)||0),0);mount.innerHTML=`<header class="hd-cartas-header"><div><h2 id="hdCartasTitle">EMISIÓN DE CARTAS</h2><small>AMPLIACIONES OM5 · GERENCIA COMERCIAL</small></div><button type="button" data-action="close" class="hd-cartas-close">× Cerrar</button></header><div class="hd-cartas-body">${S.loading?'<p class="hd-cartas-info">Consultando expedientes y catálogos...</p>':''}${S.error?'<p class="hd-cartas-error">'+esc(S.error)+'</p>':''}<label class="hd-cartas-label">1. Tipo de carta<select data-field="type">${TYPES.map(t=>`<option value="${t.id}" ${S.type===t.id?'selected':''}>${esc(t.label)}</option>`).join('')}</select></label>${mass?`<section class="hd-cartas-mode"><label class="hd-cartas-label">2. Modalidad <span class="hd-cartas-chip">Catálogo dinámico · Menu A</span><select data-field="mode"><option value="">Seleccione una modalidad</option>${(S.data?.modalidades||[]).map(m=>`<option ${norm(S.mode)===norm(m)?'selected':''} value="${esc(m)}">${esc(m)}</option>`).join('')}</select></label></section>`:''}<section class="hd-cartas-search"><h3>${mass?'3. Expedientes de la modalidad':'2. Búsqueda de expedientes'}</h3><div class="hd-cartas-search-grid"><input data-field="query" value="${esc(S.query)}" placeholder="Buscar por solicitante, sector o solicitud"><select data-field="field"><option value="todos" ${S.field==='todos'?'selected':''}>Todos los campos</option><option value="solicitud" ${S.field==='solicitud'?'selected':''}>Número de solicitud</option><option value="solicitante" ${S.field==='solicitante'?'selected':''}>Solicitante / nombre</option><option value="sector" ${S.field==='sector'?'selected':''}>Sector / dirección</option><option value="expediente" ${S.field==='expediente'?'selected':''}>Número de expediente</option></select><button data-action="search" class="hd-cartas-primary">Consultar</button></div><div class="hd-cartas-count">${mass&&!S.mode?'Seleccione una modalidad para continuar.':list.length+' expedientes encontrados'}</div>${mass&&S.mode?`<div class="hd-cartas-bulk"><span>Seleccionados: <b>${S.selected.length}</b> · Clientes: <b>${total}</b></span><div><button data-action="all" class="hd-cartas-primary" ${!list.some(eligible)?'disabled':''}>Seleccionar todos</button><button data-action="none" class="hd-cartas-secondary">Desmarcar todos</button></div></div>`:''}<div class="hd-cartas-list">${mass&&!S.mode?'<div class="hd-cartas-empty">Seleccione una modalidad para cargar sus expedientes.</div>':renderRows()}</div></section>${S.selected.length?`<section class="hd-cartas-summary"><b>Expedientes seleccionados: ${S.selected.length}</b>${mass?`<span>Modalidad: ${esc(S.mode)} · Total clientes: ${total}</span>`:''}</section>`:''}<section class="hd-cartas-actions"><button data-action="preview" class="hd-cartas-primary" ${!S.selected.length?'disabled':''}>Vista previa</button><button data-action="word" class="hd-cartas-export" ${!S.selected.length||S.exporting?'disabled':''}>${S.exporting?'Generando Word...':'Exportar Word (.docx)'}</button></section>${S.preview?renderPreview():''}<p class="hd-cartas-footnote">Las observaciones, direcciones, estados, modalidades, clientes y fotografías se recuperan del expediente. No se registra un historial de cartas.</p></div>`;}
 function onInput(e){const f=e.target.dataset.field;if(f==='query'){S.query=e.target.value;const pos=e.target.selectionStart;render();const q=$('hdCartasMount')?.querySelector('[data-field="query"]');if(q){q.focus();q.setSelectionRange(pos,pos);}}}
 function onChange(e){const f=e.target.dataset.field;if(f==='type'){S.type=e.target.value;S.mode='';S.selected=[];S.preview=false;render();}else if(f==='mode'){S.mode=e.target.value;S.selected=[];S.preview=false;render();}else if(f==='field'){S.field=e.target.value;render();}else if(e.target.dataset.select){const id=e.target.dataset.select;if(e.target.checked){if(S.type!=='5')S.selected=[id];else if(!S.selected.includes(id))S.selected.push(id);}else S.selected=S.selected.filter(x=>x!==id);S.preview=false;render();}}
-async function onClick(e){const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='close')return close();if(a==='search'){S.preview=false;render();return;}if(a==='all'){S.selected=filtered().filter(eligible).map(r=>r.id);S.preview=false;render();return;}if(a==='none'){S.selected=[];S.preview=false;render();return;}if(a==='preview'){if((S.type==='1'||S.type==='2')&&S.selected.length!==1){window.alert('Seleccione un expediente para esta carta.');return;}if((S.type==='3'||S.type==='4')&&S.selected.length!==1){window.alert('Seleccione un expediente.');return;}S.preview=true;render();return;}if(a==='word'){if((S.type!=='5')&&S.selected.length!==1){window.alert('Seleccione un expediente.');return;}if(S.type==='5'&&!S.mode){window.alert('Seleccione una modalidad.');return;}S.exporting=true;render();try{const r=await api('hdCartasWord',{tipo:S.type,expedientes:JSON.stringify(S.selected),modalidad:S.mode});if(!r?.success||!r.base64)throw Error(r?.message||'No se pudo generar el documento Word.');const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));const blob=new Blob([bytes],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.nombre||'Carta_Hidrandina.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}catch(err){window.alert(err.message||String(err));}finally{S.exporting=false;render();}}}
+
+function wordXmlEscape(v){
+ return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+function wordParagraph(text,opts={}){
+ const ppr=(opts.align?`<w:pPr><w:jc w:val="${opts.align}"/></w:pPr>`:'');
+ const rpr=opts.bold?'<w:rPr><w:b/></w:rPr>':'';
+ const lines=String(text??'').split(/\r?\n/);
+ const runs=lines.map((line,i)=>`${i?'<w:r><w:br/></w:r>':''}<w:r>${rpr}<w:t xml:space="preserve">${wordXmlEscape(line)}</w:t></w:r>`).join('');
+ return `<w:p>${ppr}${runs}</w:p>`;
+}
+function wordTable(rows,header=true){
+ const cell=(v,bold,width)=>`<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/></w:tcPr>${wordParagraph(v,{bold})}</w:tc>`;
+ const cols=Math.max(1,...rows.map(r=>r.length)),width=Math.floor(9600/cols);
+ const trs=rows.map((row,i)=>`<w:tr>${row.map(v=>cell(v,header&&i===0,width)).join('')}</w:tr>`).join('');
+ return `<w:tbl><w:tblPr><w:tblBorders><w:top w:val="single" w:sz="4" w:color="7F8C9A"/><w:left w:val="single" w:sz="4" w:color="7F8C9A"/><w:bottom w:val="single" w:sz="4" w:color="7F8C9A"/><w:right w:val="single" w:sz="4" w:color="7F8C9A"/><w:insideH w:val="single" w:sz="4" w:color="B7C3D0"/><w:insideV w:val="single" w:sz="4" w:color="B7C3D0"/></w:tblBorders></w:tblPr>${trs}</w:tbl>`;
+}
+function wordImage(relId,idx){
+ const cx=5200000,cy=3300000;
+ return `<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${idx}" name="Evidencia ${idx}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${idx}" name="Evidencia ${idx}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${relId}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
+async function buildCartaDocx(data){
+ if(!window.JSZip)throw Error('No está disponible el componente Word (JSZip). Actualice la página e inténtelo nuevamente.');
+ const zip=new JSZip(),parts=[],rels=[],photoTypes=new Set(),r=data.rows[0],type=String(data.tipo),number=data.numero,date=data.fecha;
+ const p=(t,b=false,a='')=>parts.push(wordParagraph(t,{bold:b,align:a}));
+ const table=rows=>parts.push(wordTable(rows,true));
+ const closeText='Sin otro particular, hacemos propicia la oportunidad para expresarle los sentimientos de nuestra especial consideración y estima.';
+ const subjects={
+  '1':'COMUNICACIÓN DE OBSERVACIONES A LA REVISIÓN DOCUMENTAL DEL EXPEDIENTE DE AMPLIACIÓN OM5',
+  '2':'COMUNICACIÓN DE OBSERVACIONES DE LA INSPECCIÓN TÉCNICA DE CAMPO',
+  '3':'COMUNICACIÓN DE CONFORMIDAD DE EXPEDIENTE OM5',
+  '4':'DERIVACIÓN DE EXPEDIENTE PARA PROGRAMACIÓN DE EJECUCIÓN',
+  '5':'DERIVACIÓN MASIVA DE EXPEDIENTES PARA PROGRAMACIÓN Y EJECUCIÓN DE AMPLIACIONES'
+ };
+ p('CARTA N.º '+number,true);
+ p('[Ciudad], '+date,false,'right');
+ if(type==='4'||type==='5'){p('Señores:',true);p('GERENCIA TÉCNICA');p('HIDRANDINA S.A.');}
+ else{p('Señor:',true);p(r.solicitante||'');if(r.responsable)p(r.responsable);p('Dirección: '+(r.direccion||''));}
+ p('Asunto: '+subjects[type],true);
+ p('Referencia: '+(type==='5'?'Solicitudes detalladas en la relación adjunta.':'Solicitud N.º '+(r.solicitudes||'')),true);
+ p('De nuestra consideración:');
+ const observations=list=>(list||[]).forEach(o=>p(o.texto||''));
+ if(type==='1'){
+  p('Por medio de la presente, comunicamos que, como resultado de la revisión documental del expediente relacionado con su solicitud de ampliación de red eléctrica, se han identificado observaciones en la documentación presentada y/o en el cumplimiento de los requisitos establecidos, las cuales deberán ser subsanadas para continuar con el procedimiento correspondiente.');
+  p('OBSERVACIONES IDENTIFICADAS EN LA REVISIÓN DEL EXPEDIENTE:',true);observations(r.observacionesExpediente);
+  p('En tal sentido, agradeceremos efectuar las subsanaciones correspondientes y presentar la documentación requerida para continuar con la evaluación de su solicitud.');
+ }else if(type==='2'){
+  p('Por medio de la presente, comunicamos que, como resultado de la inspección técnica de campo efectuada en relación con su solicitud de ampliación de red eléctrica, se han identificado observaciones en las condiciones verificadas durante la visita de inspección, las cuales deberán ser atendidas.');
+  p('OBSERVACIONES IDENTIFICADAS DURANTE LA INSPECCIÓN DE CAMPO:',true);observations(r.observacionesCampo);
+  p('Para facilitar la identificación de las situaciones observadas, se adjunta una muestra de las evidencias fotográficas obtenidas durante la inspección técnica de campo.');
+  p('En consecuencia, deberá realizarse la subsanación de los aspectos señalados, a fin de continuar con el procedimiento de atención de su solicitud.');
+ }else if(type==='3'){
+  p('Nos dirigimos a usted para comunicarle que, luego de haberse efectuado la revisión correspondiente de la documentación y de los requisitos aplicables a su solicitud de ampliación de red eléctrica, se ha determinado que el expediente se encuentra CONFORME.');
+  p('En tal sentido, se comunica que su expediente ha superado satisfactoriamente la etapa de revisión correspondiente y continuará con el procedimiento administrativo y técnico establecido para la atención de su solicitud.');
+ }else if(type==='4'){
+  p('Por medio de la presente, remitimos para su atención el expediente correspondiente a la solicitud de ampliación de red eléctrica, el mismo que ha culminado satisfactoriamente la etapa de revisión y cuenta con la conformidad correspondiente.');
+  p('RELACIÓN DEL EXPEDIENTE DERIVADO',true);
+  table([['Dato','Información'],['N.º de solicitud',r.solicitudes||''],['Solicitante',r.solicitante||''],['Nombre del sector',r.sector||''],['Dirección',r.direccion||''],['N.º de clientes',String(Number(r.clientes)||0)]]);
+  p('En ese sentido, agradeceremos disponer las acciones necesarias para su evaluación técnica, programación y ejecución de los trabajos de ampliación, de acuerdo con las competencias de su área.');
+  p('Se remite la información correspondiente al expediente para los fines pertinentes.');
+ }else{
+  p('Por medio de la presente, remitimos a su despacho la relación de expedientes correspondientes a solicitudes de ampliación de red eléctrica de la modalidad '+String(data.modalidad||'')+', que han culminado satisfactoriamente la etapa de revisión y cuentan con la conformidad correspondiente.');
+  p('En ese sentido, solicitamos disponer las acciones necesarias para su evaluación técnica, programación y ejecución de los trabajos de ampliación, de acuerdo con las competencias de su área.');
+  p('RELACIÓN DE EXPEDIENTES DERIVADOS',true);
+  const rows=[['N.º','N.º de solicitud','Solicitante','Nombre del sector','Dirección','N.º de clientes']];
+  (data.rows||[]).forEach((x,i)=>rows.push([String(i+1),x.solicitudes||'',x.solicitante||'',x.sector||'',x.direccion||'',String(Number(x.clientes)||0)]));
+  rows.push(['','','','','TOTAL',String((data.rows||[]).reduce((a,x)=>a+(Number(x.clientes)||0),0))]);
+  table(rows);
+  p('Agradeceremos disponer las acciones correspondientes para la programación y ejecución de las ampliaciones solicitadas.');
+ }
+ p(closeText);p('Atentamente,');p('GERENCIA COMERCIAL',true);p('HIDRANDINA S.A.');
+ if(type==='2'){
+  parts.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+  p('ANEXO FOTOGRÁFICO',true,'center');p('MUESTRA DE EVIDENCIAS FOTOGRÁFICAS',true,'center');
+  let i=0;
+  for(const photo of (data.fotos||[])){
+   p(photo.observacion||'OBSERVACIÓN',true);
+   const ext=photo.mime==='image/png'?'png':'jpg',name='image'+(++i)+'.'+ext,rel='rIdImg'+i;
+   zip.file('word/media/'+name,Uint8Array.from(atob(photo.base64),c=>c.charCodeAt(0)));
+   rels.push(`<Relationship Id="${rel}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${name}"/>`);
+   photoTypes.add(ext);parts.push(wordImage(rel,i));
+  }
+ }
+ const xmlHead='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ const doc=xmlHead+`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${parts.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="900" w:right="850" w:bottom="900" w:left="850" w:header="450" w:footer="450" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+ zip.file('[Content_Types].xml',xmlHead+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`);
+ zip.file('_rels/.rels',xmlHead+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+ zip.file('word/document.xml',doc);
+ zip.file('word/_rels/document.xml.rels',xmlHead+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}</Relationships>`);
+ const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=data.nombre||'Carta_Hidrandina.docx';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+
+async function onClick(e){const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='close')return close();if(a==='search'){S.preview=false;render();return;}if(a==='all'){S.selected=filtered().filter(eligible).map(r=>r.id);S.preview=false;render();return;}if(a==='none'){S.selected=[];S.preview=false;render();return;}if(a==='preview'){if((S.type==='1'||S.type==='2')&&S.selected.length!==1){window.alert('Seleccione un expediente para esta carta.');return;}if((S.type==='3'||S.type==='4')&&S.selected.length!==1){window.alert('Seleccione un expediente.');return;}S.preview=true;render();return;}if(a==='word'){if((S.type!=='5')&&S.selected.length!==1){window.alert('Seleccione un expediente.');return;}if(S.type==='5'&&!S.mode){window.alert('Seleccione una modalidad.');return;}S.exporting=true;render();try{const r=await api('hdCartasWord',{tipo:S.type,expedientes:JSON.stringify(S.selected),modalidad:S.mode});if(!r?.success||!r.numero)throw Error(r?.message||'No se pudieron preparar los datos de la carta.');await buildCartaDocx(r);}catch(err){window.alert(err.message||String(err));}finally{S.exporting=false;render();}}}
 function sync(){bindLaunch();}
 window.HDCartasOM5={open,close,sync};
-function bindLaunch(){const btn=$('hdCartasTopButton')||$('hdCartasOM5Launch');if(!btn)return;btn.type='button';btn.removeAttribute('aria-haspopup');btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}open();return false;};}
+function bindLaunch(){const btn=$('hdCartasTopButton');if(!btn)return;btn.type='button';btn.removeAttribute('aria-haspopup');btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}open();return false;};}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
 })();
