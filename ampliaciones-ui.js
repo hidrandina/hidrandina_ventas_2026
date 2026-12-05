@@ -406,7 +406,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
  const uiLabels={
   solicitante:'Solicitante',nombresector:'Nombre del sector',suministro:'Suministro',
   tiposuministro:'Tipo de suministro',iniciativaobra:'N.º de iniciativa de obras',
-  observacionesobras:'Observaciones de obras',uuee:'Unidad empresarial (UUEE)',
+  observacionesobras:'Dirección de notificación',uuee:'Unidad empresarial (UUEE)',
   departamento:'Departamento',provincia:'Provincia',distrito:'Distrito',
   alimentador:'Alimentador',
   clientescaptar:'Clientes a captar',memoenviogtmasivo:'Memorando masivo de envío a Gerencia Técnica',
