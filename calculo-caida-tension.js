@@ -7,15 +7,15 @@
   function mount(){
     const nav=$('hdExecutiveSidebar'), main=$('hdMainContent');
     if(!nav||!main||$('tab-btn-'+TAB)||$('tab-'+TAB))return;
-    const report=$('tab-btn-reportes');
-    if(!report)return;
+    const adminHeading=[...nav.querySelectorAll('.hd-side-heading')].find(h=>String(h.textContent||'').trim().toLocaleUpperCase('es-PE')==='ADMINISTRACIÓN');
+    if(!adminHeading)return;
     const heading=document.createElement('div');
     heading.className='hd-side-heading'; heading.textContent='HERRAMIENTA'; heading.dataset.hdCalcHeading='1';
     const btn=document.createElement('button');
     btn.type='button'; btn.id='tab-btn-'+TAB; btn.className='tab-btn hd-side-item';
     btn.innerHTML='<i class="fa-solid fa-bolt"></i><span>Cálculo de caída de tensión</span>';
     btn.addEventListener('click',()=>{if(typeof window.switchTab==='function')window.switchTab(TAB);else if(typeof switchTab==='function')switchTab(TAB);});
-    report.insertAdjacentElement('afterend',heading); heading.insertAdjacentElement('afterend',btn);
+    adminHeading.insertAdjacentElement('beforebegin',heading); heading.insertAdjacentElement('afterend',btn);
     const section=document.createElement('section');
     section.id='tab-'+TAB; section.className='hidden hd-ampl-section hdct-root';
     section.innerHTML=`
