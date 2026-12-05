@@ -6478,16 +6478,6 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </script>
 
 
-</head><body><h1>HIDRANDINA · DASHBOARD AMPLIACIONES '+escape(mod)+'</h1><p>Generado: '+escape(new Date().toLocaleString('es-PE'))+' · Registros: '+rows.length+'</p><h2>Indicadores</h2><p>'+escape(kp)+'</p><h2>Expedientes filtrados</h2><table><thead><tr>'+head.map(k=>'<th>'+escape(k)+'</th>').join('')+'</tr></thead><tbody>'+safeRows+'</tbody></table></body></html>';
- const w=window.open('','_blank');if(!w){$('hdDashEstado').textContent='El navegador bloqueó la ventana del reporte. Permite las ventanas emergentes para imprimir o guardar como PDF.';return;}w.document.open();w.document.write(html);w.document.close();w.focus();w.print();}
- function whatsapp(){const rows=exportData();const lines=['HIDRANDINA - Dashboard de Ampliaciones '+mod,'Expedientes filtrados: '+rows.length];if(mod!=='UIA')lines.push('OM5: '+filtered.OM5.length+' expedientes · Clientes a captar: '+sum(filtered.OM5,['ClientesCaptar'])+' · Captados: '+sum(filtered.OM5,['ClientesCaptados']));if(mod!=='OM5')lines.push('UIA: '+filtered.UIA.length+' expedientes · Clientes captados: '+sum(filtered.UIA,['Clentes Captados','Clientes Captados']));lines.push('Generado: '+new Date().toLocaleString('es-PE'));const url='https://web.whatsapp.com/send?text='+encodeURIComponent(lines.join('\n'));const w=window.open(url,'_blank');if(!w)$('hdDashEstado').textContent='El navegador bloqueó WhatsApp Web; permite las ventanas emergentes. HIDRANDINA permanece abierta.';}
- async function show(){const token=++runId;try{init();$('hdDashEstado').textContent='Consultando bases OM5 y UIA...';const result=await Promise.all(['OM5','UIA'].map(m=>window.hdAsegurarAmpl_?window.hdAsegurarAmpl_(m):hdAsegurarAmpl_(m)));if(token!==runId)return;stores={OM5:result[0],UIA:result[1]};filterOptions();setView();repaint();}catch(e){if(token===runId)$('hdDashEstado').textContent='No se pudo cargar el dashboard: '+(e.message||e);}}
- function init(){if(ready)return;ready=true;document.querySelectorAll('#tab-dash-ampl [data-da-mod]').forEach(b=>b.addEventListener('click',()=>{mod=b.dataset.daMod;setView();repaint();}));$('hdDaApply').addEventListener('click',repaint);$('hdDaReset').addEventListener('click',()=>{['hdDaStart','hdDaEnd','hdDaModalidad','hdDaDept','hdDaProv','hdDaDist','hdDaQuery'].forEach(id=>$(id).value='');repaint();});$('hdDaExcel').addEventListener('click',excel);$('hdDaPrint').addEventListener('click',printReport);$('hdDaWa').addEventListener('click',whatsapp);$('hdDaQuery').addEventListener('keydown',e=>{if(e.key==='Enter')repaint();});}
- window.hdDaShow=show;
-})();
-</script>
-
-
 <style id="hd-montaje-rev80-footer">
 /* REV80: solo la barra inferior de etapa Montaje; la lógica no cambia. */
 #amplModal.hd-om5-consolidated.hd-om5-stage-3 .hd-ampl-panel > .hd-ampl-controls:last-child {
