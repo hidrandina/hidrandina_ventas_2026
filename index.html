@@ -24,7 +24,6 @@
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./emision-cartas-om5.css?v=REV001">
     <style> 
         body { font-family: 'Plus Jakarta Sans', sans-serif; } 
         .glass-header { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0284c7 100%); }
@@ -113,8 +112,8 @@ html, body { max-width:100%; }
   .glass-header .hd-author, .glass-header .text-blue-300:not(#connection-badge *) {display:none!important;}
   .glass-header #connection-badge {font-size:11px!important;padding:5px 10px!important;}
   .glass-header #userSessionBadge {display:inline-block!important;max-width:calc(100vw - 130px)!important;white-space:nowrap;font-size:10px;}
-  .glass-header #btnNuevoDocHeader,.glass-header #hdCartasTopButton {width:100%;justify-content:center!important;min-height:46px;padding:10px!important;margin-top:4px;}
-  .glass-header button:not(#btnNuevoDocHeader):not(#hdCartasTopButton) {width:36px;height:36px;padding:7px!important;}
+  .glass-header #btnNuevoDocHeader {width:100%;justify-content:center!important;min-height:46px;padding:10px!important;order:10;margin-top:4px;}
+  .glass-header button:not(#btnNuevoDocHeader) {width:36px;height:36px;padding:7px!important;}
   body>nav {position:relative!important;top:auto!important;padding:0 9px!important;z-index:20!important;}
   body>nav>div {display:flex;overflow-x:auto!important;gap:2px!important;justify-content:space-between;scrollbar-width:none;}
   body>nav>div::-webkit-scrollbar {display:none;}
@@ -1569,10 +1568,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     <i class="fa-solid fa-plus text-xs"></i>
                     <span>Nuevo Documento</span>
                 </button>
-                <button type="button" id="hdCartasTopButton" hidden style="display:none" onclick="window.HDCartasOM5?.open()" class="inline-flex items-center space-x-2 bg-blue-700 hover:bg-blue-800 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg transition border border-blue-300/30" title="Emisión de Cartas">
-                    <i class="fa-solid fa-file-signature"></i>
-                    <span>Emisión de Cartas</span>
-                </button>
             </div>
         </div>
     </header>
@@ -1592,6 +1587,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de inspecciones</span></button>
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
+      <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden type="button" title="Emisión de Cartas" aria-label="Emisión de Cartas" onclick="if(window.HDCartasOM5&&typeof window.HDCartasOM5.open==='function'){window.HDCartasOM5.open();}else{alert('No se cargó el módulo Emisión de Cartas. Verifique emision-cartas-om5.js.');}"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
       <button id="tab-btn-uia" class="tab-btn hd-side-item" onclick="switchTab('uia')"><i class="fa-solid fa-network-wired"></i><span>Ampliaciones UIA</span></button>
       <button id="tab-btn-ocr" class="tab-btn hd-side-item" onclick="switchTab('ocr')"><i class="fa-solid fa-camera"></i><span>Búsqueda inteligente</span></button>
       <div class="hd-side-heading">ANÁLISIS</div>
@@ -1638,14 +1634,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           </div>
         </section>
 
-        <!-- Identificador interno requerido por switchTab; no se presenta en el menú lateral -->
-        <button id="tab-btn-cartas-om5" class="tab-btn hidden" type="button" hidden aria-hidden="true"></button>
-
         <!-- NUEVA INTERFAZ OM5 / UIA — aislada de Gestión de Documentos -->
         <section id="tab-om5" class="hidden hd-ampl-section"></section>
-        <section id="tab-cartas-om5" class="hidden hd-ampl-section hd-cartas-page" aria-label="Emisión de Cartas">
-          <div id="hdCartasMount"></div>
-        </section>
         <section id="tab-uia" class="hidden hd-ampl-section"></section>
         <section id="tab-ocr" class="hidden hd-ampl-section hd-smart-search">
           <div class="hd-smart-heading"><div class="hd-smart-heading-icon"><i class="fa-solid fa-magnifying-glass"></i></div><div><h2>BÚSQUEDA INTELIGENTE DE EXPEDIENTES</h2><p class="hd-smart-help">Consulta expedientes de Ampliaciones OM5 y UIA. Los resultados se abren en modo de solo lectura.</p></div></div>
@@ -3080,7 +3070,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const canBackup = hdPuedeRespaldar_();
             const canDocs = hdPuedeModulo_('Documentos');
             const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones;
-            const canIssueLetters=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);const cartasTop=document.getElementById('hdCartasTopButton');if(cartasTop){cartasTop.hidden=!canIssueLetters;cartasTop.style.display=canIssueLetters?'inline-flex':'none';}
+            const cartasMenu=document.getElementById('hdCartasOM5Launch');const canIssueLetters=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);if(cartasMenu)cartasMenu.hidden=!canIssueLetters;
             for (const [k,visible] of [['personal',canPerson],['copias',canBackup],['dash-ampl',isAmpliaciones],['reportes',canDocs||isAmpliaciones]]) {
                 const btn=document.getElementById('tab-btn-'+k);
                 if(btn) btn.style.display=visible?'':'none';
