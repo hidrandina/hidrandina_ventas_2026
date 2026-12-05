@@ -1564,11 +1564,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 <button id="btnConfigAppsScript" onclick="openConfigModal()" class="hidden p-2.5 text-slate-200 hover:text-white hover:bg-white/15 rounded-xl transition shadow-sm border border-white/10" title="Configurar URL Backend">
                     <i class="fa-solid fa-sliders text-sm"></i>
                 </button>
-                <button id="hdCartasTopButton" type="button" title="Emisión de Cartas OM5" aria-label="Emisión de Cartas OM5" class="inline-flex items-center space-x-2 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2.5 rounded-xl text-sm font-bold shadow-md transition border border-blue-300/30">
-                    <i class="fa-solid fa-file-signature"></i>
-                    <span>Emisión de Cartas</span>
-                </button>
-                <button id="btnNuevoDocHeader" onclick="openDocFormModal()" class="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition transform active:scale-95 border border-blue-300/30">
+<button id="btnNuevoDocHeader" onclick="openDocFormModal()" class="inline-flex items-center space-x-2 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-blue-500/30 transition transform active:scale-95 border border-blue-300/30">
                     <i class="fa-solid fa-plus text-xs"></i>
                     <span>Nuevo Documento</span>
                 </button>
@@ -1591,6 +1587,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de inspecciones</span></button>
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
+      <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden title="Emisión de Cartas" aria-label="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
       <button id="tab-btn-uia" class="tab-btn hd-side-item" onclick="switchTab('uia')"><i class="fa-solid fa-network-wired"></i><span>Ampliaciones UIA</span></button>
       <button id="tab-btn-ocr" class="tab-btn hd-side-item" onclick="switchTab('ocr')"><i class="fa-solid fa-camera"></i><span>Búsqueda inteligente</span></button>
       <div class="hd-side-heading">ANÁLISIS</div>
@@ -1606,7 +1603,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="hdMenuConfig" class="hd-side-item" onclick="hdCloseMenu();openConfigModal()"><i class="fa-solid fa-gear"></i><span>Configuración del sistema</span></button>
       <button type="button" id="firma188Profile" class="hd-side-item" title="Autorización de mi firma" aria-label="Autorización de mi firma"><i class="fa-solid fa-signature"></i><span>Autorización de mi firma</span></button>
       <button id="hdMenuSalir" type="button" class="hd-side-item hd-side-logout" onclick="hdCloseMenu();logoutSession()" title="Cerrar sesión de HIDRANDINA" aria-label="Salir y cerrar sesión"><i class="fa-solid fa-right-from-bracket"></i><span>Salir</span></button>
-    </nav>
+    <style id="hd-cartas-submenu-rev007">#hdExecutiveSidebar #hdCartasOM5Launch{padding-left:28px!important}</style>
+</nav>
 
     <!-- Contenido Principal -->
     <main id="hdMainContent" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex-grow w-full space-y-6">
@@ -3073,7 +3071,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const canBackup = hdPuedeRespaldar_();
             const canDocs = hdPuedeModulo_('Documentos');
             const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones;
-            const cartasTop=document.getElementById('hdCartasTopButton');const canIssueLetters=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);if(cartasTop)cartasTop.hidden=!canIssueLetters;
+            const cartasMenu=document.getElementById('hdCartasOM5Launch');const canIssueLetters=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);if(cartasMenu)cartasMenu.hidden=!canIssueLetters;
             for (const [k,visible] of [['personal',canPerson],['copias',canBackup],['dash-ampl',isAmpliaciones],['reportes',canDocs||isAmpliaciones]]) {
                 const btn=document.getElementById('tab-btn-'+k);
                 if(btn) btn.style.display=visible?'':'none';
@@ -5697,7 +5695,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 <script src="./ampliaciones-ui.js?v=REV218"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=REV217"></script>
-<script src="./emision-cartas-om5.js?v=REV006"></script>
+<script src="./emision-cartas-om5.js?v=REV007"></script>
 <script>
 
 /* REV28: búsqueda autónoma; el módulo de ampliaciones y sus datos no se modifican. */
@@ -6856,7 +6854,7 @@ window.hdNotif191OpenRecord_=async function(n){
 <script src="./notificaciones-ui.js?v=REV221"></script>
 <script src="./observaciones-om5.js?v=REV221"></script>
 <script src="./bandeja-trabajo.js?v=REV217"></script>
-<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch){display:none!important}</style>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch,#hdCartasOM5Launch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=REV215"></script>
 
