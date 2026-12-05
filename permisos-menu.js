@@ -67,7 +67,7 @@ function sync(){
  show($('hdOM5Group197'),['om5','inspecciones-om5','obs','memo'].some(allowed));
  /* Emision de Cartas es una opcion interna de OM5 y hereda exactamente su permiso. */
  const cartasBtn=$('hdCartasOM5Launch');
- const cartasOk=allowed('om5');
+ const cartasOk=typeof hdPuedeModulo_==='function'&&!!hdPuedeModulo_('OM5');
  show(cartasBtn,cartasOk);
  if(cartasBtn)cartasBtn.hidden=!cartasOk;
  const headings=$('hdExecutiveSidebar')?.querySelectorAll('.hd-side-heading')||[];
