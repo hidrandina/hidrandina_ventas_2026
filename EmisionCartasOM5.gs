@@ -1,6 +1,7 @@
 /**
  * HIDRANDINA_VENTAS — Emisión de Cartas OM5 (módulo independiente)
- * Solo lectura de expedientes/catálogos. El DOCX se construye en el navegador con JSZip.
+ * Solo lectura de expedientes/catálogos/evidencias. La generación Word usa un
+ * Google Doc temporal y lo envía como DOCX; el documento temporal se envía a papelera.
  * No crea hojas, no modifica expedientes y no registra historial de cartas.
  */
 function hdCartasCanon_(v){return amplCanon_(v);}
@@ -30,12 +31,18 @@ function hdCartasRead_(u){
 }
 function hdCartasSelected_(p,u){var ids;try{ids=JSON.parse(String(p.expedientes||'[]'));}catch(e){throw Error('Selección de expedientes inválida.');}if(!Array.isArray(ids)||!ids.length||ids.length>250)throw Error('Seleccione entre 1 y 250 expedientes.');ids=ids.map(String);if(new Set(ids).size!==ids.length)throw Error('La selección contiene expedientes repetidos.');var data=hdCartasRead_(u),by=new Map(data.registros.map(function(r){return [r.id,r];}));var rows=ids.map(function(id){var r=by.get(id);if(!r)throw Error('Un expediente seleccionado ya no está disponible. Actualice la consulta.');return r;});var type=String(p.tipo||'');if(!['1','2','3','4','5'].includes(type))throw Error('Tipo de carta inválido.');if(type!=='5'&&rows.length!==1)throw Error('Las cartas individuales requieren un solo expediente.');if(['3','4','5'].includes(type)&&rows.some(function(r){return hdCartasCanon_(r.estado)!=='conforme';}))throw Error('Solo se pueden emitir cartas de conformidad o derivación para expedientes conformes.');if(type==='1'&&rows.some(function(r){return !r.observacionesExpediente.length;}))throw Error('El expediente seleccionado no registra observaciones documentales.');if(type==='2'&&rows.some(function(r){return !r.observacionesCampo.length;}))throw Error('El expediente seleccionado no registra observaciones de campo.');if(type==='5'){var mode=String(p.modalidad||'').trim();if(!mode||rows.some(function(r){return r.modalidad!==mode;}))throw Error('La modalidad seleccionada no coincide con todos los expedientes.');if(!data.modalidades.some(function(m){return hdCartasCanon_(m)===hdCartasCanon_(mode);}))throw Error('La modalidad ya no existe en el catálogo A de la hoja Menu.');}return {type:type,rows:rows};}
 function hdCartasNextNumber_(){var props=PropertiesService.getScriptProperties(),year=Utilities.formatDate(new Date(),'America/Lima','yyyy'),key='HD_CARTAS_CORRELATIVO_'+year,lock=LockService.getScriptLock();lock.waitLock(30000);try{var n=(Number(props.getProperty(key))||0)+1;props.setProperty(key,String(n));return 'GC-'+String(n).padStart(4,'0')+'-'+year;}finally{lock.releaseLock();}}
+/**
+ * La numeración se conserva en ScriptProperties. El servidor solo valida y
+ * entrega datos; el archivo DOCX se construye en el navegador con JSZip.
+ * No usa DocumentApp ni DriveApp, por lo que no requiere autorización de Docs
+ * en cada equipo cliente.
+ */
 function hdCartasWord_(p,u){
-  // Valida permisos y selección en servidor; el DOCX se construye en el navegador con JSZip,
-  // igual que el generador de informes OM5. No usa DocumentApp ni requiere scopes por usuario.
   amplPermiso_(u,'OM5','read');
-  var selected=hdCartasSelected_(p,u),number=hdCartasNextNumber_();
-  var date=Utilities.formatDate(new Date(),'America/Lima','dd/MM/yyyy');
-  return {success:true,numero:number,fecha:date,tipo:selected.type,modalidad:String(p.modalidad||''),registros:selected.rows};
+  var selected=hdCartasSelected_(p,u);
+  var now=new Date();
+  var date=Utilities.formatDate(now,'America/Lima','dd/MM/yyyy');
+  var number=hdCartasNextNumber_();
+  return {success:true,numero:number,fecha:date,registros:selected.rows};
 }
 function hdCartasRoute_(p,u){var action=String(p.action||'');if(action==='hdCartasRead')return hdCartasRead_(u);if(action==='hdCartasWord')return hdCartasWord_(p,u);throw Error('Acción de Emisión de Cartas desconocida.');}
