@@ -24,22 +24,22 @@ const view=()=>montaje209()||adm()||asis()||oper()||['Visitante OM5','Visitante 
 const edit=()=>adm()||asis()||oper();
 // REV212: permiso de edición ligado al módulo y al expediente real.
 const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(row,sheet(mod).headers,'EstadoInspeccionVentas'))==='conforme');
-let om5MetaLoading=false;
+let metaFormLoading=false;
 async function openList212(rid,stage=0,editable=false){
  const mod=activeAmplModule();if(!mod)return;curso=mod;
- // El alta OM5 necesita encabezados y catálogos, pero no requiere descargar
- // los expedientes. Se obtiene solo la estructura cuando se pulsa "Nuevo expediente".
- if(mod==='OM5'&&!rid&&!STORE.OM5){
-  if(om5MetaLoading)return;
-  om5MetaLoading=true;update('Preparando formulario de nuevo expediente OM5...');
+ // El alta OM5/UIA necesita encabezados y catálogos, no descargar expedientes.
+ // La estructura ligera se solicita solo al pulsar "Nuevo expediente".
+ if((mod==='OM5'||mod==='UIA')&&!rid&&!STORE[mod]){
+  if(metaFormLoading)return;
+  metaFormLoading=true;update('Preparando formulario de nuevo expediente '+mod+'...');
   try{
-   const data=await api('amplMetaRead',{modulo:'OM5'});
-   if(!data||!Array.isArray(data.headers)||!data.headers.length)throw Error('Apps Script no devolvió los encabezados de OM5.');
-   STORE.OM5=normalizeReadData_('OM5',{...data,registros:[],adjuntos:Array.isArray(data.adjuntos)?data.adjuntos:[]});
+   const data=await api('amplMetaRead',{modulo:mod});
+   if(!data||!Array.isArray(data.headers)||!data.headers.length)throw Error('Apps Script no devolvió los encabezados de '+mod+'.');
+   STORE[mod]=normalizeReadData_(mod,{...data,registros:[],adjuntos:Array.isArray(data.adjuntos)?data.adjuntos:[]});
   }catch(e){
-   update('No se pudo preparar el formulario OM5: '+e.message);
+   update('No se pudo preparar el formulario '+mod+': '+e.message);
    return;
-  }finally{om5MetaLoading=false;}
+  }finally{metaFormLoading=false;}
  }
  const row=rid?sheet(mod).registros.find(r=>id(r)===rid):null;
  if(editable&&!canEdit212(mod,row)){update('Sin permiso de edición para este expediente.');return;}
@@ -142,15 +142,15 @@ function activeAmplModule(){const parent=$('amplWorkspace')?.parentElement?.id;r
 async function enter(mod){
  curso=mod;
  if(!rolesReady()){update('No tienes acceso a este módulo.');return;}
- // OM5: no descargar ni mostrar expedientes al ingresar. La consulta se ejecuta
- // exclusivamente cuando el usuario pulsa el botón "Consultar".
- if(mod==='OM5'){
+ // OM5 y UIA: no descargar ni mostrar expedientes al ingresar.
+ // La consulta se ejecuta exclusivamente cuando el usuario pulsa "Consultar".
+ if(mod==='OM5'||mod==='UIA'){
   if(activeAmplModule()===mod){
    $('amplTableHead').innerHTML='';
    $('amplTableBody').innerHTML='';
    $('amplStages').innerHTML='';
    $('amplCount').textContent='';
-   update('Presiona Consultar para cargar los expedientes OM5.');
+   update('Presiona Consultar para cargar los expedientes '+mod+'.');
   }
   return;
  }
