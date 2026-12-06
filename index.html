@@ -1510,6 +1510,190 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 .hd-cartas-paper{margin-top:16px;border:1px solid #d7e2f1;border-radius:8px;padding:24px;background:#fff;color:#202c3c;line-height:1.55;font-family:Arial,sans-serif;font-size:13px}.hd-cartas-number{text-align:center;font-weight:700}.hd-cartas-date{text-align:right}.hd-cartas-paper hr{border:0;border-top:1px solid #d8dee8;margin:14px 0}.hd-cartas-paper li{margin:5px 0}.hd-cartas-photo-caption{margin:14px 0}.hd-cartas-photo-placeholder{height:110px;border:1px dashed #9db3c8;background:#f8fafd;display:flex;align-items:center;justify-content:center;color:#718096;margin-top:6px}.hd-cartas-table-wrap{overflow:auto;margin:10px 0}.hd-cartas-paper table{border-collapse:collapse;width:100%;font-size:10px}.hd-cartas-paper th,.hd-cartas-paper td{border:1px solid #9aabc0;padding:5px;text-align:left}.hd-cartas-paper th{background:#edf2f8;color:#203b5d}.hd-cartas-total{text-align:right;font-weight:700}
 @media(max-width:900px){.hd-cartas-overlay{padding:0 5px 12px}.hd-cartas-body{padding:12px}.hd-cartas-search-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.hd-cartas-search-grid button{grid-column:1/-1}.hd-cartas-list{max-height:55vh}}
 @media(max-width:600px){.hd-cartas-type-tabs{display:grid;grid-template-columns:1fr 1fr}.hd-cartas-type-tab{white-space:normal;text-align:left}.hd-cartas-panel{width:100%;margin:0;border-radius:8px}.hd-cartas-header{padding:12px}.hd-cartas-header h2{font-size:17px}.hd-cartas-body{padding:12px}.hd-cartas-search-grid{grid-template-columns:1fr}.hd-cartas-search-grid button{grid-column:auto}.hd-cartas-bulk{align-items:flex-start;flex-direction:column}.hd-cartas-actions{flex-direction:column}.hd-cartas-actions button{width:100%;margin:0}.hd-cartas-paper{padding:13px}}
+
+/* REVISION VISUAL INSTITUCIONAL — Emisión de Cartas OM5.
+   Presentación únicamente: no altera acciones, datos, validaciones ni exportación. */
+#tab-cartas-om5 .hd-cartas-panel{
+  border:1px solid #cbd8e8!important;
+  border-radius:12px!important;
+  box-shadow:0 8px 24px rgba(16,43,82,.09)!important;
+  background:#fff!important;
+}
+#tab-cartas-om5 .hd-cartas-header{
+  position:relative!important;
+  background:linear-gradient(112deg,#102f60 0%,#174783 68%,#1d5a9d 100%)!important;
+  color:#fff!important;
+  padding:20px 25px 18px!important;
+  border:0!important;
+  border-bottom:4px solid #7eacd9!important;
+  border-radius:11px 11px 0 0!important;
+}
+#tab-cartas-om5 .hd-cartas-header h2{
+  color:#fff!important;font-size:22px!important;font-weight:800!important;
+  letter-spacing:.015em!important;line-height:1.2!important;
+}
+#tab-cartas-om5 .hd-cartas-header small{
+  color:#dbe8f7!important;font-size:11px!important;font-weight:600!important;
+  letter-spacing:.075em!important;margin-top:6px!important;
+}
+#tab-cartas-om5 .hd-cartas-close{
+  color:#12396d!important;background:#fff!important;border:1px solid #d5e2f1!important;
+  border-radius:8px!important;padding:9px 15px!important;font-weight:700!important;
+  box-shadow:0 1px 3px rgba(0,0,0,.08)!important;
+}
+#tab-cartas-om5 .hd-cartas-close:hover{background:#edf4fc!important}
+#tab-cartas-om5 .hd-cartas-body{
+  background:#f7f9fc!important;padding:22px 25px 24px!important;
+  border-radius:0 0 11px 11px!important;
+}
+#tab-cartas-om5 .hd-cartas-type-panel,
+#tab-cartas-om5 .hd-cartas-mode,
+#tab-cartas-om5 .hd-cartas-search{
+  background:#fff!important;border:1px solid #d8e2ef!important;
+  border-radius:10px!important;padding:16px 17px!important;
+  box-shadow:0 2px 6px rgba(21,53,91,.035)!important;
+}
+#tab-cartas-om5 .hd-cartas-type-panel{margin:0 0 14px!important}
+#tab-cartas-om5 .hd-cartas-type-panel h3,
+#tab-cartas-om5 .hd-cartas-search h3{
+  color:#173d70!important;font-size:15px!important;font-weight:800!important;
+  letter-spacing:.01em!important;margin:0 0 12px!important;
+}
+#tab-cartas-om5 .hd-cartas-type-tabs{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:9px!important;
+}
+#tab-cartas-om5 .hd-cartas-type-tab{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  min-height:54px!important;padding:10px 12px!important;
+  border:1px solid #c8d7e9!important;border-radius:8px!important;
+  background:#f8fafd!important;color:#24476f!important;
+  font-size:12px!important;font-weight:700!important;line-height:1.35!important;
+  text-align:center!important;white-space:normal!important;
+  transition:background .15s ease,border-color .15s ease,box-shadow .15s ease!important;
+}
+#tab-cartas-om5 .hd-cartas-type-tab:hover{
+  background:#edf4fc!important;border-color:#8eafd4!important;
+}
+#tab-cartas-om5 .hd-cartas-type-tab.active{
+  background:#e7f0fb!important;color:#103e78!important;
+  border:1.5px solid #2866a8!important;
+  box-shadow:inset 0 -3px 0 #2866a8,0 2px 5px rgba(22,75,132,.08)!important;
+}
+#tab-cartas-om5 .hd-cartas-mode{
+  margin:0 0 14px!important;background:#f1f6fc!important;
+  border-color:#d2dfed!important;padding:15px 17px!important;
+}
+#tab-cartas-om5 .hd-cartas-label{
+  color:#24466f!important;font-size:12px!important;font-weight:750!important;
+  gap:7px!important;
+}
+#tab-cartas-om5 .hd-cartas-chip{
+  display:inline-block!important;background:#e0ebf7!important;color:#31577f!important;
+  padding:4px 9px!important;border-radius:5px!important;font-weight:650!important;
+  margin-left:4px!important;
+}
+#tab-cartas-om5 .hd-cartas-label select,
+#tab-cartas-om5 .hd-cartas-search input,
+#tab-cartas-om5 .hd-cartas-search select{
+  min-height:42px!important;border:1px solid #c4d3e5!important;
+  border-radius:7px!important;background:#fff!important;color:#173b68!important;
+  font-size:13px!important;box-shadow:inset 0 1px 2px rgba(17,47,83,.025)!important;
+}
+#tab-cartas-om5 .hd-cartas-search{margin-top:0!important}
+#tab-cartas-om5 .hd-cartas-search-grid{
+  grid-template-columns:minmax(260px,1.55fr) minmax(190px,.9fr) auto!important;
+  gap:10px!important;
+}
+#tab-cartas-om5 .hd-cartas-search input::placeholder{color:#8a9bb0!important}
+#tab-cartas-om5 .hd-cartas-primary,
+#tab-cartas-om5 .hd-cartas-secondary,
+#tab-cartas-om5 .hd-cartas-export{
+  min-height:40px!important;border-radius:7px!important;padding:9px 15px!important;
+  font-size:12px!important;font-weight:750!important;letter-spacing:.005em!important;
+  box-shadow:0 1px 2px rgba(15,45,83,.06)!important;
+}
+#tab-cartas-om5 .hd-cartas-primary{
+  background:#1559a6!important;border-color:#1559a6!important;color:#fff!important;
+}
+#tab-cartas-om5 .hd-cartas-primary:hover:not(:disabled){background:#104982!important}
+#tab-cartas-om5 .hd-cartas-secondary{
+  background:#fff!important;color:#254a75!important;border-color:#c5d4e5!important;
+}
+#tab-cartas-om5 .hd-cartas-export{
+  background:#fff!important;color:#174f8f!important;border-color:#9eb9d8!important;
+}
+#tab-cartas-om5 .hd-cartas-count{
+  color:#60748e!important;font-size:12px!important;font-weight:600!important;
+  margin:11px 0 9px!important;
+}
+#tab-cartas-om5 .hd-cartas-bulk,
+#tab-cartas-om5 .hd-cartas-summary{
+  background:#edf4fb!important;border:1px solid #d2dfed!important;
+  border-radius:8px!important;padding:11px 13px!important;
+  color:#25476e!important;margin:10px 0!important;font-size:12px!important;
+}
+#tab-cartas-om5 .hd-cartas-list{
+  border:1px solid #cbd8e8!important;border-radius:8px!important;
+  background:#fff!important;max-height:min(52vh,540px)!important;
+  box-shadow:0 1px 3px rgba(16,43,82,.035)!important;
+}
+#tab-cartas-om5 .hd-cartas-grid{
+  min-width:1080px!important;font-size:12px!important;
+}
+#tab-cartas-om5 .hd-cartas-grid th{
+  background:#173d70!important;color:#fff!important;
+  padding:12px 11px!important;border-bottom:0!important;
+  font-size:11px!important;font-weight:750!important;letter-spacing:.015em!important;
+}
+#tab-cartas-om5 .hd-cartas-grid td{
+  padding:11px!important;color:#294765!important;
+  border-top:1px solid #e5ebf3!important;line-height:1.4!important;
+}
+#tab-cartas-om5 .hd-cartas-grid tbody tr:nth-child(even){background:#f6f9fd!important}
+#tab-cartas-om5 .hd-cartas-grid tbody tr:hover{background:#eaf2fb!important}
+#tab-cartas-om5 .hd-cartas-grid tbody tr:has(input:checked){background:#e8f1fc!important}
+#tab-cartas-om5 .hd-cartas-status{font-size:10px!important;font-weight:750!important;padding:5px 9px!important}
+#tab-cartas-om5 .hd-cartas-actions{
+  display:flex!important;justify-content:flex-end!important;gap:10px!important;
+  margin-top:16px!important;padding:13px 0 0!important;
+  border-top:1px solid #dce5ef!important;
+}
+#tab-cartas-om5 .hd-cartas-actions button{min-width:145px!important}
+#tab-cartas-om5 .hd-cartas-footnote{
+  color:#73849a!important;font-size:10px!important;margin-top:12px!important;
+}
+#tab-cartas-om5 .hd-cartas-error{
+  border:1px solid #efcaca!important;background:#fff5f5!important;
+  color:#9e2929!important;border-radius:8px!important;
+}
+#tab-cartas-om5 .hd-cartas-paper{
+  border:1px solid #cbd8e8!important;border-radius:10px!important;
+  box-shadow:0 4px 14px rgba(16,43,82,.06)!important;
+}
+@media(max-width:1100px){
+  #tab-cartas-om5 .hd-cartas-type-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:900px){
+  #tab-cartas-om5 .hd-cartas-body{padding:14px!important}
+  #tab-cartas-om5 .hd-cartas-search-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+  #tab-cartas-om5 .hd-cartas-search-grid button{grid-column:1/-1!important}
+}
+@media(max-width:600px){
+  #tab-cartas-om5 .hd-cartas-header{padding:15px!important}
+  #tab-cartas-om5 .hd-cartas-header h2{font-size:18px!important}
+  #tab-cartas-om5 .hd-cartas-body{padding:10px!important}
+  #tab-cartas-om5 .hd-cartas-type-panel,
+  #tab-cartas-om5 .hd-cartas-mode,
+  #tab-cartas-om5 .hd-cartas-search{padding:12px!important}
+  #tab-cartas-om5 .hd-cartas-type-tabs{grid-template-columns:1fr 1fr!important}
+  #tab-cartas-om5 .hd-cartas-type-tab{min-height:48px!important}
+  #tab-cartas-om5 .hd-cartas-search-grid{grid-template-columns:1fr!important}
+  #tab-cartas-om5 .hd-cartas-search-grid button{grid-column:auto!important}
+  #tab-cartas-om5 .hd-cartas-bulk{align-items:flex-start!important;flex-direction:column!important}
+  #tab-cartas-om5 .hd-cartas-actions{flex-direction:column!important}
+  #tab-cartas-om5 .hd-cartas-actions button{width:100%!important;min-width:0!important}
+}
 </style>
 </head>
 <body class="min-h-screen flex flex-col text-slate-800 antialiased bg-slate-100 selection:bg-blue-600 selection:text-white">
