@@ -122,6 +122,18 @@ function activeAmplModule(){const parent=$('amplWorkspace')?.parentElement?.id;r
 async function enter(mod){
  curso=mod;
  if(!rolesReady()){update('No tienes acceso a este módulo.');return;}
+ // OM5: no descargar ni mostrar expedientes al ingresar. La consulta se ejecuta
+ // exclusivamente cuando el usuario pulsa el botón "Consultar".
+ if(mod==='OM5'){
+  if(activeAmplModule()===mod){
+   $('amplTableHead').innerHTML='';
+   $('amplTableBody').innerHTML='';
+   $('amplStages').innerHTML='';
+   $('amplCount').textContent='';
+   update('Presiona Consultar para cargar los expedientes OM5.');
+  }
+  return;
+ }
  if(!STORE[mod]){
   // Evitar que se vea un listado OM5 mientras carga UIA, o viceversa.
   if(activeAmplModule()===mod){$('amplTableHead').innerHTML='';$('amplTableBody').innerHTML='<tr><td>Consultando expedientes '+mod+'...</td></tr>';$('amplStages').innerHTML='';$('amplCount').textContent='';}
