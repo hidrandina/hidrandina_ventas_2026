@@ -5496,10 +5496,16 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 btn.classList.add('border-transparent', 'text-slate-500', 'font-bold');
             });
             document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            // Algunas vistas integradas (p. ej. Emisión de Cartas) usan un acceso
+            // de submenú propio y no tienen un botón con id tab-btn-<vista>.
+            // No se debe abortar la navegación si ese botón convencional no existe.
             const activeBtn = document.getElementById(`tab-btn-${tabId}`);
-            activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-bold');
-            activeBtn.classList.add('border-blue-600', 'text-blue-600', 'font-extrabold');
-            document.querySelectorAll('.hd-side-item').forEach(btn=>btn.classList.toggle('hd-side-active',btn.id==='tab-btn-'+tabId));
+            if (activeBtn) {
+                activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-bold');
+                activeBtn.classList.add('border-blue-600', 'text-blue-600', 'font-extrabold');
+            }
+            const activeMenuId = tabId === 'cartas-om5' ? 'hdCartasOM5Launch' : 'tab-btn-' + tabId;
+            document.querySelectorAll('.hd-side-item').forEach(btn=>btn.classList.toggle('hd-side-active',btn.id===activeMenuId));
             hdCloseMenu();
             const headDoc=document.getElementById('btnNuevoDocHeader');if(headDoc){headDoc.style.display=tabId==='documentos' && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && !hdEsSoloOM5_(currentUser.tipo)?'inline-flex':'none';}
             document.querySelectorAll('[data-mobile-tab]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.mobileTab === tabId));
