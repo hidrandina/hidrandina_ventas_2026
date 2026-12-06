@@ -24,7 +24,27 @@ const view=()=>montaje209()||adm()||asis()||oper()||['Visitante OM5','Visitante 
 const edit=()=>adm()||asis()||oper();
 // REV212: permiso de edición ligado al módulo y al expediente real.
 const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(row,sheet(mod).headers,'EstadoInspeccionVentas'))==='conforme');
-function openList212(rid,stage=0,editable=false){const mod=activeAmplModule();if(!mod)return;curso=mod;const row=rid?sheet(mod).registros.find(r=>id(r)===rid):null;if(editable&&!canEdit212(mod,row)){update('Sin permiso de edición para este expediente.');return;}return open(rid,stage,editable);}
+let om5MetaLoading=false;
+async function openList212(rid,stage=0,editable=false){
+ const mod=activeAmplModule();if(!mod)return;curso=mod;
+ // El alta OM5 necesita encabezados y catálogos, pero no requiere descargar
+ // los expedientes. Se obtiene solo la estructura cuando se pulsa "Nuevo expediente".
+ if(mod==='OM5'&&!rid&&!STORE.OM5){
+  if(om5MetaLoading)return;
+  om5MetaLoading=true;update('Preparando formulario de nuevo expediente OM5...');
+  try{
+   const data=await api('amplMetaRead',{modulo:'OM5'});
+   if(!data||!Array.isArray(data.headers)||!data.headers.length)throw Error('Apps Script no devolvió los encabezados de OM5.');
+   STORE.OM5=normalizeReadData_('OM5',{...data,registros:[],adjuntos:Array.isArray(data.adjuntos)?data.adjuntos:[]});
+  }catch(e){
+   update('No se pudo preparar el formulario OM5: '+e.message);
+   return;
+  }finally{om5MetaLoading=false;}
+ }
+ const row=rid?sheet(mod).registros.find(r=>id(r)===rid):null;
+ if(editable&&!canEdit212(mod,row)){update('Sin permiso de edición para este expediente.');return;}
+ return open(rid,stage,editable);
+}
 const update=(txt,type='info')=>{let e=$('amplStatus');if(e)e.textContent=txt;let m=$('amplFormStatus');if(m&&!$('amplModal')?.hidden&&registro?.editable){m.textContent=txt;m.dataset.type=type;m.hidden=!txt;}};
 let saving=false;
 const aviso171=(m,t='info',d='')=>{if(typeof window.hdAviso171_==='function')window.hdAviso171_(m,t,d);else window.alert(m+(d?'\n'+d:''));};
