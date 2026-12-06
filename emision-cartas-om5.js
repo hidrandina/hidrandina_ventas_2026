@@ -14,13 +14,14 @@ const S={open:false,loading:false,error:'',data:{registros:[],modalidades:[]},ty
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const normMode=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const fmt=v=>String(v??'').trim();
 const api=async(action,extra={})=>{if(typeof window.postGateway!=='function')throw Error('No está disponible la conexión segura con Apps Script.');return await window.postGateway({action,...extra},110000);};
 function modal(){const el=$(ID),mount=$('hdCartasMount');if(!el||!mount)return null;if(!mount.dataset.hdCartasBound){mount.dataset.hdCartasBound='1';mount.addEventListener('click',onClick);mount.addEventListener('change',onChange);mount.addEventListener('input',onInput);}return el;}
 function close(){S.open=false;S.preview=false;S.prepared=null;if(typeof window.switchTab==='function')window.switchTab('om5');}
 async function open(){if(!window.hidraSessionToken){window.alert('Inicia sesión para acceder a Emisión de Cartas.');return;}const el=modal();if(!el){window.alert('No está disponible la sección Emisión de Cartas. Actualiza la página.');return;}S.open=true;S.loading=true;S.error='';S.type='1';S.mode='';S.query='';S.field='todos';S.selected=[];S.preview=false;S.prepared=null;S.queried=false;S.requestSeq++;S.data={registros:[],modalidades:[]};if(typeof window.switchTab==='function')await window.switchTab('cartas-om5');render();try{const r=await api('hdCartasRead',{soloModalidades:'1'});if(!r?.success||!Array.isArray(r.modalidades))throw Error(r?.message||'No se pudo cargar el catálogo de modalidades.');S.data={registros:[],modalidades:r.modalidades};S.loading=false;render();}catch(e){S.loading=false;S.error=e.message||String(e);render();}}
 function records(){return S.data?.registros||[];}
-function filtered(){const q=norm(S.query);return records().filter(r=>{if(S.type==='5'&&(!S.mode||norm(r.modalidad)!==norm(S.mode)))return false;if(!q)return true;const vals={solicitud:r.solicitudes||'',solicitante:r.solicitante||'',sector:r.sector||'',direccion:r.direccion||'',modalidad:r.modalidad||'',expediente:r.id||''};if(S.field==='todos')return Object.values(vals).some(v=>norm(v).includes(q));return norm(vals[S.field]||'').includes(q);});}
+function filtered(){const q=norm(S.query);return records().filter(r=>{if(S.type==='5'&&(!S.mode||normMode(r.modalidad)!==normMode(S.mode)))return false;if(!q)return true;const vals={solicitud:r.solicitudes||'',solicitante:r.solicitante||'',sector:r.sector||'',direccion:r.direccion||'',modalidad:r.modalidad||'',expediente:r.id||''};if(S.field==='todos')return Object.values(vals).some(v=>norm(v).includes(q));return norm(vals[S.field]||'').includes(q);});}
 function eligible(r){return norm(r.estado)==='conforme';}
 function current(){return records().find(r=>r.id===S.selected[0]);}
 function obsList(r){return S.type==='1'?(r.observacionesExpediente||[]):(r.observacionesCampo||[]);}
