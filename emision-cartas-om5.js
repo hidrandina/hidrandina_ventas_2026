@@ -15,9 +15,9 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 const fmt=v=>String(v??'').trim();
 const api=async(action,extra={})=>{if(typeof window.postGateway!=='function')throw Error('No está disponible la conexión segura con Apps Script.');return await window.postGateway({action,...extra},110000);};
-function modal(){let el=$(ID);if(el)return el;el=document.createElement('div');el.id=ID;el.className='hd-cartas-overlay';el.hidden=true;el.innerHTML='<div class="hd-cartas-panel" aria-labelledby="hdCartasTitle"><div id="hdCartasMount"></div></div>';document.body.appendChild(el);el.addEventListener('click',e=>{if(e.target===el)close();});el.addEventListener('click',onClick);el.addEventListener('change',onChange);el.addEventListener('input',onInput);return el;}
-function close(){S.open=false;S.preview=false;const el=$(ID);if(el)el.hidden=true;}
-async function open(){if(!window.hidraSessionToken){window.alert('Inicia sesión para acceder a Emisión de Cartas.');return;}S.open=true;S.loading=true;S.error='';S.type='1';S.mode='';S.query='';S.field='todos';S.selected=[];S.preview=false;const el=modal();el.hidden=false;render();try{const r=await api('hdCartasRead');if(!r?.success)throw Error(r?.message||'No se pudieron consultar los expedientes.');S.data=r;S.loading=false;render();}catch(e){S.loading=false;S.error=e.message||String(e);render();}}
+function modal(){const el=$('tab-cartas-om5');if(!el)throw Error('No está disponible la vista Emisión de Cartas OM5.');if(!el.dataset.hdCartasBound){el.addEventListener('click',onClick);el.addEventListener('change',onChange);el.addEventListener('input',onInput);el.dataset.hdCartasBound='1';}return el;}
+function close(){S.open=false;S.preview=false;if(typeof switchTab==='function')switchTab('om5');}
+async function open(){if(!window.hidraSessionToken){window.alert('Inicia sesión para acceder a Emisión de Cartas.');return;}if(typeof switchTab==='function')await switchTab('cartas-om5');S.open=true;S.loading=true;S.error='';S.type='1';S.mode='';S.query='';S.field='todos';S.selected=[];S.preview=false;const el=modal();render();try{const r=await api('hdCartasRead');if(!r?.success)throw Error(r?.message||'No se pudieron consultar los expedientes.');S.data=r;S.loading=false;render();}catch(e){S.loading=false;S.error=e.message||String(e);render();}}
 function records(){return S.data?.registros||[];}
 function filtered(){const q=norm(S.query);return records().filter(r=>{if(S.type==='5'&&(!S.mode||norm(r.modalidad)!==norm(S.mode)))return false;if(!q)return true;const vals={solicitud:r.solicitudes||'',solicitante:r.solicitante||'',sector:r.sector||'',expediente:r.id||''};if(S.field==='todos')return Object.values(vals).some(v=>norm(v).includes(q));return norm(vals[S.field]||'').includes(q);});}
 function eligible(r){return norm(r.estado)==='conforme';}
@@ -63,6 +63,6 @@ async function onClick(e){const b=e.target.closest('[data-action]');if(!b)return
 
 function sync(){bindLaunch();}
 window.HDCartasOM5={open,close,sync};
-function bindLaunch(){const btn=$('hdCartasOM5Launch');if(!btn)return;btn.type='button';btn.setAttribute('aria-haspopup','dialog');btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}open();return false;};}
+function bindLaunch(){const btn=$('hdCartasOM5Launch');if(!btn)return;btn.type='button';btn.onclick=function(e){if(e){e.preventDefault();e.stopPropagation();}open().catch(err=>window.alert(err.message||String(err)));return false;};}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync);else sync();
 })();
