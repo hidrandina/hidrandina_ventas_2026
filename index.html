@@ -3447,6 +3447,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const targetUrl = options.url || getBackendUrl();
             if(!validBackendUrl(targetUrl))throw new Error('URL de Apps Script inválida.');
             const requestId = 'rq_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+            if (navigator && navigator.onLine === false) return Promise.reject(new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.'));
             return new Promise((resolve,reject)=>{
                 const frame = document.createElement('iframe'); frame.name=requestId;
                 frame.style.display='none'; frame.title='Comunicación segura';
@@ -3459,9 +3460,12 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 });
                 let completed=false;
                 const timer=setTimeout(()=>finish(new Error('Tiempo de espera de conexión agotado.')),timeoutMs);
+                function offline(){finish(new Error('Se perdió la conexión a Internet durante la solicitud. Verifica la red e inténtalo nuevamente.'));}
                 function finish(err,data) {
                     if(completed)return; completed=true; clearTimeout(timer);
-                    window.removeEventListener('message',receive); form.remove(); frame.remove();
+                    window.removeEventListener('message',receive);
+                    window.removeEventListener('offline',offline);
+                    form.remove(); frame.remove();
                     err?reject(err):resolve(data);
                 }
                 function receive(event) {
@@ -3481,6 +3485,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     }
                 }
                 window.addEventListener('message',receive);
+                window.addEventListener('offline',offline);
                 document.body.appendChild(frame); document.body.appendChild(form);
                 try{form.submit();}catch(err){finish(err);}
             });
@@ -3528,9 +3533,15 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const anterior=tbody.innerHTML;
             tbody.innerHTML='<tr><td colspan="12" class="py-12 text-center text-slate-400 font-semibold bg-white">Consultando documentos...</td></tr>';
             try{
-                if(!await fetchData(false,false)){
+                // La primera consulta de la sesión carga los datos una sola vez.
+                // Las consultas posteriores aplican filtros sobre la información ya
+                // sincronizada, sin volver a descargar documentos, adjuntos y catálogos.
+                const disponible = await hdAsegurarDatosSesion_();
+                if(!disponible){
                     filtrosDocumentosAplicados_=filtrosAnteriores;rangoFechasDocumentosAplicado=fechasAnteriores;
-                    tbody.innerHTML=anterior;hdAviso171_('No se pudo consultar los documentos.');
+                    tbody.innerHTML=anterior;hdAviso171_('No se pudo consultar los documentos. Verifica la conexión e inténtalo nuevamente.');
+                } else {
+                    renderTable(obtenerDocumentosFiltradosActuales());
                 }
             }catch(e){
                 filtrosDocumentosAplicados_=filtrosAnteriores;rangoFechasDocumentosAplicado=fechasAnteriores;
@@ -5792,7 +5803,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             }
             if (navSeq !== hdTabSwitchSeq_) return;
 
-            if (tabId === 'documentos') hdDocResumen_();
+            // Gestión de Documentos permanece vacía hasta pulsar Consultar.
+            // Los indicadores se calculan al cargar la primera consulta.
             if (tabId === 'ejecutivo') hdRenderExecutive();
             if (['om5','uia'].includes(tabId)) {
                 const work=document.getElementById('amplWorkspace');
@@ -5952,8 +5964,13 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         document.getElementById('estadoLoginConexion').textContent='Conectando con Google Apps Script...';
         const usuario=document.getElementById('accesoUsuario').value.trim();
         const clave=document.getElementById('accesoClave').value;
+        let avisoDemoraLogin = setTimeout(()=>{
+          if (estaVersion === hidraSesionVersion && !currentUser) {
+            document.getElementById('estadoLoginConexion').textContent='El servidor está tardando en responder. Mantén esta ventana abierta; estamos esperando la verificación.';
+          }
+        },12000);
         try{
-          const res=await postGateway({action:'login',usuario,clave},45000,{sessionToken:''});
+          const res=await postGateway({action:'login',usuario,clave},60000,{sessionToken:''});
           if (estaVersion !== hidraSesionVersion || hidraCerrandoSesion) return;
           if(!res.sessionToken)throw new Error('Sesión inválida.');
           window.hidraSessionToken=res.sessionToken;
@@ -5987,7 +6004,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           document.getElementById('btnRecuperarAcceso').classList.remove('hidden');
           error.textContent=e.message||'Acceso denegado.';
           error.classList.remove('hidden');
-        }finally{btn.disabled=false;btn.textContent='Ingresar';}
+        }finally{clearTimeout(avisoDemoraLogin);btn.disabled=false;btn.textContent='Ingresar';}
       };
     </script>
     
