@@ -3184,7 +3184,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (hidraCerrandoSesion || !window.hidraSessionToken) return;
             hdSetAuthUI_('restore');
             setConnectionStatus('sync','Verificando sesión...');
-            await fetchData();
+            await fetchData(true);
         }
         function checkSession() {
             // Solo se ejecuta en el arranque de una página nueva.
@@ -3193,7 +3193,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 window.hidraSessionToken = token;
                 hdSetAuthUI_('restore');
                 setConnectionStatus('sync','Verificando sesión...');
-                fetchData().catch(err => console.warn('Restauración de sesión:',err));
+                fetchData(true).catch(err => console.warn('Restauración de sesión:',err));
             } else {
                 sessionStorage.removeItem('hidrandina_session_token');
                 window.hidraSessionToken = null;
@@ -3329,6 +3329,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             // Invalidar inmediatamente lecturas en vuelo; una respuesta atrasada no reabrirá el programa.
             hidraSesionVersion++;
             window.hdExecInitialShown=false;
+            hdDatosSesionToken_=null;hdCargaDocumental_=null;hdTotalInicial_=null;
             window.HDMenu214?.clear();
             om5.seq++; om5.hojas=[];om5.data=[];om5.filtered=[];om5.gid=null;om5.loaded=false;
             if(window.Ampliaciones?.reset)Ampliaciones.reset();
@@ -3489,13 +3490,21 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         // Puente autenticado para el módulo OM5/UIA externo.
         window.postGateway = postGateway;
 
-        async function fetchData() {
+        let hdDatosSesionToken_=null, hdCargaDocumental_=null, hdTotalInicial_=null;
+        async function hdAsegurarDatosSesion_(){
+            const token=window.hidraSessionToken;
+            if(hdDatosSesionToken_===token && token)return true;
+            if(hdCargaDocumental_?.token===token)return hdCargaDocumental_.promise;
+            const job={token,promise:fetchData()};hdCargaDocumental_=job;
+            try{return await job.promise;}finally{if(hdCargaDocumental_===job)hdCargaDocumental_=null;}
+        }
+        async function fetchData(inicial=false) {
             const tokenUsado = window.hidraSessionToken;
             if (!tokenUsado || hidraCerrandoSesion) return false;
             const versionUsada = hidraSesionVersion;
             setConnectionStatus('sync','Conectando...');
             try {
-                const data = await postGateway({action:'read'},95000,{sessionToken:tokenUsado});
+                const data = await postGateway(inicial?{action:'read',inicial:'1'}:{action:'read'},95000,{sessionToken:tokenUsado});
                 // Otro login, recuperación o cierre de sesión ocurrió mientras Google respondía.
                 if (hidraCerrandoSesion || versionUsada !== hidraSesionVersion ||
                     tokenUsado !== window.hidraSessionToken) return false;
@@ -3509,7 +3518,13 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 document.getElementById('userSessionBadge').innerText = `${currentUser.nombre} (${hdEtiquetaRol_(currentUser.tipo)})`;
                 document.getElementById('userSessionBadge').classList.remove('hidden');
                 applyUserPermissions();
-                window.handleGASResponse(data);
+                if(inicial && data.inicial===true){
+                    hdTotalInicial_=data.totalDocumentos;
+                    setConnectionStatus('active','Sincronizado');
+                }else{
+                    window.handleGASResponse(data);
+                    hdDatosSesionToken_=tokenUsado;
+                }
                 if(!window.hdExecInitialShown){window.hdExecInitialShown=true;window.HDMenu214?.openInitial();}else window.HDMenu214?.reconcile();
                 return true;
             } catch (err) {
@@ -5652,8 +5667,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           const job=++hdExecRun;
           
           const canDoc=hdPuedeModulo_('Documentos'),canAmpl=hdAccesoAmpliaciones_();
-          const docs=canDoc&&Array.isArray(appData?.Documentos)?appData.Documentos:null;
-          hdExecText_('hdKpiDocumentos',docs?docs.length.toLocaleString('es-PE'):'—');
+          const docs=canDoc&&hdDatosSesionToken_===window.hidraSessionToken&&Array.isArray(appData?.Documentos)?appData.Documentos:null;
+          hdExecText_('hdKpiDocumentos',docs?docs.length.toLocaleString('es-PE'):(canDoc&&hdTotalInicial_!==null?Number(hdTotalInicial_).toLocaleString('es-PE'):'—'));
           hdExecText_('hdKpiOM5',canAmpl?'…':'—');
           hdExecText_('hdKpiUIA',canAmpl?'…':'—');
           hdExecText_('hdExecutiveStatus',canAmpl?'Consultando contadores de OM5 y UIA…':'Indicadores disponibles.');
@@ -5674,7 +5689,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hdExecText_('hdKpiOM5',Number(r.OM5.total).toLocaleString('es-PE'));
             hdExecText_('hdKpiUIA',Number(r.UIA.total).toLocaleString('es-PE'));
             hdExecText_('hdExecutiveUpdated','Actualizado: '+new Date().toLocaleString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}));
-            hdExecText_('hdExecutiveStatus',canDoc&&!docs?'Documentos todavía no disponibles.':'Indicadores consultados correctamente.');
+            hdExecText_('hdExecutiveStatus',canDoc&&!docs&&hdTotalInicial_===null?'Documentos todavía no disponibles.':'Indicadores consultados correctamente.');
           }catch(err){
             if(job!==hdExecRun||document.getElementById('tab-ejecutivo')?.classList.contains('hidden'))return;
             hdExecText_('hdKpiOM5','—');hdExecText_('hdKpiUIA','—');
@@ -5693,6 +5708,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
 
             if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
+            if(tabId!=='ejecutivo' && hdDatosSesionToken_!==window.hidraSessionToken){
+                if(!await hdAsegurarDatosSesion_()){hdAviso171_('No se pudo cargar la información. Intenta nuevamente.');return;}
+                if(!currentUser || (window.HDMenu214&&!window.HDMenu214.canTab(tabId)))return;
+            }
             const hdiLeaving=['inspecciones-om5','dash-insp-om5'].some(k=>k!==tabId&&!document.getElementById('tab-'+k)?.classList.contains('hidden'));
             if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
@@ -5885,7 +5904,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           // autenticación: la lectura inicial. El ping se reserva para las
           // comprobaciones periódicas, evitando competir con la carga inicial.
           document.getElementById('estadoLoginConexion').textContent='Preparando el sistema...';
-          fetchData().catch(err=>console.warn('Carga inicial:',err));
+          fetchData(true).catch(err=>console.warn('Carga inicial:',err));
         }catch(e){
           if (estaVersion !== hidraSesionVersion || hidraCerrandoSesion) return;
           // Un error de login no debe destruir una sesión anterior aún válida.
