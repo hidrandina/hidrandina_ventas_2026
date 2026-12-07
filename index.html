@@ -3147,20 +3147,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             // Restaurar sesión en esta pestaña sin guardar contraseña. Cerrar sesión es explícito.
             checkSession();
             limpiarCacheAntigua_();
-            // Salud del servidor: consulta ligera sin descargar todos los documentos.
-            // Un error de negocio no equivale a una desconexión.
-            setInterval(() => { verificarConexionHidra_(); }, 3 * 60 * 1000);
-            // Si el navegador suspendió temporizadores, verificar al volver.
-            document.addEventListener('visibilitychange', () => {
-                if (!document.hidden) reanudarConexionHidra_();
-            });
-            window.addEventListener('focus', reanudarConexionHidra_);
-            window.addEventListener('online', reanudarConexionHidra_);
-            window.addEventListener('pageshow', reanudarConexionHidra_);
-            // Reintentar automáticamente cuando una comprobación temporal falla.
-            setInterval(() => {
-                if (!hidraUltimaConexionConfirmada) verificarConexionHidra_();
-            }, 45 * 1000);
+
         });
 
         // REV38: único controlador de la pantalla de acceso. Una lectura o un
@@ -3374,7 +3361,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             try {
                 await postGateway({action:'ping'}, 35000, {sessionToken:token});
                 if (token !== window.hidraSessionToken || version !== hidraSesionVersion) return;
-                setConnectionStatus('active', 'Sincronizado');
+                setConnectionStatus('active', 'Sesión activa');
             } catch(err) {
                 if (token !== window.hidraSessionToken || version !== hidraSesionVersion) return;
                 const mensaje = String(err.message || err);
@@ -3435,7 +3422,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     appData.Alarmas = data.Catalogos.Alarmas || appData.Alarmas;
                 }
                 saveLocalCache();
-                setConnectionStatus('active', 'Sincronizado');
+                setConnectionStatus('active', 'Sesión activa');
                 renderAll();
             }
         };
@@ -3466,6 +3453,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     window.removeEventListener('message',receive);
                     window.removeEventListener('offline',offline);
                     form.remove(); frame.remove();
+                    if(err && token && token===window.hidraSessionToken && !hidraCerrandoSesion && !err.respuestaServidor) setConnectionStatus('error','Sin respuesta del servidor');
                     err?reject(err):resolve(data);
                 }
                 function receive(event) {
@@ -3476,7 +3464,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     if(!/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)$/i.test(event.origin))return;
                     const data=event.data;
                     if(!data || data.source!=='hidrandina-secure-post' || data.requestId!==requestId)return;
-                    if (data.success) { finish(null,data); try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){} }
+                    if (data.success) { if(token && token===window.hidraSessionToken && !hidraCerrandoSesion) setConnectionStatus('active','Sesión activa'); finish(null,data); try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){} }
                     else {
                         // Respuesta válida del servidor: error de negocio, NO caída de conexión.
                         const errorNegocio = new Error(data.message || 'Operación rechazada');
@@ -3552,7 +3540,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const tokenUsado = window.hidraSessionToken;
             if (!tokenUsado || hidraCerrandoSesion) return false;
             const versionUsada = hidraSesionVersion;
-            if(gestionarEstadoConexion) setConnectionStatus('sync','Conectando...');
+            if(gestionarEstadoConexion && !currentUser) setConnectionStatus('sync','Verificando sesión...');
             try {
                 const data = await postGateway(inicial?{action:'read',inicial:'1'}:{action:'read'},95000,{sessionToken:tokenUsado});
                 // Otro login, recuperación o cierre de sesión ocurrió mientras Google respondía.
@@ -3570,11 +3558,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 applyUserPermissions();
                 if(inicial && data.inicial===true){
                     hdTotalInicial_=data.totalDocumentos;
-                    if(gestionarEstadoConexion) setConnectionStatus('active','Sincronizado');
+                    if(gestionarEstadoConexion) setConnectionStatus('active','Sesión activa');
                 }else{
                     window.handleGASResponse(data);
                     hdDatosSesionToken_=tokenUsado;
-                    if(gestionarEstadoConexion) setConnectionStatus('active','Sincronizado');
+                    if(gestionarEstadoConexion) setConnectionStatus('active','Sesión activa');
                 }
                 if(!window.hdExecInitialShown){window.hdExecInitialShown=true;window.HDMenu214?.openInitial();}else window.HDMenu214?.reconcile();
                 return true;
@@ -3615,14 +3603,14 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             try {
                 const res=await postGateway(params);
                 if (params.action !== 'read') { cachePreview.clear(); cachePreviewBytes=0; }
-                setConnectionStatus('active','Sincronizado');
+                setConnectionStatus('active','Sesión activa');
                 if(successCallback) await successCallback(res); else await fetchData(false,false);
                 if(params.action==='saveCatalog')hdAviso171_('Datos de '+(params.type||'catálogo')+' guardados correctamente.','success');
                 if(params.action==='deleteCatalog')hdAviso171_('Registro de '+(params.type||'catálogo')+' eliminado correctamente.','success');
             }catch(err){
                 if (err.respuestaServidor) {
                     // Usuario duplicado, permisos o validación: servidor accesible.
-                    setConnectionStatus('active','Sincronizado');
+                    setConnectionStatus('active','Sesión activa');
                 } else {
                     // Sin respuesta confirmada: no afirmar que está sincronizado.
                     setConnectionStatus('error','No sincronizado');
@@ -5718,6 +5706,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           const job=++hdExecRun;
           
           const canDoc=hdPuedeModulo_('Documentos'),canAmpl=hdAccesoAmpliaciones_();
+          if(canDoc && hdTotalInicial_===null){try{const r=await postGateway({action:'hdDocSummary'},45000);if(job!==hdExecRun)return;hdTotalInicial_=r.total;}catch(e){console.warn('Indicador documental:',e);}}
           const docs=canDoc&&hdDatosSesionToken_===window.hidraSessionToken&&Array.isArray(appData?.Documentos)?appData.Documentos:null;
           hdExecText_('hdKpiDocumentos',docs?docs.length.toLocaleString('es-PE'):(canDoc&&hdTotalInicial_!==null?Number(hdTotalInicial_).toLocaleString('es-PE'):'—'));
           hdExecText_('hdKpiOM5',canAmpl?'…':'—');
@@ -5795,7 +5784,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
             // OM5 y UIA conservan su consulta propia bajo demanda. Para las demás
             // vistas, cargar datos una sola vez por sesión, sin alterar el badge.
-            if(!['ejecutivo','om5','uia','documentos'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
+            if(['dashboard','catalogos','personal','reportes','copias'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
                 const loaded = await hdAsegurarDatosSesion_();
                 if (navSeq !== hdTabSwitchSeq_) return;
                 if(!loaded){hdAviso171_('No se pudo cargar la información. Intenta nuevamente.');return;}
@@ -5991,7 +5980,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           // autenticación: la lectura inicial. El ping se reserva para las
           // comprobaciones periódicas, evitando competir con la carga inicial.
           document.getElementById('estadoLoginConexion').textContent='Preparando el sistema...';
-          fetchData(true).catch(err=>console.warn('Carga inicial:',err));
+          setConnectionStatus('active','Sesión activa');
+          if(!window.hdExecInitialShown){window.hdExecInitialShown=true;window.HDMenu214?.openInitial();}
         }catch(e){
           if (estaVersion !== hidraSesionVersion || hidraCerrandoSesion) return;
           // Un error de login no debe destruir una sesión anterior aún válida.
