@@ -1988,21 +1988,21 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 <div class="gradient-card-blue p-5 rounded-2xl border border-blue-100 shadow-sm flex items-center justify-between">
                     <div>
                         <p class="text-xs font-bold text-blue-600 uppercase tracking-wider">Total Documentos</p>
-                        <h3 id="top-stat-total" class="text-3xl font-black text-slate-900 mt-1">0</h3>
+                        <h3 id="top-stat-total" class="text-3xl font-black text-slate-900 mt-1">—</h3>
                     </div>
                     <div class="w-12 h-12 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl shadow-md shadow-blue-500/20"><i class="fa-solid fa-files"></i></div>
                 </div>
                 <div class="gradient-card-amber p-5 rounded-2xl border border-amber-100 shadow-sm flex items-center justify-between">
                     <div>
                         <p class="text-xs font-bold text-amber-600 uppercase tracking-wider">Pendientes</p>
-                        <h3 id="top-stat-pendiente" class="text-3xl font-black text-amber-600 mt-1">0</h3>
+                        <h3 id="top-stat-pendiente" class="text-3xl font-black text-amber-600 mt-1">—</h3>
                     </div>
                     <div class="w-12 h-12 rounded-xl bg-amber-500 text-white flex items-center justify-center text-xl shadow-md shadow-amber-500/20"><i class="fa-solid fa-clock-rotate-left"></i></div>
                 </div>
                 <div class="gradient-card-emerald p-5 rounded-2xl border border-emerald-100 shadow-sm flex items-center justify-between">
                     <div>
                         <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Atendidos</p>
-                        <h3 id="top-stat-atendido" class="text-3xl font-black text-emerald-600 mt-1">0</h3>
+                        <h3 id="top-stat-atendido" class="text-3xl font-black text-emerald-600 mt-1">—</h3>
                     </div>
                     <div class="w-12 h-12 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-xl shadow-md shadow-emerald-500/20"><i class="fa-solid fa-circle-check"></i></div>
                 </div>
@@ -2032,6 +2032,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                         <select id="filterOrigen" onchange="filterDocuments()" aria-label="Filtrar por origen"><option value="">Todos los Orígenes</option></select>
                     </div>
                     <div class="hd-export-actions">
+                        <button id="hdDocConsultar" type="button" onclick="hdDocConsultar_()" class="hd-apply-dates"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
                         <button onclick="exportarExcel()" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-3 rounded-xl text-xs font-extrabold shadow-md" title="Exportar lista filtrada a Excel (.xlsx)">
                             <i class="fa-solid fa-file-excel text-sm"></i><span>Exportar Excel</span>
                         </button>
@@ -3498,6 +3499,22 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const job={token,promise:fetchData(false,false)};hdCargaDocumental_=job;
             try{return await job.promise;}finally{if(hdCargaDocumental_===job)hdCargaDocumental_=null;}
         }
+        async function hdDocResumen_(){
+            const token=window.hidraSessionToken;
+            if(!token||!hdPuedeModulo_('Documentos'))return;
+            try{
+                const r=await postGateway({action:'hdDocSummary'},45000);
+                if(token!==window.hidraSessionToken)return;
+                hdTotalInicial_=r.total;
+                for(const [id,v] of [['total',r.total],['pendiente',r.pendiente],['atendido',r.atendido]]) document.getElementById('top-stat-'+id).textContent=String(v);
+            }catch(e){if(token===window.hidraSessionToken)hdAviso171_('No se pudieron consultar los contadores.', 'error',String(e.message||e));}
+        }
+        async function hdDocConsultar_(){
+            const b=document.getElementById('hdDocConsultar');if(b.disabled)return;
+            b.disabled=true; b.textContent='Consultando…';
+            try{if(!await fetchData(false,false))hdAviso171_('No se pudo consultar los documentos.');}
+            finally{b.disabled=false;b.innerHTML='<i class="fa-solid fa-magnifying-glass"></i> Consultar';}
+        }
         async function fetchData(inicial=false, gestionarEstadoConexion=true) {
             const tokenUsado = window.hidraSessionToken;
             if (!tokenUsado || hidraCerrandoSesion) return false;
@@ -4196,7 +4213,12 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function renderCharts() { renderStatsAndCharts(); }
 
         let documentoOriginalEnEdicion_ = '';
-        function openDocFormModal(idx = null) {
+        async function openDocFormModal(idx = null) {
+            if(idx===null && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && hdDatosSesionToken_!==window.hidraSessionToken){
+                const token=window.hidraSessionToken;
+                try{const r=await postGateway({action:'hdDocCatalogs'});if(token!==window.hidraSessionToken)return;Object.assign(appData,r.Catalogos);}
+                catch(e){hdAviso171_('No se pudieron cargar los catálogos.','error',String(e.message||e));return;}
+            }
             if (!currentUser || hdRolDocJS_(currentUser.tipo) === 'Visita') return;
             if (idx !== null && !puedeGestionarDocumento(appData.Documentos[idx])) { hdAviso171_('Solo puedes editar expedientes creados por ti o asignados a tu nombre.'); return; }
             document.getElementById('docForm').reset();
@@ -5749,7 +5771,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
             // OM5 y UIA conservan su consulta propia bajo demanda. Para las demás
             // vistas, cargar datos una sola vez por sesión, sin alterar el badge.
-            if(!['ejecutivo','om5','uia'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
+            if(!['ejecutivo','om5','uia','documentos'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
                 const loaded = await hdAsegurarDatosSesion_();
                 if (navSeq !== hdTabSwitchSeq_) return;
                 if(!loaded){hdAviso171_('No se pudo cargar la información. Intenta nuevamente.');return;}
@@ -5757,6 +5779,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             }
             if (navSeq !== hdTabSwitchSeq_) return;
 
+            if (tabId === 'documentos') hdDocResumen_();
             if (tabId === 'ejecutivo') hdRenderExecutive();
             if (['om5','uia'].includes(tabId)) {
                 const work=document.getElementById('amplWorkspace');
