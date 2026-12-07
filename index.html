@@ -5642,7 +5642,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           if(!window.HDMenu214?.canTab(mod.toLowerCase()))return;
           await switchTab(mod.toLowerCase());
           if(document.getElementById('tab-'+mod.toLowerCase())?.classList.contains('hidden'))return;
-          try{await Ampliaciones.enter(mod);Ampliaciones.open('',0,true);}
+          try{await Ampliaciones.enter(mod);await Ampliaciones.openList212('',0,true);}
           catch(err){const target=document.getElementById('amplStatus');if(target)target.textContent='No se pudo abrir el formulario: '+(err.message||err);}
         }
         let hdExecRun=0;
