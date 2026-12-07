@@ -3495,14 +3495,14 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const token=window.hidraSessionToken;
             if(hdDatosSesionToken_===token && token)return true;
             if(hdCargaDocumental_?.token===token)return hdCargaDocumental_.promise;
-            const job={token,promise:fetchData()};hdCargaDocumental_=job;
+            const job={token,promise:fetchData(false,false)};hdCargaDocumental_=job;
             try{return await job.promise;}finally{if(hdCargaDocumental_===job)hdCargaDocumental_=null;}
         }
-        async function fetchData(inicial=false) {
+        async function fetchData(inicial=false, gestionarEstadoConexion=true) {
             const tokenUsado = window.hidraSessionToken;
             if (!tokenUsado || hidraCerrandoSesion) return false;
             const versionUsada = hidraSesionVersion;
-            setConnectionStatus('sync','Conectando...');
+            if(gestionarEstadoConexion) setConnectionStatus('sync','Conectando...');
             try {
                 const data = await postGateway(inicial?{action:'read',inicial:'1'}:{action:'read'},95000,{sessionToken:tokenUsado});
                 // Otro login, recuperación o cierre de sesión ocurrió mientras Google respondía.
@@ -3520,10 +3520,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 applyUserPermissions();
                 if(inicial && data.inicial===true){
                     hdTotalInicial_=data.totalDocumentos;
-                    setConnectionStatus('active','Sincronizado');
+                    if(gestionarEstadoConexion) setConnectionStatus('active','Sincronizado');
                 }else{
                     window.handleGASResponse(data);
                     hdDatosSesionToken_=tokenUsado;
+                    if(gestionarEstadoConexion) setConnectionStatus('active','Sincronizado');
                 }
                 if(!window.hdExecInitialShown){window.hdExecInitialShown=true;window.HDMenu214?.openInitial();}else window.HDMenu214?.reconcile();
                 return true;
@@ -3531,8 +3532,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 if (hidraCerrandoSesion || versionUsada !== hidraSesionVersion ||
                     tokenUsado !== window.hidraSessionToken) return false;
                 const mensaje = String(err.message || err);
-                setConnectionStatus('error', /sesi[oó]n (finalizada|revocada|caducada|requerida)|debes iniciar sesi[oó]n/i.test(mensaje)
-                    ? 'Sesión por verificar' : 'No sincronizado');
+                const sesionNoValida=esSesionCaducadaHidra_(mensaje);
+                if(gestionarEstadoConexion || sesionNoValida){
+                    setConnectionStatus('error', sesionNoValida ? 'Sesión por verificar' : 'No sincronizado');
+                }
                 console.warn('HIDRANDINA: no se pudo completar la sincronización:', mensaje);
                 // La aplicación que ya está autenticada permanece abierta.
                 // Durante una restauración, el acceso no se muestra si hay
