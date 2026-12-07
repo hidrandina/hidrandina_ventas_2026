@@ -5881,9 +5881,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
               document.getElementById('userSessionBadge').classList.remove('hidden');
               applyUserPermissions();
           }
-          fetchData().catch(err=>console.warn(err));
-          verificarConexionHidra_().catch(err=>console.warn('Conexión:',err));
-          document.getElementById('estadoLoginConexion').textContent='Sincronizando documentos...';
+          // Durante el ingreso se ejecuta una sola comunicación posterior a la
+          // autenticación: la lectura inicial. El ping se reserva para las
+          // comprobaciones periódicas, evitando competir con la carga inicial.
+          document.getElementById('estadoLoginConexion').textContent='Preparando el sistema...';
+          fetchData().catch(err=>console.warn('Carga inicial:',err));
         }catch(e){
           if (estaVersion !== hidraSesionVersion || hidraCerrandoSesion) return;
           // Un error de login no debe destruir una sesión anterior aún válida.
