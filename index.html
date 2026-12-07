@@ -5701,36 +5701,40 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hdExecText_('hdExecutiveStatus','No se pudieron cargar los indicadores de ampliaciones: '+String(err.message||err));
           }
         }
+        // Evita que una carga lenta de un módulo deje resaltado el menú
+        // mientras continúa visible la pantalla anterior.
+        let hdTabSwitchSeq_ = 0;
         async function switchTab(tabId) {
+            const navSeq = ++hdTabSwitchSeq_;
             if(window.HDMenu214 && !window.HDMenu214.canTab(tabId))return;
             if(currentUser && hdEsSoloOM5_(currentUser.tipo) && ['documentos','dashboard','catalogos'].includes(tabId))return;
-            if (!document.getElementById('tab-'+tabId)) return;
+            const targetSection = document.getElementById('tab-'+tabId);
+            if (!targetSection) return;
+            // Una elección expresa del usuario prevalece sobre la apertura inicial
+            // automática que puede terminar cuando se completa la lectura de datos.
+            if (currentUser && window.hidraSessionToken) window.hdExecInitialShown = true;
             if (['inspecciones-om5','dash-insp-om5'].includes(tabId) && (!window.HDInspecciones?.allowed() || (tabId==='dash-insp-om5'&&!window.HDInspecciones?.supervisor()))) return;
             if (tabId === 'reportes' && !(hdPuedeModulo_('Documentos')||hdPuedeModulo_('OM5')))return;
             if (tabId === 'personal' && !hdPuedeAdministrarUsuarios_()) return;
             if (tabId === 'copias' && !hdPuedeRespaldar_()) return;
             if (tabId === 'dash-ampl' && !hdAccesoAmpliaciones_()) return;
             if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
-
             if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
-            // OM5 y UIA tienen consultas propias bajo demanda (amplRead).
-            // No ejecutar la lectura global de documentos al abrir esos módulos.
-            // Los demás módulos conservan la carga completa diferida cuando la necesitan.
-            if(!['ejecutivo','om5','uia'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
-                if(!await hdAsegurarDatosSesion_()){hdAviso171_('No se pudo cargar la información. Intenta nuevamente.');return;}
-                if(!currentUser || (window.HDMenu214&&!window.HDMenu214.canTab(tabId)))return;
-            }
+
             const hdiLeaving=['inspecciones-om5','dash-insp-om5'].some(k=>k!==tabId&&!document.getElementById('tab-'+k)?.classList.contains('hidden'));
             if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
+            if (navSeq !== hdTabSwitchSeq_) return;
+
+            // Cambiar primero la vista y el estado visual del menú. La lectura
+            // general pendiente se realiza después, sin bloquear la navegación.
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            targetSection.classList.remove('hidden');
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('border-blue-600', 'text-blue-600', 'font-extrabold');
                 btn.classList.add('border-transparent', 'text-slate-500', 'font-bold');
             });
-            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
             // Algunas vistas integradas (p. ej. Emisión de Cartas) usan un acceso
-            // de submenú propio y no tienen un botón con id tab-btn-<vista>.
-            // No se debe abortar la navegación si ese botón convencional no existe.
+            // de submenú propio y no tienen un botón convencional tab-btn-<vista>.
             const activeBtn = document.getElementById(`tab-btn-${tabId}`);
             if (activeBtn) {
                 activeBtn.classList.remove('border-transparent', 'text-slate-500', 'font-bold');
@@ -5739,11 +5743,33 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const activeMenuId = tabId === 'cartas-om5' ? 'hdCartasOM5Launch' : 'tab-btn-' + tabId;
             document.querySelectorAll('.hd-side-item').forEach(btn=>btn.classList.toggle('hd-side-active',btn.id===activeMenuId));
             hdCloseMenu();
-            const headDoc=document.getElementById('btnNuevoDocHeader');if(headDoc){headDoc.style.display=tabId==='documentos' && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && !hdEsSoloOM5_(currentUser.tipo)?'inline-flex':'none';}
+            const headDoc=document.getElementById('btnNuevoDocHeader');
+            if(headDoc)headDoc.style.display=tabId==='documentos' && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && !hdEsSoloOM5_(currentUser.tipo)?'inline-flex':'none';
             document.querySelectorAll('[data-mobile-tab]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.mobileTab === tabId));
-            if (tabId === 'ejecutivo') hdRenderExecutive();
-            if (['om5','uia'].includes(tabId)) {const work=document.getElementById('amplWorkspace');const target=document.getElementById('tab-'+tabId);if(work&&target&&!target.contains(work)){target.appendChild(work);work.querySelector('h2').textContent=tabId==='om5'?'AMPLIACIONES DE REDES OM5':'AMPLIACIONES UIA';const sel=work.querySelector('#amplField');sel.innerHTML=tabId==='om5'?'<option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option><option value="res">Número de resolución</option><option value="Solicitante">Solicitante</option><option value="NombreSector">Sector</option>':'<option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option><option value="Nombre">Nombre</option><option value="Direccion">Dirección</option>';sel.value='todos';const s=work.querySelector('#amplSearch');s.value='';work.querySelector('#amplStart').value='';work.querySelector('#amplEnd').value='';}}
 
+            // OM5 y UIA conservan su consulta propia bajo demanda. Para las demás
+            // vistas, cargar datos una sola vez por sesión, sin alterar el badge.
+            if(!['ejecutivo','om5','uia'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
+                const loaded = await hdAsegurarDatosSesion_();
+                if (navSeq !== hdTabSwitchSeq_) return;
+                if(!loaded){hdAviso171_('No se pudo cargar la información. Intenta nuevamente.');return;}
+                if(!currentUser || (window.HDMenu214&&!window.HDMenu214.canTab(tabId)))return;
+            }
+            if (navSeq !== hdTabSwitchSeq_) return;
+
+            if (tabId === 'ejecutivo') hdRenderExecutive();
+            if (['om5','uia'].includes(tabId)) {
+                const work=document.getElementById('amplWorkspace');
+                if(work&&!targetSection.contains(work)){
+                    targetSection.appendChild(work);
+                    work.querySelector('h2').textContent=tabId==='om5'?'AMPLIACIONES DE REDES OM5':'AMPLIACIONES UIA';
+                    const sel=work.querySelector('#amplField');
+                    sel.innerHTML=tabId==='om5'?'<option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option><option value="res">Número de resolución</option><option value="Solicitante">Solicitante</option><option value="NombreSector">Sector</option>':'<option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option><option value="Nombre">Nombre</option><option value="Direccion">Dirección</option>';
+                    sel.value='todos';
+                    const search=work.querySelector('#amplSearch');search.value='';
+                    work.querySelector('#amplStart').value='';work.querySelector('#amplEnd').value='';
+                }
+            }
             if (tabId === 'om5') om5Entrar();
             if (tabId === 'uia') {const ttl=document.querySelector('#tab-uia #amplWorkspace h2');if(ttl)ttl.textContent='AMPLIACIONES UIA';Ampliaciones.enter('UIA');}
             if (tabId === 'dashboard') renderStatsAndCharts();
