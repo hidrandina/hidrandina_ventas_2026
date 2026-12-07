@@ -733,7 +733,7 @@ body[data-hd-auth-state="login"] #hdSessionRestore {display:none!important;}
 #tab-documentos .hd-document-toolbar>.relative{grid-column:span 4!important;width:100%!important;min-width:0!important;align-self:end!important}
 #tab-documentos .hd-document-toolbar #searchInput{height:46px!important;min-height:46px!important}
 #tab-documentos .hd-document-toolbar>.hd-document-filters{display:contents!important}
-#tab-documentos .hd-document-toolbar .hd-date-filter{grid-column:span 8!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(220px,1.35fr)!important;align-items:end!important;gap:9px!important;width:100%!important}
+#tab-documentos .hd-document-toolbar .hd-date-filter{grid-column:span 8!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:end!important;gap:9px!important;width:100%!important}
 #tab-documentos .hd-document-toolbar .hd-date-label{min-width:0!important;font-size:12px!important;gap:5px!important}
 #tab-documentos .hd-document-toolbar .hd-date-label input{width:100%!important;height:46px!important}
 #tab-documentos .hd-document-toolbar .hd-date-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-column:auto!important;gap:8px!important;margin:0!important}
@@ -2011,7 +2011,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             <div class="hd-document-toolbar bg-white rounded-2xl border border-slate-200/90 shadow-sm">
                 <div class="relative w-full lg:w-80">
                     <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i class="fa-solid fa-magnifying-glass"></i></span>
-                    <input type="text" id="searchInput" oninput="filterDocuments()" placeholder="Buscar documento, asunto..." class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition shadow-inner">
+                    <input type="text" id="searchInput" placeholder="Buscar documento, asunto..." class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition shadow-inner">
                 </div>
                 <div class="hd-document-filters w-full lg:flex-1" aria-label="Filtros de documentos">
                     <div class="hd-date-filter" aria-label="Rango de fechas de ingreso">
@@ -2021,18 +2021,15 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                         <label class="hd-date-label" for="fechaFinDocumentos">Fecha término
                             <input id="fechaFinDocumentos" type="text" inputmode="numeric" maxlength="10" autocomplete="off" placeholder="DD/MM/AAAA" aria-label="Fecha final en formato día mes año" />
                         </label>
-                        <div class="hd-date-actions">
-                            <button type="button" onclick="aplicarFechasDocumentos()" class="hd-apply-dates" title="Aplicar rango de fechas">Aplicar fechas</button>
-                            <button type="button" onclick="limpiarFechasDocumentos()" class="hd-clear-dates" title="Mostrar documentos sin filtro de fechas">Limpiar fechas</button>
-                        </div>
                     </div>
                     <div class="hd-other-filters">
-                        <select id="filterPersonal" onchange="filterDocuments()" aria-label="Filtrar por personal"><option value="">Todo el Personal</option></select>
-                        <select id="filterEstado" onchange="filterDocuments()" aria-label="Filtrar por estado"><option value="">Todos los Estados</option></select>
-                        <select id="filterOrigen" onchange="filterDocuments()" aria-label="Filtrar por origen"><option value="">Todos los Orígenes</option></select>
+                        <select id="filterPersonal" aria-label="Filtrar por personal"><option value="">Todo el Personal</option></select>
+                        <select id="filterEstado" aria-label="Filtrar por estado"><option value="">Todos los Estados</option></select>
+                        <select id="filterOrigen" aria-label="Filtrar por origen"><option value="">Todos los Orígenes</option></select>
                     </div>
                     <div class="hd-export-actions">
                         <button id="hdDocConsultar" type="button" onclick="hdDocConsultar_()" class="hd-apply-dates"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
+                        <button type="button" onclick="limpiarFiltrosDocumentos()" class="hd-clear-dates" title="Limpiar todos los filtros">Limpiar filtros</button>
                         <button onclick="exportarExcel()" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white px-4 py-3 rounded-xl text-xs font-extrabold shadow-md" title="Exportar lista filtrada a Excel (.xlsx)">
                             <i class="fa-solid fa-file-excel text-sm"></i><span>Exportar Excel</span>
                         </button>
@@ -3511,13 +3508,34 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         }
         async function hdDocConsultar_(){
             const b=document.getElementById('hdDocConsultar');if(b.disabled)return;
-            b.disabled=true; b.textContent='Consultando…';
             const tbody=document.getElementById('documentosTableBody');
+            let inicio,fin;
+            try{
+                inicio=fechaDocumentoISO_(document.getElementById('fechaInicioDocumentos').value);
+                fin=fechaDocumentoISO_(document.getElementById('fechaFinDocumentos').value);
+                if(inicio&&fin&&inicio>fin)throw new Error('La fecha de término debe ser igual o posterior a la fecha de inicio.');
+            }catch(error){hdAviso171_(error.message,'error');return;}
+            const filtrosAnteriores={...filtrosDocumentosAplicados_};
+            const fechasAnteriores={...rangoFechasDocumentosAplicado};
+            filtrosDocumentosAplicados_={
+                query:String(document.getElementById('searchInput').value||'').trim().toLowerCase(),
+                personal:document.getElementById('filterPersonal').value,
+                estado:document.getElementById('filterEstado').value,
+                origen:document.getElementById('filterOrigen').value
+            };
+            rangoFechasDocumentosAplicado={inicio,fin};
+            b.disabled=true;b.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Consultando…';
             const anterior=tbody.innerHTML;
-            tbody.innerHTML='<tr><td colspan="12" class="py-12 text-center text-slate-400 font-semibold bg-white">Cargando registros...</td></tr>';
-            try{if(!await fetchData(false,false)){tbody.innerHTML=anterior;hdAviso171_('No se pudo consultar los documentos.');}}
-            catch(e){tbody.innerHTML=anterior;throw e;}
-            finally{b.disabled=false;b.innerHTML='<i class="fa-solid fa-magnifying-glass"></i> Consultar';}
+            tbody.innerHTML='<tr><td colspan="12" class="py-12 text-center text-slate-400 font-semibold bg-white">Consultando documentos...</td></tr>';
+            try{
+                if(!await fetchData(false,false)){
+                    filtrosDocumentosAplicados_=filtrosAnteriores;rangoFechasDocumentosAplicado=fechasAnteriores;
+                    tbody.innerHTML=anterior;hdAviso171_('No se pudo consultar los documentos.');
+                }
+            }catch(e){
+                filtrosDocumentosAplicados_=filtrosAnteriores;rangoFechasDocumentosAplicado=fechasAnteriores;
+                tbody.innerHTML=anterior;hdAviso171_('No se pudo consultar los documentos.','error',String(e.message||e));
+            }finally{b.disabled=false;b.innerHTML='<i class="fa-solid fa-magnifying-glass"></i> Consultar';}
         }
         async function fetchData(inicial=false, gestionarEstadoConexion=true) {
             const tokenUsado = window.hidraSessionToken;
@@ -3646,6 +3664,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         // El rango se aplica expresamente: escribir una fecha incompleta no vacía la tabla.
         let rangoFechasDocumentosAplicado = { inicio: '', fin: '' };
+        let filtrosDocumentosAplicados_ = { query: '', personal: '', estado: '', origen: '' };
 
         function fechaDocumentoISO_(texto) {
             const valor = String(texto || '').trim();
@@ -3661,35 +3680,25 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             return `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
         }
 
-        function aplicarFechasDocumentos() {
-            const inicioInput = document.getElementById('fechaInicioDocumentos');
-            const finInput = document.getElementById('fechaFinDocumentos');
-            let inicio, fin;
-            try {
-                inicio = fechaDocumentoISO_(inicioInput.value);
-                fin = fechaDocumentoISO_(finInput.value);
-                if (inicio && fin && inicio > fin) {
-                    throw new Error('La fecha de término debe ser igual o posterior a la fecha de inicio.');
-                }
-            } catch(error) {
-                hdAviso171_(error.message,'error');
-                return;
-            }
-            rangoFechasDocumentosAplicado = { inicio, fin };
-            filterDocuments();
-        }
-
-        function limpiarFechasDocumentos() {
+        function limpiarFiltrosDocumentos() {
+            document.getElementById('searchInput').value = '';
             document.getElementById('fechaInicioDocumentos').value = '';
             document.getElementById('fechaFinDocumentos').value = '';
+            document.getElementById('filterPersonal').value = '';
+            document.getElementById('filterEstado').value = '';
+            document.getElementById('filterOrigen').value = '';
             rangoFechasDocumentosAplicado = { inicio: '', fin: '' };
-            filterDocuments();
+            filtrosDocumentosAplicados_ = { query: '', personal: '', estado: '', origen: '' };
+            // Limpiar filtros no ejecuta una consulta ni vuelve a mostrar datos anteriores.
+            document.getElementById('documentosTableBody').innerHTML =
+                '<tr><td colspan="12" class="py-12 text-center text-slate-400 font-semibold bg-white">Presiona Consultar para cargar los documentos.</td></tr>';
         }
+
         function obtenerDocumentosFiltradosActuales() {
-            const query = document.getElementById('searchInput').value.toLowerCase();
-            const personal = document.getElementById('filterPersonal').value;
-            const estado = document.getElementById('filterEstado').value;
-            const origen = document.getElementById('filterOrigen').value;
+            const query = filtrosDocumentosAplicados_.query;
+            const personal = filtrosDocumentosAplicados_.personal;
+            const estado = filtrosDocumentosAplicados_.estado;
+            const origen = filtrosDocumentosAplicados_.origen;
             const fInicio = rangoFechasDocumentosAplicado.inicio;
             const fFin = rangoFechasDocumentosAplicado.fin;
 
