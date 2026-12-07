@@ -5708,7 +5708,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
 
             if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
-            if(tabId!=='ejecutivo' && hdDatosSesionToken_!==window.hidraSessionToken){
+            // OM5 y UIA tienen consultas propias bajo demanda (amplRead).
+            // No ejecutar la lectura global de documentos al abrir esos módulos.
+            // Los demás módulos conservan la carga completa diferida cuando la necesitan.
+            if(!['ejecutivo','om5','uia'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
                 if(!await hdAsegurarDatosSesion_()){hdAviso171_('No se pudo cargar la información. Intenta nuevamente.');return;}
                 if(!currentUser || (window.HDMenu214&&!window.HDMenu214.canTab(tabId)))return;
             }
