@@ -3441,8 +3441,31 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             }
         };
 
+        // Etapa 1: compartir solicitudes de SOLO LECTURA idénticas mientras están pendientes.
+        // Evita que varios clics disparen lecturas duplicadas contra Apps Script/Sheets.
+        const hdLecturasEnCurso_ = new Map();
+        const hdAccionesSoloLectura_ = new Set([
+            'read','ping','amplSummary','amplRead','amplMetaRead',
+            'hdMiPerfil','hdBandeja195Read','hdObs193Read'
+        ]);
+        function postGateway(params, timeoutMs=95000, options={}) {
+            const action = String(params?.action || '');
+            if (!hdAccionesSoloLectura_.has(action)) {
+                return postGatewayTransport_(params,timeoutMs,options);
+            }
+            const token = options.sessionToken ?? (window.hidraSessionToken || '');
+            const key = action + '|' + token + '|' + (options.url || '') + '|' + JSON.stringify(params);
+            const pending = hdLecturasEnCurso_.get(key);
+            if (pending) return pending;
+            const request = postGatewayTransport_(params,timeoutMs,options);
+            hdLecturasEnCurso_.set(key,request);
+            const clear = () => { if (hdLecturasEnCurso_.get(key) === request) hdLecturasEnCurso_.delete(key); };
+            request.then(clear,clear);
+            return request;
+        }
+
         // Transporte POST por formulario/iframe para evitar tokens en URL y acciones JSONP públicas.
-        async function postGateway(params, timeoutMs=95000, options={}) {
+        async function postGatewayTransport_(params, timeoutMs=95000, options={}) {
             const token = options.sessionToken ?? (window.hidraSessionToken || '');
             if(!token&&params.action!=='login')throw new Error('Debes iniciar sesión.');
             const targetUrl = options.url || getBackendUrl();
