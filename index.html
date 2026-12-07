@@ -3559,12 +3559,14 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             }
         }
         async function executeGASAction(params, successCallback) {
-            setConnectionStatus('sync','Sincronizando con nube...');
+            // La sesión/conexión general ya fue establecida al autenticar.
+            // Las solicitudes de cada módulo no deben cambiar el indicador global
+            // a 'Conectando'; el indicador solo cambia ante una pérdida real.
             try {
                 const res=await postGateway(params);
                 if (params.action !== 'read') { cachePreview.clear(); cachePreviewBytes=0; }
-                setConnectionStatus('active','Guardado en nube');
-                if(successCallback) await successCallback(res); else await fetchData();
+                setConnectionStatus('active','Sincronizado');
+                if(successCallback) await successCallback(res); else await fetchData(false,false);
                 if(params.action==='saveCatalog')hdAviso171_('Datos de '+(params.type||'catálogo')+' guardados correctamente.','success');
                 if(params.action==='deleteCatalog')hdAviso171_('Registro de '+(params.type||'catálogo')+' eliminado correctamente.','success');
             }catch(err){
