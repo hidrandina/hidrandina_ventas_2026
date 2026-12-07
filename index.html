@@ -2063,7 +2063,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                             </tr>
                         </thead>
                         <tbody id="documentosTableBody" class="divide-y divide-slate-200 text-xs font-medium">
-                            <tr><td colspan="12" class="py-12 text-center text-slate-400 font-semibold bg-white">Cargando registros...</td></tr>
+
                         </tbody>
                     </table>
                 </div>
@@ -3512,7 +3512,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         async function hdDocConsultar_(){
             const b=document.getElementById('hdDocConsultar');if(b.disabled)return;
             b.disabled=true; b.textContent='Consultando…';
-            try{if(!await fetchData(false,false))hdAviso171_('No se pudo consultar los documentos.');}
+            const tbody=document.getElementById('documentosTableBody');
+            const anterior=tbody.innerHTML;
+            tbody.innerHTML='<tr><td colspan="12" class="py-12 text-center text-slate-400 font-semibold bg-white">Cargando registros...</td></tr>';
+            try{if(!await fetchData(false,false)){tbody.innerHTML=anterior;hdAviso171_('No se pudo consultar los documentos.');}}
+            catch(e){tbody.innerHTML=anterior;throw e;}
             finally{b.disabled=false;b.innerHTML='<i class="fa-solid fa-magnifying-glass"></i> Consultar';}
         }
         async function fetchData(inicial=false, gestionarEstadoConexion=true) {
