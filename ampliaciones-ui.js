@@ -1365,8 +1365,24 @@ function ocrOpen(mod,rid){curso=mod;window.switchTab(mod.toLowerCase());NAV[mod]
 function ocrLocate(mod,rid){window.switchTab(mod.toLowerCase());curso=mod;NAV[mod].filter='';NAV[mod].page=Math.floor(sheet(mod).registros.findIndex(r=>id(r)===rid)/30);NAV[mod].selected=rid;render(mod);}
 // Corrección de arranque: no referenciar funciones inexistentes.
 // Mantener intactas las funciones disponibles de OM5, UIA, guardado y adjuntos.
+function openFromSearch(mod,rid,data){
+  if(mod!=='OM5'&&mod!=='UIA')throw Error('Módulo no válido para búsqueda inteligente.');
+  if(!rolesReady())throw Error('No tienes acceso a este módulo.');
+  const source=STORE[mod]&&Array.isArray(STORE[mod].registros)?STORE[mod]:data;
+  if(!source||!Array.isArray(source.registros))throw Error('No hay datos de consulta disponibles para abrir el expediente.');
+  if(!STORE[mod]||!Array.isArray(STORE[mod].registros)){
+    STORE[mod]=normalizeReadData_(mod,{...source,_metaLoaded:!source.consultaLigera&&!!source.catalogos});
+    FICHA_CACHE[mod].clear();
+    invalidateAttachmentIndex(mod);
+  }
+  curso=mod;
+  const exists=sheet(mod).registros.some(r=>id(r)===String(rid));
+  if(!exists)throw Error('El expediente ya no está disponible en los datos de búsqueda. Vuelve a consultar.');
+  return open(String(rid),0,false);
+}
 window.Ampliaciones={
   getData:mod=>STORE[mod],
+  openFromSearch,
   enter,refresh,select,page,search,open,openList212,close,save,switchStage,
   addDoc,deleteDocField,upload,download,previewSaved,localPreview,closePreview,removeFile,removeExp,
   recognize,ocrCancel,searchOCR,ocrOpen,ocrLocate,ocrAddManual,showOCRImage,resetCrop,

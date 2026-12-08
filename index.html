@@ -6045,7 +6045,7 @@ function hasMatch(row,data,type,term){
 }
 async function load(mod){
  const existing=window.Ampliaciones?.getData?.(mod);
- if(existing&&Array.isArray(existing.registros))return existing;
+ if(existing&&Array.isArray(existing.registros)){cached[mod]=existing;return existing;}
  if(cached[mod])return cached[mod];
  const data=await window.postGateway({action:'amplRead',modulo:mod},110000);
  if(!data||!Array.isArray(data.registros))throw new Error('El servidor no entregó expedientes válidos de '+mod+'.');
@@ -6094,12 +6094,11 @@ async function openResult(i,mod){
  if(!rid){status('El expediente no tiene identificador interno disponible.',true);return;}
  try{
   status('Abriendo consulta del expediente…');
-  // REV119: consultar OM5/UIA desde Búsqueda inteligente sin cambiar de pantalla.
+  // REV228: reutilizar los datos que ya alimentaron los resultados de Búsqueda inteligente.
+  // No forzar enter()+refresh() por cada ojo: eso repetía la lectura completa del módulo.
+  const data=await load(mod);
   await window.Ampliaciones.enter(mod);
-  // REV92: consultar datos vigentes antes de abrir, conservando el mismo formulario OM5.
-  await window.Ampliaciones.refresh(mod);
-  if(!window.Ampliaciones.getData(mod)?.registros?.some(r=>String(r.__HD_ID)===String(rid)))throw Error('El expediente ya no está disponible en la consulta.');
-  window.Ampliaciones.open(String(rid),0,false);
+  await window.Ampliaciones.openFromSearch(mod,String(rid),data);
   fromSearch=true;
   status('Puedes cerrar la ficha para volver a los resultados.');
  }catch(e){fromSearch=false;window.switchTab('ocr');status('No se pudo abrir la consulta: '+(e.message||e),true);}
