@@ -5783,46 +5783,94 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hdExecText_('hdExecutiveStatus','No se pudieron cargar los indicadores de ampliaciones: '+String(err.message||err));
           }
         }
-        // Respaldo local de formularios editables de los módulos que no tienen
-        // un guardado propio expuesto. Se limita a formularios de edición/modales;
-        // no marca filtros ni campos de búsqueda como cambios pendientes.
+        // Protección estricta de formularios de alta/edición.
+        // No observa filtros, búsquedas, consultas, login ni contenedores completos de módulos.
         const hdFormDraftGuard_ = (() => {
             const snapshots = new Map();
-            const excluded = new Set(['om5','uia','inspecciones-om5','dash-insp-om5']);
-            function controls(root){return [...root.querySelectorAll('input,textarea,select,[contenteditable="true"]')].filter(el=>!el.disabled&&!el.matches('[type="button"],[type="submit"],[type="reset"]'));}
-            function read(el){if(el.type==='checkbox'||el.type==='radio')return el.checked;if(el.type==='file')return [...(el.files||[])].map(f=>f.name+'|'+f.size+'|'+f.lastModified).join(';');if(el.tagName==='SELECT'&&el.multiple)return [...el.selectedOptions].map(o=>o.value);return el.isContentEditable?el.innerHTML:el.value;}
-            function write(el,value){if(el.type==='file'){el.value='';return;}if(el.type==='checkbox'||el.type==='radio')el.checked=!!value;else if(el.tagName==='SELECT'&&el.multiple){[...el.options].forEach(o=>o.selected=Array.isArray(value)&&value.includes(o.value));}else if(el.isContentEditable)el.innerHTML=String(value??'');else el.value=value??'';}
-            function eligible(root){
-                if(!root)return false;
-                const id=(root.id||'')+' '+(root.className?.baseVal||root.className||'');
-                if(/search|filter|consulta|filtro/i.test(id))return false;
-                const modal=root.matches('[role="dialog"],[aria-modal="true"],.modal,[data-hd-edit-form]');
-                const saveAction=[...root.querySelectorAll('button,input[type="submit"]')].some(b=>/guardar|registrar|grabar|emitir|enviar|actualizar/i.test(b.textContent||b.value||''));
-                return modal||saveAction;
+            const excludedForms = new Set(['loginUsuarioForm']);
+            function controls(root){
+                return [...root.querySelectorAll('input,textarea,select,[contenteditable="true"]')]
+                    .filter(el=>!el.disabled&&!el.matches('[type="button"],[type="submit"],[type="reset"]'));
             }
-            function rootFor(el){return el.closest('[role="dialog"],[aria-modal="true"],.modal,[data-hd-edit-form],form');}
+            function read(el){
+                if(el.type==='checkbox'||el.type==='radio')return el.checked;
+                if(el.type==='file')return [...(el.files||[])].map(f=>f.name+'|'+f.size+'|'+f.lastModified).join(';');
+                if(el.tagName==='SELECT'&&el.multiple)return [...el.selectedOptions].map(o=>o.value);
+                return el.isContentEditable?el.innerHTML:el.value;
+            }
+            function write(el,value){
+                if(el.type==='file'){el.value='';return;}
+                if(el.type==='checkbox'||el.type==='radio')el.checked=!!value;
+                else if(el.tagName==='SELECT'&&el.multiple){[...el.options].forEach(o=>o.selected=Array.isArray(value)&&value.includes(o.value));}
+                else if(el.isContentEditable)el.innerHTML=String(value??'');
+                else el.value=value??'';
+            }
+            function visible(root){
+                if(!root||!root.isConnected||root.closest('[hidden]'))return false;
+                const style=window.getComputedStyle(root);
+                return style.display!=='none'&&style.visibility!=='hidden'&&root.getClientRects().length>0;
+            }
+            function isFormRoot(root){
+                if(!root)return false;
+                if(root.matches('form'))return !excludedForms.has(root.id);
+                return root.matches('[data-hd-edit-form="true"]');
+            }
+            function eligible(root){
+                if(!isFormRoot(root)||!visible(root))return false;
+                const els=controls(root);
+                if(!els.length)return false;
+                const saveAction=[...root.querySelectorAll('button,input[type="submit"]')]
+                    .some(b=>/guardar|registrar|grabar|crear|actualizar|emitir|enviar/i.test(b.textContent||b.value||''));
+                return saveAction;
+            }
+            function rootFor(el){
+                return el.closest('form:not(#loginUsuarioForm),[data-hd-edit-form="true"]');
+            }
             function capture(root,moduleId){
-                if(!eligible(root)||snapshots.has(root))return;
-                const els=controls(root);snapshots.set(root,{moduleId,els,values:els.map(read)});
+                if(!eligible(root))return;
+                const previous=snapshots.get(root);
+                // Si el formulario se cerró y se volvió a abrir, tomar una nueva línea base.
+                if(previous&&!previous.wasVisible){snapshots.delete(root);}
+                if(snapshots.has(root))return;
+                const els=controls(root);
+                snapshots.set(root,{moduleId,els,values:els.map(read),wasVisible:true});
             }
             document.addEventListener('focusin',e=>{
                 const root=rootFor(e.target);if(!root)return;
-                const moduleId=hdModuleIO_.moduleNow();if(excluded.has(moduleId))return;
+                const moduleId=hdModuleIO_.moduleNow();
                 capture(root,moduleId);
             },true);
-            function changed(item){return item.els.some((el,i)=>{const a=read(el),b=item.values[i];return JSON.stringify(a)!==JSON.stringify(b);});}
+            function changed(item){
+                return item.els.some((el,i)=>el.isConnected&&JSON.stringify(read(el))!==JSON.stringify(item.values[i]));
+            }
             async function confirmLeave(moduleId){
-                if(excluded.has(moduleId))return true;
-                const items=[...snapshots.entries()].filter(([root,item])=>item.moduleId===moduleId&&root.isConnected&&changed(item));
+                const items=[...snapshots.entries()].filter(([root,item])=>{
+                    if(item.moduleId!==moduleId)return false;
+                    if(!visible(root)){item.wasVisible=false;return false;}
+                    return changed(item);
+                });
                 if(!items.length)return true;
-                const ok=window.confirm('Tiene cambios sin guardar. Si cambia de módulo, perderá la información ingresada. ¿Desea continuar?');
+                const ok=window.confirm('Tiene cambios sin guardar en un formulario de nuevo o edición. Si sale, perderá la información ingresada. ¿Desea salir y descartar los cambios?');
                 if(!ok)return false;
-                for(const [root,item] of items){item.els.forEach((el,i)=>{if(el.isConnected)write(el,item.values[i]);});snapshots.delete(root);}
+                for(const [root,item] of items){
+                    item.els.forEach((el,i)=>{if(el.isConnected)write(el,item.values[i]);});
+                    snapshots.delete(root);
+                }
                 return true;
             }
             function commit(moduleId){
-                for(const [root,item] of snapshots.entries())if(item.moduleId===moduleId&&root.isConnected){item.els=controls(root);item.values=item.els.map(read);}
+                for(const [root,item] of snapshots.entries()){
+                    if(item.moduleId===moduleId&&visible(root)){
+                        item.els=controls(root);item.values=item.els.map(read);item.wasVisible=true;
+                    }
+                }
             }
+            // Al ocultarse/cerrarse un formulario, su snapshot deja de representar
+            // una edición activa; al reabrirse se capturará una línea base nueva.
+            const observer=new MutationObserver(()=>{
+                for(const [root,item] of snapshots.entries())if(!visible(root))item.wasVisible=false;
+            });
+            observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['hidden','class','style','aria-hidden']});
             return {confirmLeave,commit};
         })();
         window.hdMarkModuleSaved = moduleId => hdFormDraftGuard_.commit(moduleId);
