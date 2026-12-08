@@ -5718,9 +5718,15 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         async function hdExecNewAmpl(mod){
           if(!window.HDMenu214?.canTab(mod.toLowerCase()))return;
           await switchTab(mod.toLowerCase());
-          if(document.getElementById('tab-'+mod.toLowerCase())?.classList.contains('hidden'))return;
-          try{await Ampliaciones.enter(mod);await Ampliaciones.openList212('',0,true);}
-          catch(err){const target=document.getElementById('amplStatus');if(target)target.textContent='No se pudo abrir el formulario: '+(err.message||err);}
+          const section=document.getElementById('tab-'+mod.toLowerCase());
+          if(!section||section.classList.contains('hidden'))return;
+          try{
+            const opened=await Ampliaciones.openNewForModule(mod);
+            if(!opened)throw Error('No se pudo activar el espacio de trabajo '+mod+'.');
+          }catch(err){
+            const target=document.getElementById('amplStatus');
+            if(target)target.textContent='No se pudo abrir el formulario: '+(err.message||err);
+          }
         }
         let hdExecRun=0;
         function hdExecText_(id,value){const el=document.getElementById(id);if(el)el.textContent=String(value);}
@@ -5736,16 +5742,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           if(!canAmpl){await docJob;return;}
           try{
             let r;
-            const amplJob=(async()=>{
-              try { return await postGateway({action:'amplSummary'},15000); }
-              catch(summaryErr) {
-              // REV131: compatibilidad temporal si el backend todavía no publicó amplSummary.
-              // No ocultar errores de autorización, sesión o red.
-                if (!/Acci[oó]n de ampliaciones desconocida/i.test(String(summaryErr?.message||summaryErr))) throw summaryErr;
-                const [om5,uia]=await Promise.all([hdAsegurarAmpl_('OM5'),hdAsegurarAmpl_('UIA')]);
-                return {success:true,OM5:{total:om5.registros.length},UIA:{total:uia.registros.length}};
-              }
-            })();
+            // Los contadores usan exclusivamente el resumen liviano del servidor.
+            // No degradar a la descarga de todos los expedientes si falta el endpoint:
+            // eso duplica la transferencia de filas y vuelve lento el Panel Ejecutivo.
+            const amplJob=postGateway({action:'amplSummary'},15000);
             const [,amplResult]=await Promise.all([docJob,amplJob]);
             r=amplResult;
             if(job!==hdExecRun||document.getElementById('tab-ejecutivo')?.classList.contains('hidden'))return;
@@ -6352,7 +6352,7 @@ document.addEventListener('DOMContentLoaded',init);
           const section=document.getElementById('tab-'+mod.toLowerCase());if(!section)continue;
           section.innerHTML=`<div id="amplWorkspace"><h2>${mod==='OM5'?'AMPLIACIONES DE REDES OM5':'AMPLIACIONES UIA'}</h2>
           <div class="hd-ampl-controls hd-om5-filters">
-           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5')">Consultar</button></div>
+           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5',true)">Consultar</button></div>
            <div class="hd-om5-field-wrap"><select id="amplField" onchange="Ampliaciones.search()"><option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option>${mod==='OM5'?'<option value="res">Número de resolución</option>':''}<option value="${mod==='OM5'?'Solicitante':'Nombre'}">Solicitante</option><option value="${mod==='OM5'?'NombreSector':'Direccion'}">Sector / Dirección</option></select><button type="button" id="amplFieldReset" title="Restablecer campo de búsqueda" aria-label="Restablecer campo de búsqueda" onclick="document.getElementById('amplField').value='todos';Ampliaciones.search()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
            <label>Desde <input type="date" id="amplStart" onchange="Ampliaciones.search()" /></label><label>Hasta <input type="date" id="amplEnd" onchange="Ampliaciones.search()" /></label>
           </div><div class="hd-ampl-controls hd-om5-actions">

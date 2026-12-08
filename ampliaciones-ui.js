@@ -43,25 +43,50 @@ const view=()=>montaje209()||adm()||asis()||oper()||['Visitante OM5','Visitante 
 const edit=()=>adm()||asis()||oper();
 // REV212: permiso de edición ligado al módulo y al expediente real.
 const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(row,sheet(mod).headers,'EstadoInspeccionVentas'))==='conforme');
-let metaFormLoading=false;
+const metaFormPromises={OM5:null,UIA:null};
+async function ensureFormMeta212(mod){
+ if(STORE[mod]?._metaLoaded)return true;
+ if(!metaFormPromises[mod]){
+  metaFormPromises[mod]=(async()=>{
+   const data=await api('amplMetaRead',{modulo:mod});
+   if(!data||!Array.isArray(data.headers)||!data.headers.length)
+    throw Error('Apps Script no devolvió los encabezados de '+mod+'.');
+   if(activeAmplModule()!==mod)return false;
+   const current=STORE[mod]||{registros:[],adjuntos:[]};
+   STORE[mod]=normalizeReadData_(mod,{
+    ...current,...data,registros:current.registros||[],
+    adjuntos:current.adjuntos||[],_metaLoaded:true
+   });
+   return true;
+  })();
+ }
+ try{return await metaFormPromises[mod];}
+ finally{metaFormPromises[mod]=null;}
+}
+async function openNewForModule(mod){
+ mod=String(mod||'').toUpperCase();
+ if(!['OM5','UIA'].includes(mod))throw Error('Módulo no válido para nuevo expediente.');
+ if(!rolesReady())throw Error('No tienes acceso a este módulo.');
+ if(!edit())throw Error('No tienes permiso para registrar expedientes.');
+ if(activeAmplModule()!==mod)return false;
+ curso=mod;
+ update('Preparando formulario de nuevo expediente '+mod+'...');
+ try{
+  const ready=await ensureFormMeta212(mod);
+  if(!ready||activeAmplModule()!==mod)return false;
+  curso=mod;
+  open('',0,true);
+  return true;
+ }catch(e){
+  if(activeAmplModule()===mod)update('No se pudo preparar el formulario '+mod+': '+(e.message||e));
+  throw e;
+ }
+}
 async function openList212(rid,stage=0,editable=false){
  const mod=activeAmplModule();if(!mod)return;curso=mod;
- // La consulta completa deja los datos de la ficha, catálogos y adjuntos en STORE.
- // El ojo y el lápiz reutilizan esa información: no vuelven a llamar amplGet.
- if((mod==='OM5'||mod==='UIA')&&!rid&&(!STORE[mod]||!STORE[mod]._metaLoaded)){
-  if(metaFormLoading)return;
-  metaFormLoading=true;update('Preparando formulario de nuevo expediente '+mod+'...');
-  try{
-   const data=await api('amplMetaRead',{modulo:mod});
-   if(activeAmplModule()!==mod)return;
-   if(!data||!Array.isArray(data.headers)||!data.headers.length)throw Error('Apps Script no devolvió los encabezados de '+mod+'.');
-   const current=STORE[mod]||{registros:[],adjuntos:[]};
-   STORE[mod]=normalizeReadData_(mod,{...current,...data,registros:current.registros||[],adjuntos:current.adjuntos||[],_metaLoaded:true});
-  }catch(e){update('No se pudo preparar el formulario '+mod+': '+e.message);return;}
-  finally{metaFormLoading=false;}
- }
- const row=rid?sheet(mod).registros.find(r=>id(r)===String(rid)):null;
- if(rid&&!row){update('Expediente no disponible. Actualiza la lista.');return;}
+ if(!rid)return openNewForModule(mod);
+ const row=sheet(mod).registros.find(r=>id(r)===String(rid));
+ if(!row){update('Expediente no disponible. Actualiza la lista.');return;}
  if(editable&&!canEdit212(mod,row)){update('Sin permiso de edición para este expediente.');return;}
  return open(rid,stage,editable);
 }
@@ -118,6 +143,22 @@ function sheet(mod){return STORE[mod]||{headers:[],registros:[],adjuntos:[],cata
    ORIGINALES de los registros, sin inventar ni renombrar columnas de Sheets. */
 function normalizeReadData_(mod,data){
  if(!data||!Array.isArray(data.registros))return data;
+ // REV227: reconstruir objetos desde el transporte compacto de la consulta.
+ // Se conservan los nombres originales de columnas y los metadatos internos
+ // que utilizan selección, apertura, edición y control de concurrencia.
+ if(data.registrosCompactos===true&&Array.isArray(data.headers)){
+  const hs=data.headers,meta=data.compactMeta||{};
+  const idIndex=Number.isInteger(meta.idIndex)?meta.idIndex:hs.length;
+  const versionIndex=Number.isInteger(meta.versionIndex)?meta.versionIndex:hs.length+1;
+  const decoded=data.registros.map(values=>{
+   const row={};
+   hs.forEach((h,i)=>{row[h]=values[i]===undefined?'':values[i];});
+   row.__HD_ID=values[idIndex]===undefined?'':values[idIndex];
+   row.__HD_VERSION=values[versionIndex]===undefined?0:values[versionIndex];
+   return row;
+  });
+  data={...data,registros:decoded,registrosCompactos:false};
+ }
  const supplied=Array.isArray(data.headers)?data.headers.filter(h=>typeof h==='string'&&h&&!h.startsWith('__')):[];
  const rows=data.registros;
  const discovered=[];
@@ -1402,7 +1443,7 @@ function openFromSearch(mod,rid,data){
 window.Ampliaciones={
   getData:mod=>STORE[mod],
   openFromSearch,
-  enter,refresh,select,page,search,open,openList212,close,save,switchStage,
+  enter,refresh,select,page,search,open,openList212,openNewForModule,close,save,switchStage,
   addDoc,deleteDocField,upload,download,previewSaved,localPreview,closePreview,removeFile,removeExp,
   recognize,ocrCancel,searchOCR,ocrOpen,ocrLocate,ocrAddManual,showOCRImage,resetCrop,
   // Estas tres funciones no existen en REV12. No bloquear el arranque.
