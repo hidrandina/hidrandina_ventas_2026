@@ -3,8 +3,24 @@
 'use strict';
 const MODS={OM5:{titulo:'AMPLIACIONES DE REDES OM5',sol:6,res:2},UIA:{titulo:'AMPLIACIONES UIA',sol:3,res:0}};
 const ETAPAS=[['Registro',0,29],['Revisión de expediente',29,36],['Inspección de campo',36,49],['Montaje',49,57],['Gestión de clientes',57,60]];
-const STORE={OM5:null,UIA:null},HYDRATED={OM5:new Set(),UIA:new Set()},INFLIGHT=new Map(),NAV={OM5:{page:0,filter:'',col:'todos',start:'',end:'',selected:''},UIA:{page:0,filter:'',col:'todos',start:'',end:'',selected:''}};
+const STORE={OM5:null,UIA:null},NAV={OM5:{page:0,filter:'',col:'todos',start:'',end:'',selected:''},UIA:{page:0,filter:'',col:'todos',start:'',end:'',selected:''}};
 let curso='OM5',registro=null,etapa=0,ocrCandidates=[],ocrCanceled=false,ocrFile=null,recognizer=null;
+// SIGVEN PERF: índice en memoria de adjuntos por expediente/campo. Se invalida
+// automáticamente cuando STORE recibe un arreglo nuevo y explícitamente si se muta.
+let attachmentIndexCache={mod:'',expedienteId:'',source:null,byField:null,all:null};
+function attachmentIndexFor(mod,expedienteId){
+ const source=Array.isArray(sheet(mod).adjuntos)?sheet(mod).adjuntos:[];
+ if(attachmentIndexCache.mod!==mod||attachmentIndexCache.expedienteId!==String(expedienteId)||attachmentIndexCache.source!==source){
+  const byField=new Map(),all=[];
+  for(const a of source){
+   if(String(a.expedienteId)!==String(expedienteId))continue;
+   all.push(a);const k=key(a.campo);if(!byField.has(k))byField.set(k,[]);byField.get(k).push(a);
+  }
+  attachmentIndexCache={mod,expedienteId:String(expedienteId),source,byField,all};
+ }
+ return attachmentIndexCache;
+}
+function invalidateAttachmentIndex(mod){if(!mod||attachmentIndexCache.mod===mod)attachmentIndexCache={mod:'',expedienteId:'',source:null,byField:null,all:null};}
 const $=id=>document.getElementById(id);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -27,39 +43,15 @@ const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(r
 let metaFormLoading=false;
 async function openList212(rid,stage=0,editable=false){
  const mod=activeAmplModule();if(!mod)return;curso=mod;
- // La lista no carga adjuntos/catálogos. Se recuperan al abrir una ficha,
- // manteniendo intactos los datos y controles del formulario existente.
- if(rid&&STORE[mod]?.consultaLigera&&!HYDRATED[mod].has(rid)){
-  const cacheKey=mod+':'+rid;
-  let pending=INFLIGHT.get(cacheKey);
-  if(!pending){
-   update('Cargando ficha del expediente '+mod+'...');
-   pending=(async()=>{
-    const full=await api('amplGet',{modulo:mod,expedienteId:rid});
-    if(!full||!Array.isArray(full.registros)||full.registros.length!==1)throw Error('No se pudo recuperar la ficha seleccionada.');
-    const detail=normalizeReadData_(mod,full),previous=STORE[mod],record=detail.registros[0];
-    const mergedRows=(previous?.registros||[]).map(r=>id(r)===rid?record:r);
-    if(!mergedRows.some(r=>id(r)===rid))throw Error('El expediente ya no está en la lista. Actualiza la consulta.');
-    const attached=[...(previous?.adjuntos||[])];
-    (detail.adjuntos||[]).forEach(a=>{if(!attached.some(x=>String(x.id)===String(a.id)))attached.push(a);});
-    STORE[mod]={...previous,...detail,registros:mergedRows,adjuntos:attached,consultaLigera:true,catalogosCargados:true};
-    HYDRATED[mod].add(rid);
-    return true;
-   })().finally(()=>INFLIGHT.delete(cacheKey));
-   INFLIGHT.set(cacheKey,pending);
-  }
-  try{await pending;}catch(e){update('No se pudo abrir el expediente: '+e.message);return;}
- }
- // El alta OM5/UIA necesita encabezados y catálogos; se recuperan una sola vez.
- if((mod==='OM5'||mod==='UIA')&&!rid&&(!STORE[mod]||(STORE[mod].consultaLigera&&!STORE[mod].catalogosCargados))){
+ // El alta OM5/UIA necesita encabezados y catálogos, no descargar expedientes.
+ // La estructura ligera se solicita solo al pulsar "Nuevo expediente".
+ if((mod==='OM5'||mod==='UIA')&&!rid&&!STORE[mod]){
   if(metaFormLoading)return;
   metaFormLoading=true;update('Preparando formulario de nuevo expediente '+mod+'...');
   try{
-   const previous=STORE[mod];
    const data=await api('amplMetaRead',{modulo:mod});
    if(!data||!Array.isArray(data.headers)||!data.headers.length)throw Error('Apps Script no devolvió los encabezados de '+mod+'.');
-   // Conservar la lista consultada; solo incorporar catálogos/etiquetas necesarios para el formulario.
-   STORE[mod]={...normalizeReadData_(mod,{...data,registros:previous?.registros||[],adjuntos:previous?.adjuntos||data.adjuntos||[],consultaLigera:false}),catalogosCargados:true};
+   STORE[mod]=normalizeReadData_(mod,{...data,registros:[],adjuntos:Array.isArray(data.adjuntos)?data.adjuntos:[]});
   }catch(e){
    update('No se pudo preparar el formulario '+mod+': '+e.message);
    return;
@@ -185,12 +177,13 @@ async function enter(mod){
  }else if(activeAmplModule()===mod)render(mod);
 }
 
-async function refresh(mod,consultaLigera=false){
+async function refresh(mod){
  if(activeAmplModule()===mod){curso=mod;update('Cargando '+mod+'...');}
  try{
-  const data=await api('amplRead',{modulo:mod,...(consultaLigera?{vista:'lista'}:{})});
+  const data=await api('amplRead',{modulo:mod});
   if(!data||!Array.isArray(data.registros))throw Error('Respuesta de '+mod+' sin registros válidos.');
-  STORE[mod]=normalizeReadData_(mod,data);HYDRATED[mod].clear();
+  STORE[mod]=normalizeReadData_(mod,data);
+  invalidateAttachmentIndex(mod);
   // Una consulta atrasada NO puede sobrescribir la vista del otro módulo.
   if(activeAmplModule()!==mod)return;
   curso=mod;render(mod);
@@ -794,7 +787,7 @@ function compactNumberInput(fieldName,value,editable){return `<input data-k="${s
    La asociación se hace por el nombre REAL de columna (no por posición visual). */
 function attachmentsFor(fieldName){
  if(!registro?.id)return [];
- return (sheet(registro.mod).adjuntos||[]).filter(x=>String(x.expedienteId)===String(registro.id)&&key(x.campo)===key(fieldName));
+ return attachmentIndexFor(registro.mod,registro.id).byField.get(key(fieldName))||[];
 }
 function isPhoneCamera(){
  const ua=navigator.userAgent||'';
@@ -920,7 +913,7 @@ async function save(){
   const currentStage=registro.stage;
   const fileGroups=Object.entries(registro.pendingFiles).flatMap(([stage,arr])=>(arr||[]).map(item=>({...item,stage:Number(stage)})));
   // REV94: registrar adjuntos anteriores ANTES de subir los nuevos, solo en Editar OM5.
-  const replaceIds=((mod==='OM5'||mod==='UIA')&&!isNew&&!registro.postSaveNew)?new Map(fileGroups.map(({campo})=>[key(campo),(sheet(mod).adjuntos||[]).filter(a=>String(a.expedienteId)===String(registro.id)&&key(a.campo)===key(campo)).map(a=>String(a.id))])):new Map();
+  const replaceIds=((mod==='OM5'||mod==='UIA')&&!isNew&&!registro.postSaveNew)?new Map(fileGroups.map(({campo})=>[key(campo),attachmentsFor(campo).map(a=>String(a.id))])):new Map();
   // Rechazar adjuntos inválidos antes de crear el expediente.
   for(const {file} of fileGroups){
    if(om5CompleteFlow&&(!file||!file.size))throw Error('Archivo vacío o no seleccionado.');
@@ -966,6 +959,7 @@ async function save(){
    const fresh=await api('amplRead',{modulo:mod});
    if(!fresh||!Array.isArray(fresh.registros))throw Error('No se pudo actualizar la lista.');
    STORE[mod]=normalizeReadData_(mod,fresh);
+   invalidateAttachmentIndex(mod);
    // UIA: si la lectura inmediata no refleja todavía un archivo confirmado,
    // conservar su referencia real devuelta por amplUpload para habilitar Vista previa.
    if(mod==='UIA'&&uploadedUIA.length){
@@ -973,6 +967,7 @@ async function save(){
     const ids=new Set(current.map(a=>String(a.id)));
     for(const a of uploadedUIA)if(!ids.has(String(a.id))){current.push(a);ids.add(String(a.id));}
     STORE[mod].adjuntos=current;
+    invalidateAttachmentIndex(mod);
    }
    refreshed=true;
    NAV[mod].selected=r.expedienteId;
@@ -1059,7 +1054,7 @@ function inlineAttachmentFields(mod){
 function renderAttachments(){
  const box=$('amplExistingAttachments'),divider=$('amplAttachmentsDivider');
  if(!box||!registro)return;
- const attachments=registro.id?(sheet(registro.mod).adjuntos||[]).filter(x=>String(x.expedienteId)===String(registro.id)):[];
+ const attachments=registro.id?attachmentIndexFor(registro.mod,registro.id).all:[];
  const inline=inlineAttachmentFields(registro.mod);
  const other=attachments.filter(x=>!inline.has(key(x.campo)));
  const otherHtml=other.length?'<h4>Otros archivos vinculados al expediente</h4>'+other.map(x=>
@@ -1359,7 +1354,7 @@ function matchDetail(row,mod,c){
 }
 function match(row,mod,c){return matchDetail(row,mod,c).score;}
 async function searchOCR(){let candidates=selectedCandidates();if(!candidates.length)return ocrMessage('Selecciona al menos un dato.');try{await Promise.all(['OM5','UIA'].filter(m=>!STORE[m]).map(async m=>{let d=await api('amplRead',{modulo:m});if(!d||!Array.isArray(d.registros))throw Error('No se pudieron consultar los registros de '+m);STORE[m]=normalizeReadData_(m,d);}));let container=$('amplOCRResults');let html='';for(let mod of ['OM5','UIA']){let items=sheet(mod).registros.map(r=>{let matched=candidates.map(c=>({c,...matchDetail(r,mod,c)})).filter(x=>x.score>=.70);return {r,matched,score:Math.max(0,...matched.map(x=>x.score))};}).filter(x=>x.matched.length).sort((a,b)=>b.score-a.score);html+=`<h3>${mod} (${items.length})</h3>`+(items.length?'':'<p>No se encontraron coincidencias.</p>')+items.map(x=>`<div class="hd-ampl-result"><b>Ítem ${safe(get(x.r,sheet(mod).headers,'Item','Ítem'))}</b><p>${safe(get(x.r,sheet(mod).headers,'Solicitante','Nombre'))}</p><small>${x.matched.map(z=>safe(z.c.value)+' — '+safe(z.where)+' ('+(z.score===1?'exacta':'aproximada')+')').join(', ')}</small><div><button onclick="Ampliaciones.ocrOpen('${mod}','${safe(id(x.r))}')">Abrir ficha</button><button onclick="Ampliaciones.ocrLocate('${mod}','${safe(id(x.r))}')">Localizar en lista</button></div></div>`).join('');}container.innerHTML=html;ocrMessage('Búsqueda realizada en OM5 y UIA.');}catch(e){ocrMessage('Error: '+e.message)}}
-async function ocrOpen(mod,rid){curso=mod;window.switchTab(mod.toLowerCase());NAV[mod].selected=rid;await openList212(rid,0,false);}
+function ocrOpen(mod,rid){curso=mod;let sec=$('tab-'+mod.toLowerCase());window.switchTab(mod.toLowerCase());NAV[mod].selected=rid;open(rid,0,false);}
 function ocrLocate(mod,rid){window.switchTab(mod.toLowerCase());curso=mod;NAV[mod].filter='';NAV[mod].page=Math.floor(sheet(mod).registros.findIndex(r=>id(r)===rid)/30);NAV[mod].selected=rid;render(mod);}
 // Corrección de arranque: no referenciar funciones inexistentes.
 // Mantener intactas las funciones disponibles de OM5, UIA, guardado y adjuntos.
