@@ -3428,45 +3428,84 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         };
 
         // Transporte POST por formulario/iframe para evitar tokens en URL y acciones JSONP públicas.
-        async function postGateway(params, timeoutMs=95000, options={}) {
-            const token = options.sessionToken ?? (window.hidraSessionToken || '');
-            if(!token&&params.action!=='login')throw new Error('Debes iniciar sesión.');
-            const targetUrl = options.url || getBackendUrl();
-            if(!validBackendUrl(targetUrl))throw new Error('URL de Apps Script inválida.');
+        // Transporte compartido: un solo formulario y un solo iframe para todas
+        // las comunicaciones con Apps Script. Las solicitudes se serializan para
+        // que una respuesta nunca pueda confundirse con otra.
+        let hdGatewayTransport_ = null;
+        let hdGatewayQueue_ = Promise.resolve();
+        let hdGatewayTransportSeq_ = 0;
+        function hdGatewayGetTransport_() {
+            if (hdGatewayTransport_?.form?.isConnected && hdGatewayTransport_?.frame?.isConnected) return hdGatewayTransport_;
+            const id = 'hdGatewayFrame_' + (++hdGatewayTransportSeq_);
+            const frame = document.createElement('iframe');
+            frame.name = id;
+            frame.style.display = 'none';
+            frame.title = 'Comunicación segura';
+            frame.setAttribute('aria-hidden', 'true');
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.target = id;
+            form.style.display = 'none';
+            form.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(frame);
+            document.body.appendChild(form);
+            hdGatewayTransport_ = {frame, form};
+            return hdGatewayTransport_;
+        }
+        function hdGatewayResetTransport_() {
+            const current = hdGatewayTransport_;
+            hdGatewayTransport_ = null;
+            try { current?.form?.remove(); } catch (_) {}
+            try { current?.frame?.remove(); } catch (_) {}
+        }
+        function hdGatewaySend_(params, timeoutMs, options, token, targetUrl) {
             const requestId = 'rq_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-            if (navigator && navigator.onLine === false) return Promise.reject(new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.'));
             return new Promise((resolve,reject)=>{
-                const frame = document.createElement('iframe'); frame.name=requestId;
-                frame.style.display='none'; frame.title='Comunicación segura';
-                const form=document.createElement('form'); form.method='POST'; form.action=targetUrl;
-                form.target=requestId; form.style.display='none';
+                const transport = hdGatewayGetTransport_();
+                const {frame,form} = transport;
+                form.replaceChildren();
+                form.action = targetUrl;
+                form.target = frame.name;
                 const fields={...params,requestId,sessionToken:token};
                 Object.entries(fields).forEach(([k,v])=>{
-                    const input=document.createElement('input'); input.type='hidden'; input.name=k;
-                    input.value=String(v ?? ''); form.appendChild(input);
+                    const input=document.createElement('input');
+                    input.type='hidden'; input.name=k;
+                    input.value=String(v ?? '');
+                    form.appendChild(input);
                 });
                 let completed=false;
-                const timer=setTimeout(()=>finish(new Error('Tiempo de espera de conexión agotado.')),timeoutMs);
-                function offline(){finish(new Error('Se perdió la conexión a Internet durante la solicitud. Verifica la red e inténtalo nuevamente.'));}
+                const timer=setTimeout(()=>{
+                    const err=new Error('Tiempo de espera de conexión agotado.');
+                    finish(err);
+                    // Si el servidor pudiera responder tarde, se descarta el canal
+                    // vencido antes de procesar la siguiente solicitud.
+                    hdGatewayResetTransport_();
+                },timeoutMs);
+                function offline(){
+                    const err=new Error('Se perdió la conexión a Internet durante la solicitud. Verifica la red e inténtalo nuevamente.');
+                    finish(err);
+                    hdGatewayResetTransport_();
+                }
                 function finish(err,data) {
-                    if(completed)return; completed=true; clearTimeout(timer);
+                    if(completed)return;
+                    completed=true; clearTimeout(timer);
                     window.removeEventListener('message',receive);
                     window.removeEventListener('offline',offline);
-                    form.remove(); frame.remove();
                     if(err && token && token===window.hidraSessionToken && !hidraCerrandoSesion && !err.respuestaServidor) setConnectionStatus('error','Sin respuesta del servidor');
                     err?reject(err):resolve(data);
                 }
                 function receive(event) {
-                    // HtmlService puede insertar un iframe interno: su window es
-                    // distinta del iframe de destino del formulario. Por eso NO
-                    // exigimos event.source === frame.contentWindow.
-                    // Validamos origen de Google y requestId aleatorio por solicitud.
+                    // HtmlService puede insertar un iframe interno: no se exige
+                    // event.source === frame.contentWindow. Se valida origen y
+                    // requestId único, manteniendo aisladas las respuestas.
                     if(!/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)$/i.test(event.origin))return;
                     const data=event.data;
                     if(!data || data.source!=='hidrandina-secure-post' || data.requestId!==requestId)return;
-                    if (data.success) { if(token && token===window.hidraSessionToken && !hidraCerrandoSesion) setConnectionStatus('active','Sesión activa'); finish(null,data); try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){} }
-                    else {
-                        // Respuesta válida del servidor: error de negocio, NO caída de conexión.
+                    if (data.success) {
+                        if(token && token===window.hidraSessionToken && !hidraCerrandoSesion) setConnectionStatus('active','Sesión activa');
+                        finish(null,data);
+                        try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){}
+                    } else {
                         const errorNegocio = new Error(data.message || 'Operación rechazada');
                         errorNegocio.respuestaServidor = true;
                         finish(errorNegocio);
@@ -3474,9 +3513,23 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 }
                 window.addEventListener('message',receive);
                 window.addEventListener('offline',offline);
-                document.body.appendChild(frame); document.body.appendChild(form);
-                try{form.submit();}catch(err){finish(err);}
+                try{form.submit();}catch(err){finish(err);hdGatewayResetTransport_();}
             });
+        }
+        async function postGateway(params, timeoutMs=95000, options={}) {
+            const token = options.sessionToken ?? (window.hidraSessionToken || '');
+            if(!token&&params.action!=='login')throw new Error('Debes iniciar sesión.');
+            const targetUrl = options.url || getBackendUrl();
+            if(!validBackendUrl(targetUrl))throw new Error('URL de Apps Script inválida.');
+            if (navigator && navigator.onLine === false) throw new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.');
+            // Un único canal no puede transportar dos POST simultáneos de forma
+            // segura. La cola reutiliza el mismo formulario y evita cruces.
+            const job = hdGatewayQueue_.then(
+                ()=>hdGatewaySend_(params,timeoutMs,options,token,targetUrl),
+                ()=>hdGatewaySend_(params,timeoutMs,options,token,targetUrl)
+            );
+            hdGatewayQueue_ = job.catch(()=>{});
+            return job;
         }
         // Puente autenticado para el módulo OM5/UIA externo.
         window.postGateway = postGateway;
@@ -5318,7 +5371,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function hdPuedeAdministrarUsuarios_(){return !!currentUser && hdCanonRolJS_(currentUser.tipo)==='Administrador';}
         function hdPuedeRespaldar_(){return !!currentUser && ['Administrador','Administrador documentos','Asistente Documentos','Administrador OM5','Asistente OM5','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);}
         function hdEsc_(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-        async function hdAsegurarAmpl_(mod){if(!hdAccesoAmpliaciones_())throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)||Ampliaciones.getData(mod)?.consultaLigera){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
+        async function hdAsegurarAmpl_(mod){if(!hdAccesoAmpliaciones_())throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
         function hdNro_(r,candidatos){for(const k of candidatos){const encontrado=Object.keys(r).find(x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')===k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''));if(encontrado)return r[encontrado]}return '';}
         let hdChartsAmpl=[];
         async function hdMostrarDashboardAmpl(){return window.hdDaShow();}
@@ -6327,7 +6380,7 @@ document.addEventListener('DOMContentLoaded',init);
           const section=document.getElementById('tab-'+mod.toLowerCase());if(!section)continue;
           section.innerHTML=`<div id="amplWorkspace"><h2>${mod==='OM5'?'AMPLIACIONES DE REDES OM5':'AMPLIACIONES UIA'}</h2>
           <div class="hd-ampl-controls hd-om5-filters">
-           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5',true)">Consultar</button></div>
+           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5')">Consultar</button></div>
            <div class="hd-om5-field-wrap"><select id="amplField" onchange="Ampliaciones.search()"><option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option>${mod==='OM5'?'<option value="res">Número de resolución</option>':''}<option value="${mod==='OM5'?'Solicitante':'Nombre'}">Solicitante</option><option value="${mod==='OM5'?'NombreSector':'Direccion'}">Sector / Dirección</option></select><button type="button" id="amplFieldReset" title="Restablecer campo de búsqueda" aria-label="Restablecer campo de búsqueda" onclick="document.getElementById('amplField').value='todos';Ampliaciones.search()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
            <label>Desde <input type="date" id="amplStart" onchange="Ampliaciones.search()" /></label><label>Hasta <input type="date" id="amplEnd" onchange="Ampliaciones.search()" /></label>
           </div><div class="hd-ampl-controls hd-om5-actions">
