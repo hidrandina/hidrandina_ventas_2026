@@ -216,13 +216,31 @@ function closePreview(){previewGeneration++;if(previewUrl){URL.revokeObjectURL(p
 async function preview(id,mode,trigger=null){
  const original=trigger?.innerHTML;
  const originalWidth=trigger?.getBoundingClientRect?.().width;
- if(trigger){trigger.disabled=true;trigger.setAttribute('aria-busy','true');trigger.classList.add('hdi-is-busy');if(originalWidth)trigger.style.minWidth=originalWidth+'px';trigger.innerHTML='<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';}
+ const originalBusyStyles=trigger?{background:trigger.style.getPropertyValue('background'),backgroundPriority:trigger.style.getPropertyPriority('background'),borderColor:trigger.style.getPropertyValue('border-color'),borderPriority:trigger.style.getPropertyPriority('border-color'),color:trigger.style.getPropertyValue('color'),colorPriority:trigger.style.getPropertyPriority('color')}:null;
+ if(trigger){
+  trigger.disabled=true;trigger.setAttribute('aria-busy','true');trigger.classList.add('hdi-is-busy');
+  if(originalWidth)trigger.style.minWidth=originalWidth+'px';
+  // El CSS institucional aplica gris a :disabled; fijar azul institucional con prioridad.
+  trigger.style.setProperty('background','#195bb2','important');
+  trigger.style.setProperty('background-color','#195bb2','important');
+  trigger.style.setProperty('border-color','#195bb2','important');
+  trigger.style.setProperty('color','#ffffff','important');
+  trigger.innerHTML='<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true" style="color:#ffffff!important"></i>';
+ }
  try{
   closePreview();
   const t=token(),g=++previewGeneration,action=mode==='evidence'?'amplInspPreview':'amplPreview';
   const first=await window.postGateway({action,adjuntoId:id,parte:0},120000);
   if(t!==token()||g!==previewGeneration)return;
-  if(!first||first.success===false||!first.base64)throw Error(first?.error||first?.message||'No se pudo recuperar la fotografía.');
+  if(!first||first.success===false)throw Error(first?.error||first?.message||'No se pudo recuperar la fotografía.');
+  const n=Number(first.total),chunks=[];
+  if(!Number.isInteger(n)||n<1||n>40)throw Error('Respuesta de archivo inválida.');
+  for(let i=0;i<n;i++){
+   const r=i===0?first:await window.postGateway({action,adjuntoId:id,parte:i},120000);
+   if(t!==token()||g!==previewGeneration)return;
+   if(!r||Number(r.parte)!==i||!r.base64||Number(r.total)!==n)throw Error('La fotografía llegó incompleta. Intenta nuevamente.');
+   const raw=atob(r.base64);chunks.push(Uint8Array.from(raw,c=>c.charCodeAt(0)));
+  }
   let mime=String(first.mime||'').toLowerCase().trim();
   if(mime==='image/jpg')mime='image/jpeg';
   if(!/^application\/pdf$|^image\/(jpeg|png|gif|webp)$/.test(mime)){
@@ -231,8 +249,7 @@ async function preview(id,mode,trigger=null){
    mime=byExt[ext]||mime;
   }
   if(!/^application\/pdf$|^image\/(jpeg|png|gif|webp)$/.test(mime))throw Error('Formato de vista previa no admitido: '+(first.mime||'sin tipo MIME')+'.');
-  const raw=atob(first.base64),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
-  previewUrl=URL.createObjectURL(new Blob([bytes],{type:mime}));
+  previewUrl=URL.createObjectURL(new Blob(chunks,{type:mime}));
   $('hdiPreviewTitle').textContent=first.nombre||'Fotografía';
   const el=document.createElement(mime.startsWith('image/')?'img':'iframe');
   if(mime.startsWith('image/')){el.style.cssText='max-width:100%;max-height:75vh;object-fit:contain;display:block;margin:auto';el.alt=first.nombre||'Fotografía de inspección';}
@@ -242,7 +259,14 @@ async function preview(id,mode,trigger=null){
   $('hdiPreview').hidden=false;
   if($('hdi145Consult'))$('hdiPreview').querySelector('button')?.focus();
  }finally{
-  if(trigger&&trigger.isConnected){trigger.disabled=false;trigger.removeAttribute('aria-busy');trigger.classList.remove('hdi-is-busy');trigger.innerHTML=original;trigger.style.minWidth='';}
+  if(trigger&&trigger.isConnected){
+   trigger.disabled=false;trigger.removeAttribute('aria-busy');trigger.classList.remove('hdi-is-busy');trigger.innerHTML=original;trigger.style.minWidth='';
+   if(originalBusyStyles){
+    for(const [prop,value,priority] of [['background',originalBusyStyles.background,originalBusyStyles.backgroundPriority],['border-color',originalBusyStyles.borderColor,originalBusyStyles.borderPriority],['color',originalBusyStyles.color,originalBusyStyles.colorPriority]]){
+     if(value)trigger.style.setProperty(prop,value,priority);else trigger.style.removeProperty(prop);
+    }
+   }
+  }
  }
 }
 
