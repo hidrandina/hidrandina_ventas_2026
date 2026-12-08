@@ -30,10 +30,10 @@
         <h3>02 · Parámetros eléctricos</h3>
         <div class="hdct-grid">
           <label>Tensión de línea (V)<input id="hdctV" type="number" min="1" step="any" value="220"></label>
-          <label>Corriente de línea (A)<input id="hdctI" type="number" min="0.01" step="any" value="25"></label>
-          <label>Longitud (m)<input id="hdctL" type="number" min="0.01" step="any" value="35"></label>
-          <label>Sección (mm²)<input id="hdctS" type="number" min="0.01" step="any" value="6"></label>
-          <label>Material<select id="hdctMaterial"><option value="cu">Cobre</option><option value="al">Aluminio</option></select></label>
+          <label>Corriente de línea (A)<input id="hdctI" type="number" min="0" max="200" step="any" value="0"><input class="hdct-range" id="hdctIRange" type="range" min="0" max="200" step="1" value="0"><small>0 – 200 A</small></label>
+          <label>Longitud (m)<input id="hdctL" type="number" min="0" max="2000" step="any" value="0"><input class="hdct-range" id="hdctLRange" type="range" min="0" max="2000" step="1" value="0"><small>0 – 2 000 m</small></label>
+          <label>Sección (mm²)<input id="hdctS" type="number" min="0" max="120" step="0.5" value="0"><input class="hdct-range" id="hdctSRange" type="range" min="0" max="120" step="0.5" value="0"><small>0 – 120 mm²</small></label>
+          <label>Material<select id="hdctMaterial"><option value="al" selected>Aluminio</option><option value="cu">Cobre</option></select></label>
           <label>Factor de potencia<input id="hdctFp" type="number" min="0.01" max="1" step="0.01" value="0.90"></label>
           <label class="hdct-wide">Reactancia (Ω/km)<input id="hdctX" type="number" min="0" step="any" value="0.08"></label>
         </div>
@@ -72,11 +72,12 @@
       #tab-${TAB} .hdct-grid input,#tab-${TAB} .hdct-grid select{width:100%;height:35px;box-sizing:border-box;border:1px solid #bfd2ec;border-radius:7px;padding:6px 9px;background:#fff;color:#12396f;font-family:inherit;font-size:13px;font-weight:500;min-width:0;outline:none}
       #tab-${TAB} .hdct-grid input:focus,#tab-${TAB} .hdct-grid select:focus{border-color:#1455c8;box-shadow:0 0 0 2px #1455c81a}
       #tab-${TAB} .hdct-wide{grid-column:span 2}
+      #tab-${TAB} .hdct-range{width:100%;height:14px;margin:2px 0 0;accent-color:#1455c8;cursor:pointer}
+      #tab-${TAB} .hdct-grid label small{font-size:10px;color:#667d99;font-weight:500}
       #tab-${TAB} .hdct-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
-      #tab-${TAB} .hdct-btn{min-height:36px;padding:7px 18px;border-radius:8px;border:1px solid #1455a5;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+      #tab-${TAB} .hdct-btn{min-height:34px;padding:6px 15px;border-radius:7px;border:1px solid #1455a5;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
       #tab-${TAB} .hdct-btn-primary{background:#195bb2;color:#fff}
       #tab-${TAB} .hdct-btn-secondary{background:#fff;color:#123d78;border-color:#a9c2e4}
-      #tab-${TAB} .hdct-btn:hover{filter:brightness(.97)}
       #tab-${TAB} .hdct-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
       #tab-${TAB} .hdct-result{min-width:0;background:#f5f8fd;border:1px solid #cfddf0;border-radius:8px;padding:10px 11px;display:flex;flex-direction:column;gap:4px}
       #tab-${TAB} .hdct-result span{font-size:11px;color:#4e6789;font-weight:700}
@@ -101,14 +102,20 @@
         #tab-${TAB} .hdct-grid label{font-size:10px}
         #tab-${TAB} .hdct-grid input,#tab-${TAB} .hdct-grid select{height:33px;font-size:12px}
         #tab-${TAB} .hdct-wide{grid-column:span 2}
+        #tab-${TAB} .hdct-actions{justify-content:flex-end}
+        #tab-${TAB} .hdct-btn{min-height:34px;padding:6px 12px}
         #tab-${TAB} .hdct-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
         #tab-${TAB} .hdct-result{padding:8px}
-        #tab-${TAB} .hdct-actions{justify-content:stretch}
-        #tab-${TAB} .hdct-btn{flex:1;padding:7px 10px}
         #tab-${TAB} .hdct-result:first-child{grid-column:1/-1}
         #tab-${TAB} .hdct-result strong{font-size:19px}
       }
     `; document.head.appendChild(style);
+    const pairs=[['hdctIRange','hdctI'],['hdctLRange','hdctL'],['hdctSRange','hdctS']];
+    pairs.forEach(([rangeId,inputId])=>{
+      const range=$(rangeId), input=$(inputId);
+      range?.addEventListener('input',()=>{input.value=range.value;});
+      input?.addEventListener('input',()=>{if(input.value!==''&&Number.isFinite(Number(input.value)))range.value=String(Math.max(Number(range.min),Math.min(Number(range.max),Number(input.value))));});
+    });
     $('hdctCalculate')?.addEventListener('click',calculate);
     $('hdctClear')?.addEventListener('click',clearForm);
     clearResults();
@@ -121,29 +128,18 @@
     if($('hdctError')){$('hdctError').hidden=true;$('hdctError').textContent='';}
   }
   function clearForm(){
-    $('hdctV').value='220'; $('hdctI').value='25'; $('hdctL').value='35'; $('hdctS').value='6';
-    $('hdctMaterial').value='cu'; $('hdctFp').value='0.90'; $('hdctX').value='0.08';
-    const mono=document.querySelector('input[name="hdctTipo"][value="mono"]'); if(mono)mono.checked=true;
-    clearResults();
-  }
-  function clearResults(){
-    ['hdctDropV','hdctDropPct','hdctFinal','hdctPower'].forEach(id=>{if($(id))$(id).textContent='—';});
-    if($('hdctBar'))$('hdctBar').style.width='0%';
-    if($('hdctStatus'))$('hdctStatus').textContent='Ingrese los parámetros y pulse Calcular.';
-    if($('hdctError')){$('hdctError').hidden=true;$('hdctError').textContent='';}
-  }
-  function clearForm(){
-    $('hdctV').value='220'; $('hdctI').value='25'; $('hdctL').value='35'; $('hdctS').value='6';
-    $('hdctMaterial').value='cu'; $('hdctFp').value='0.90'; $('hdctX').value='0.08';
-    const mono=document.querySelector('input[name="hdctTipo"][value="mono"]'); if(mono)mono.checked=true;
+    $('hdctV').value='220'; $('hdctI').value='0'; $('hdctL').value='0'; $('hdctS').value='0';
+    $('hdctMaterial').value='al'; $('hdctFp').value='0.90'; $('hdctX').value='0.08';
+    document.querySelector('input[name="hdctTipo"][value="mono"]').checked=true;
+    [['hdctIRange','0'],['hdctLRange','0'],['hdctSRange','0']].forEach(([id,value])=>{if($(id))$(id).value=value;});
     clearResults();
   }
   function calculate(){
     const n=id=>Number($(id)?.value), v=n('hdctV'),i=n('hdctI'),l=n('hdctL'),s=n('hdctS'),fp=n('hdctFp'),x=n('hdctX');
     const material=$('hdctMaterial')?.value, type=document.querySelector('input[name="hdctTipo"]:checked')?.value||'mono';
     const err=$('hdctError'); if(!err)return;
-    const valid=[v,i,l,s,fp,x].every(Number.isFinite)&&v>0&&i>0&&l>0&&s>0&&fp>0&&fp<=1&&x>=0;
-    if(!valid){err.hidden=false;err.textContent='Ingrese valores válidos: tensión, corriente, longitud y sección mayores que cero; factor de potencia entre 0 y 1; reactancia no negativa.';['hdctDropV','hdctDropPct','hdctFinal','hdctPower'].forEach(id=>$(id).textContent='—');$('hdctBar').style.width='0%';$('hdctStatus').textContent='Pendiente de datos válidos.';return;}
+    const valid=[v,i,l,s,fp,x].every(Number.isFinite)&&v>0&&i>0&&i<=200&&l>0&&l<=2000&&s>0&&s<=120&&fp>0&&fp<=1&&x>=0;
+    if(!valid){err.hidden=false;err.textContent='Para calcular, ingrese corriente y longitud mayores que cero, sección mayor que cero (máx. 120 mm²), corriente hasta 200 A, longitud hasta 2 000 m y factor de potencia entre 0 y 1.';['hdctDropV','hdctDropPct','hdctFinal','hdctPower'].forEach(id=>$(id).textContent='—');$('hdctBar').style.width='0%';$('hdctStatus').textContent='Pendiente de datos válidos.';return;}
     err.hidden=true;
     const rho=material==='cu'?0.01724:0.02826, sin=Math.sqrt(Math.max(0,1-fp*fp));
     const r=rho*l/s, xt=x*l/1000, factor=type==='mono'?2:Math.sqrt(3);
@@ -152,7 +148,7 @@
     $('hdctDropV').textContent=drop.toFixed(2)+' V'; $('hdctDropPct').textContent=pct.toFixed(2)+' %';
     $('hdctFinal').textContent=finalV.toFixed(2)+' V'; $('hdctPower').textContent=power.toFixed(2)+' kW';
     $('hdctBar').style.width=Math.min(100,pct/5*100)+'%'; $('hdctBar').style.background=pct>5?'#d94343':'#23965b';
-    $('hdctStatus').textContent=pct>5?'Supera el 5 % de referencia.':'Dentro del 5 % de referencia.'; $('hdctStatus').style.color=pct>5?'#b42323':'#24764a';
+    $('hdctStatus').textContent=pct>5?'La línea pierde '+drop.toFixed(2)+' V ('+pct.toFixed(2)+' %). Supera el 5 % de referencia.':'La línea pierde '+drop.toFixed(2)+' V ('+pct.toFixed(2)+' %). Dentro del 5 % de referencia.'; $('hdctStatus').style.color=pct>5?'#b42323':'#24764a';
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
