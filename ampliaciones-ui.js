@@ -39,13 +39,15 @@ async function openList212(rid,stage=0,editable=false){
  }
  // El alta OM5/UIA necesita encabezados y catálogos, no descargar expedientes.
  // La estructura ligera se solicita solo al pulsar "Nuevo expediente".
- if((mod==='OM5'||mod==='UIA')&&!rid&&!STORE[mod]){
+ if((mod==='OM5'||mod==='UIA')&&!rid&&(!STORE[mod]||STORE[mod].consultaLigera)){
   if(metaFormLoading)return;
   metaFormLoading=true;update('Preparando formulario de nuevo expediente '+mod+'...');
   try{
+   const previous=STORE[mod];
    const data=await api('amplMetaRead',{modulo:mod});
    if(!data||!Array.isArray(data.headers)||!data.headers.length)throw Error('Apps Script no devolvió los encabezados de '+mod+'.');
-   STORE[mod]=normalizeReadData_(mod,{...data,registros:[],adjuntos:Array.isArray(data.adjuntos)?data.adjuntos:[]});
+   // Conservar la lista consultada; solo incorporar catálogos/etiquetas necesarios para el formulario.
+   STORE[mod]=normalizeReadData_(mod,{...data,registros:previous?.registros||[],adjuntos:previous?.adjuntos||data.adjuntos||[],consultaLigera:false});
   }catch(e){
    update('No se pudo preparar el formulario '+mod+': '+e.message);
    return;
