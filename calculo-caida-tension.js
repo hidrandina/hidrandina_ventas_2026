@@ -37,6 +37,7 @@
           <label>Factor de potencia<input id="hdctFp" type="number" min="0.01" max="1" step="0.01" value="0.90"></label>
           <label class="hdct-wide">Reactancia (Ω/km)<input id="hdctX" type="number" min="0" step="any" value="0.08"></label>
         </div>
+        <div class="hdct-actions"><button type="button" id="hdctClear" class="hdct-btn hdct-btn-secondary"><i class="fa-solid fa-eraser"></i> Limpiar</button><button type="button" id="hdctCalculate" class="hdct-btn hdct-btn-primary"><i class="fa-solid fa-calculator"></i> Calcular</button></div>
         <p class="hdct-error" id="hdctError" role="alert" hidden></p>
       </div>
       <div class="hdct-card">
@@ -71,6 +72,11 @@
       #tab-${TAB} .hdct-grid input,#tab-${TAB} .hdct-grid select{width:100%;height:35px;box-sizing:border-box;border:1px solid #bfd2ec;border-radius:7px;padding:6px 9px;background:#fff;color:#12396f;font-family:inherit;font-size:13px;font-weight:500;min-width:0;outline:none}
       #tab-${TAB} .hdct-grid input:focus,#tab-${TAB} .hdct-grid select:focus{border-color:#1455c8;box-shadow:0 0 0 2px #1455c81a}
       #tab-${TAB} .hdct-wide{grid-column:span 2}
+      #tab-${TAB} .hdct-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+      #tab-${TAB} .hdct-btn{min-height:36px;padding:7px 18px;border-radius:8px;border:1px solid #1455a5;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+      #tab-${TAB} .hdct-btn-primary{background:#195bb2;color:#fff}
+      #tab-${TAB} .hdct-btn-secondary{background:#fff;color:#123d78;border-color:#a9c2e4}
+      #tab-${TAB} .hdct-btn:hover{filter:brightness(.97)}
       #tab-${TAB} .hdct-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
       #tab-${TAB} .hdct-result{min-width:0;background:#f5f8fd;border:1px solid #cfddf0;border-radius:8px;padding:10px 11px;display:flex;flex-direction:column;gap:4px}
       #tab-${TAB} .hdct-result span{font-size:11px;color:#4e6789;font-weight:700}
@@ -97,12 +103,40 @@
         #tab-${TAB} .hdct-wide{grid-column:span 2}
         #tab-${TAB} .hdct-results{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
         #tab-${TAB} .hdct-result{padding:8px}
+        #tab-${TAB} .hdct-actions{justify-content:stretch}
+        #tab-${TAB} .hdct-btn{flex:1;padding:7px 10px}
         #tab-${TAB} .hdct-result:first-child{grid-column:1/-1}
         #tab-${TAB} .hdct-result strong{font-size:19px}
       }
     `; document.head.appendChild(style);
-    section.addEventListener('input',calculate); section.addEventListener('change',calculate); calculate();
+    $('hdctCalculate')?.addEventListener('click',calculate);
+    $('hdctClear')?.addEventListener('click',clearForm);
+    clearResults();
     window.HDMenu214?.sync?.();
+  }
+  function clearResults(){
+    ['hdctDropV','hdctDropPct','hdctFinal','hdctPower'].forEach(id=>{if($(id))$(id).textContent='—';});
+    if($('hdctBar'))$('hdctBar').style.width='0%';
+    if($('hdctStatus'))$('hdctStatus').textContent='Ingrese los parámetros y pulse Calcular.';
+    if($('hdctError')){$('hdctError').hidden=true;$('hdctError').textContent='';}
+  }
+  function clearForm(){
+    $('hdctV').value='220'; $('hdctI').value='25'; $('hdctL').value='35'; $('hdctS').value='6';
+    $('hdctMaterial').value='cu'; $('hdctFp').value='0.90'; $('hdctX').value='0.08';
+    const mono=document.querySelector('input[name="hdctTipo"][value="mono"]'); if(mono)mono.checked=true;
+    clearResults();
+  }
+  function clearResults(){
+    ['hdctDropV','hdctDropPct','hdctFinal','hdctPower'].forEach(id=>{if($(id))$(id).textContent='—';});
+    if($('hdctBar'))$('hdctBar').style.width='0%';
+    if($('hdctStatus'))$('hdctStatus').textContent='Ingrese los parámetros y pulse Calcular.';
+    if($('hdctError')){$('hdctError').hidden=true;$('hdctError').textContent='';}
+  }
+  function clearForm(){
+    $('hdctV').value='220'; $('hdctI').value='25'; $('hdctL').value='35'; $('hdctS').value='6';
+    $('hdctMaterial').value='cu'; $('hdctFp').value='0.90'; $('hdctX').value='0.08';
+    const mono=document.querySelector('input[name="hdctTipo"][value="mono"]'); if(mono)mono.checked=true;
+    clearResults();
   }
   function calculate(){
     const n=id=>Number($(id)?.value), v=n('hdctV'),i=n('hdctI'),l=n('hdctL'),s=n('hdctS'),fp=n('hdctFp'),x=n('hdctX');
