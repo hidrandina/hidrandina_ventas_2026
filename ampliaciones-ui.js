@@ -183,18 +183,37 @@ async function enter(mod){
 }
 
 async function refresh(mod,light=false){
+ const __diagStart=performance.now();
+ let __diagApiMs=null,__diagNormalizeMs=null,__diagRenderMs=null,__diagCount=0;
  if(activeAmplModule()===mod){curso=mod;update('Cargando '+mod+'...');}
  try{
+  const __diagApiStart=performance.now();
   const data=await api('amplRead',{modulo:mod,...(light?{vista:'lista'}:{})});
+  __diagApiMs=performance.now()-__diagApiStart;
   if(!data||!Array.isArray(data.registros))throw Error('Respuesta de '+mod+' sin registros válidos.');
+  __diagCount=data.registros.length;
+  const __diagNormStart=performance.now();
   STORE[mod]=normalizeReadData_(mod,{...data,_metaLoaded:!data.consultaLigera&&!!data.catalogos});
   FICHA_CACHE[mod].clear();
   invalidateAttachmentIndex(mod);
+  __diagNormalizeMs=performance.now()-__diagNormStart;
   // Una consulta atrasada NO puede sobrescribir la vista del otro módulo.
   if(activeAmplModule()!==mod)return;
-  curso=mod;render(mod);
+  curso=mod;
+  const __diagRenderStart=performance.now();
+  render(mod);
+  __diagRenderMs=performance.now()-__diagRenderStart;
   update(mod+': '+data.registros.length+' expedientes disponibles.');
- }catch(e){if(activeAmplModule()===mod)update('No se pudo cargar '+mod+': '+e.message);}
+  console.info('[SIGVEN-DIAG-CONSULTA]',JSON.stringify({
+   modulo:mod,registros:__diagCount,api_y_red_ms:Math.round(__diagApiMs),
+   normalizacion_ms:Math.round(__diagNormalizeMs),render_tabla_ms:Math.round(__diagRenderMs),
+   total_cliente_ms:Math.round(performance.now()-__diagStart),
+   pagina_registros:Math.min(30,__diagCount)
+  }));
+ }catch(e){
+  console.warn('[SIGVEN-DIAG-CONSULTA-ERROR]',mod,e&&e.message?e.message:String(e));
+  if(activeAmplModule()===mod)update('No se pudo cargar '+mod+': '+e.message);
+ }
 }
 
 function numDocs(row,mod){let h=sheet(mod).headers,n=MODS[mod].sol;let s=[];for(let i=1;i<=n;i++){let x=field(h,'NroSolicitud',i),f=field(h,'FechaSolicitud',i);if(x&&row[x])s.push(String(row[x])+(f&&row[f]?' · '+format(row[f]):''));}return s.join('\n');}
