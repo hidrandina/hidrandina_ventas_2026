@@ -5718,15 +5718,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         async function hdExecNewAmpl(mod){
           if(!window.HDMenu214?.canTab(mod.toLowerCase()))return;
           await switchTab(mod.toLowerCase());
-          const section=document.getElementById('tab-'+mod.toLowerCase());
-          if(!section||section.classList.contains('hidden'))return;
-          try{
-            const opened=await Ampliaciones.openNewForModule(mod);
-            if(!opened)throw Error('No se pudo activar el espacio de trabajo '+mod+'.');
-          }catch(err){
-            const target=document.getElementById('amplStatus');
-            if(target)target.textContent='No se pudo abrir el formulario: '+(err.message||err);
-          }
+          if(document.getElementById('tab-'+mod.toLowerCase())?.classList.contains('hidden'))return;
+          try{await Ampliaciones.enter(mod);await Ampliaciones.openList212('',0,true);}
+          catch(err){const target=document.getElementById('amplStatus');if(target)target.textContent='No se pudo abrir el formulario: '+(err.message||err);}
         }
         let hdExecRun=0;
         function hdExecText_(id,value){const el=document.getElementById(id);if(el)el.textContent=String(value);}
@@ -5742,10 +5736,16 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           if(!canAmpl){await docJob;return;}
           try{
             let r;
-            // Los contadores usan exclusivamente el resumen liviano del servidor.
-            // No degradar a la descarga de todos los expedientes si falta el endpoint:
-            // eso duplica la transferencia de filas y vuelve lento el Panel Ejecutivo.
-            const amplJob=postGateway({action:'amplSummary'},15000);
+            const amplJob=(async()=>{
+              try { return await postGateway({action:'amplSummary'},15000); }
+              catch(summaryErr) {
+              // REV131: compatibilidad temporal si el backend todavía no publicó amplSummary.
+              // No ocultar errores de autorización, sesión o red.
+                if (!/Acci[oó]n de ampliaciones desconocida/i.test(String(summaryErr?.message||summaryErr))) throw summaryErr;
+                const [om5,uia]=await Promise.all([hdAsegurarAmpl_('OM5'),hdAsegurarAmpl_('UIA')]);
+                return {success:true,OM5:{total:om5.registros.length},UIA:{total:uia.registros.length}};
+              }
+            })();
             const [,amplResult]=await Promise.all([docJob,amplJob]);
             r=amplResult;
             if(job!==hdExecRun||document.getElementById('tab-ejecutivo')?.classList.contains('hidden'))return;
@@ -6119,13 +6119,15 @@ async function openResult(i,mod){
  if(!rid){status('El expediente no tiene identificador interno disponible.',true);return;}
  try{
   status('Abriendo consulta del expediente…');
-  // REV119: consultar OM5/UIA desde Búsqueda inteligente sin cambiar de pantalla.
+  // Búsqueda inteligente: reutilizar la fila y los datos que ya llegaron
+  // con la consulta. No ejecutar amplRead/refresh al pulsar Visualizar.
   await window.Ampliaciones.enter(mod);
-  // REV92: consultar datos vigentes antes de abrir, conservando el mismo formulario OM5.
-  await window.Ampliaciones.refresh(mod);
-  if(!window.Ampliaciones.getData(mod)?.registros?.some(r=>String(r.__HD_ID)===String(rid)))throw Error('El expediente ya no está disponible en la consulta.');
-  window.Ampliaciones.open(String(rid),0,false);
+  const source = window.Ampliaciones.getData(mod) || cached[mod];
+  if(!source || !Array.isArray(source.registros))throw Error('No hay datos disponibles para abrir el expediente. Vuelve a realizar la búsqueda.');
+  const exists = source.registros.some(r=>String(r.__HD_ID)===String(rid));
+  if(!exists)throw Error('El expediente ya no está disponible en los resultados. Vuelve a realizar la búsqueda.');
   fromSearch=true;
+  window.Ampliaciones.openFromSearch(mod,String(rid),source);
   status('Puedes cerrar la ficha para volver a los resultados.');
  }catch(e){fromSearch=false;window.switchTab('ocr');status('No se pudo abrir la consulta: '+(e.message||e),true);}
 }
@@ -6352,7 +6354,7 @@ document.addEventListener('DOMContentLoaded',init);
           const section=document.getElementById('tab-'+mod.toLowerCase());if(!section)continue;
           section.innerHTML=`<div id="amplWorkspace"><h2>${mod==='OM5'?'AMPLIACIONES DE REDES OM5':'AMPLIACIONES UIA'}</h2>
           <div class="hd-ampl-controls hd-om5-filters">
-           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5',true)">Consultar</button></div>
+           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5')">Consultar</button></div>
            <div class="hd-om5-field-wrap"><select id="amplField" onchange="Ampliaciones.search()"><option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option>${mod==='OM5'?'<option value="res">Número de resolución</option>':''}<option value="${mod==='OM5'?'Solicitante':'Nombre'}">Solicitante</option><option value="${mod==='OM5'?'NombreSector':'Direccion'}">Sector / Dirección</option></select><button type="button" id="amplFieldReset" title="Restablecer campo de búsqueda" aria-label="Restablecer campo de búsqueda" onclick="document.getElementById('amplField').value='todos';Ampliaciones.search()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
            <label>Desde <input type="date" id="amplStart" onchange="Ampliaciones.search()" /></label><label>Hasta <input type="date" id="amplEnd" onchange="Ampliaciones.search()" /></label>
           </div><div class="hd-ampl-controls hd-om5-actions">
