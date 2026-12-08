@@ -3428,56 +3428,180 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         };
 
         // Transporte POST por formulario/iframe para evitar tokens en URL y acciones JSONP públicas.
-        async function postGateway(params, timeoutMs=95000, options={}) {
-            const token = options.sessionToken ?? (window.hidraSessionToken || '');
-            if(!token&&params.action!=='login')throw new Error('Debes iniciar sesión.');
-            const targetUrl = options.url || getBackendUrl();
-            if(!validBackendUrl(targetUrl))throw new Error('URL de Apps Script inválida.');
-            const requestId = 'rq_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-            if (navigator && navigator.onLine === false) return Promise.reject(new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.'));
-            return new Promise((resolve,reject)=>{
-                const frame = document.createElement('iframe'); frame.name=requestId;
-                frame.style.display='none'; frame.title='Comunicación segura';
-                const form=document.createElement('form'); form.method='POST'; form.action=targetUrl;
-                form.target=requestId; form.style.display='none';
-                const fields={...params,requestId,sessionToken:token};
-                Object.entries(fields).forEach(([k,v])=>{
-                    const input=document.createElement('input'); input.type='hidden'; input.name=k;
-                    input.value=String(v ?? ''); form.appendChild(input);
-                });
-                let completed=false;
-                const timer=setTimeout(()=>finish(new Error('Tiempo de espera de conexión agotado.')),timeoutMs);
-                function offline(){finish(new Error('Se perdió la conexión a Internet durante la solicitud. Verifica la red e inténtalo nuevamente.'));}
-                function finish(err,data) {
-                    if(completed)return; completed=true; clearTimeout(timer);
-                    window.removeEventListener('message',receive);
-                    window.removeEventListener('offline',offline);
-                    form.remove(); frame.remove();
-                    if(err && token && token===window.hidraSessionToken && !hidraCerrandoSesion && !err.respuestaServidor) setConnectionStatus('error','Sin respuesta del servidor');
-                    err?reject(err):resolve(data);
-                }
-                function receive(event) {
-                    // HtmlService puede insertar un iframe interno: su window es
-                    // distinta del iframe de destino del formulario. Por eso NO
-                    // exigimos event.source === frame.contentWindow.
-                    // Validamos origen de Google y requestId aleatorio por solicitud.
-                    if(!/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)$/i.test(event.origin))return;
-                    const data=event.data;
-                    if(!data || data.source!=='hidrandina-secure-post' || data.requestId!==requestId)return;
-                    if (data.success) { if(token && token===window.hidraSessionToken && !hidraCerrandoSesion) setConnectionStatus('active','Sesión activa'); finish(null,data); try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){} }
-                    else {
-                        // Respuesta válida del servidor: error de negocio, NO caída de conexión.
-                        const errorNegocio = new Error(data.message || 'Operación rechazada');
-                        errorNegocio.respuestaServidor = true;
-                        finish(errorNegocio);
+        // Transporte centralizado reutilizable:
+        // un iframe + un formulario para toda la sesión; las solicitudes se procesan
+        // de una en una para que sus respuestas nunca se mezclen.
+        const hidraGatewayTransport_ = {
+            frame: null,
+            form: null,
+            active: null,
+            queue: [],
+            pumping: false,
+            listenerInstalled: false
+        };
+
+        function hidraPrepararGateway_() {
+            const t = hidraGatewayTransport_;
+            if (!t.frame || !t.frame.isConnected) {
+                const frame = document.createElement('iframe');
+                frame.name = 'hidra_gateway_reutilizable';
+                frame.style.display = 'none';
+                frame.title = 'Canal de comunicación SIGVEN';
+                frame.setAttribute('aria-hidden', 'true');
+                document.body.appendChild(frame);
+                t.frame = frame;
+            }
+            if (!t.form || !t.form.isConnected) {
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.target = t.frame.name;
+                form.style.display = 'none';
+                document.body.appendChild(form);
+                t.form = form;
+            }
+            t.form.target = t.frame.name;
+            if (!t.listenerInstalled) {
+                window.addEventListener('message', hidraRecibirGateway_);
+                window.addEventListener('offline', hidraGatewayOffline_);
+                t.listenerInstalled = true;
+            }
+            return t;
+        }
+
+        function hidraLimpiarCamposGateway_() {
+            const form = hidraGatewayTransport_.form;
+            if (form) form.replaceChildren();
+        }
+
+        function hidraFinalizarGateway_(err, data, job) {
+            const t = hidraGatewayTransport_;
+            if (!job || t.active !== job || job.completed) return;
+            job.completed = true;
+            if (job.timer) clearTimeout(job.timer);
+            hidraLimpiarCamposGateway_();
+            t.active = null;
+
+            if (err && job.token && job.token === window.hidraSessionToken &&
+                !hidraCerrandoSesion && !err.respuestaServidor) {
+                setConnectionStatus('error', 'Sin respuesta del servidor');
+            }
+            if (err) job.reject(err);
+            else {
+                job.resolve(data);
+                try {
+                    if (job.token === window.hidraSessionToken) {
+                        window.HDNotificaciones191?.event(job.params.action, job.params);
                     }
+                } catch (_) {}
+            }
+            hidraProcesarColaGateway_();
+        }
+
+        function hidraRecibirGateway_(event) {
+            const t = hidraGatewayTransport_;
+            const job = t.active;
+            if (!job) return;
+            if (!/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)$/i.test(event.origin)) return;
+            const data = event.data;
+            if (!data || data.source !== 'hidrandina-secure-post' ||
+                data.requestId !== job.requestId) return;
+
+            if (data.success) {
+                if (job.token && job.token === window.hidraSessionToken && !hidraCerrandoSesion) {
+                    setConnectionStatus('active', 'Sesión activa');
                 }
-                window.addEventListener('message',receive);
-                window.addEventListener('offline',offline);
-                document.body.appendChild(frame); document.body.appendChild(form);
-                try{form.submit();}catch(err){finish(err);}
+                hidraFinalizarGateway_(null, data, job);
+            } else {
+                const errorNegocio = new Error(data.message || 'Operación rechazada');
+                errorNegocio.respuestaServidor = true;
+                hidraFinalizarGateway_(errorNegocio, null, job);
+            }
+        }
+
+        function hidraGatewayOffline_() {
+            const t = hidraGatewayTransport_;
+            if (t.active) {
+                hidraFinalizarGateway_(
+                    new Error('Se perdió la conexión a Internet durante la solicitud. Verifica la red e inténtalo nuevamente.'),
+                    null,
+                    t.active
+                );
+            }
+        }
+
+        function hidraProcesarColaGateway_() {
+            const t = hidraPrepararGateway_();
+            if (t.pumping || t.active || !t.queue.length) return;
+            t.pumping = true;
+            const job = t.queue.shift();
+            t.pumping = false;
+
+            if (navigator && navigator.onLine === false) {
+                job.reject(new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.'));
+                queueMicrotask(hidraProcesarColaGateway_);
+                return;
+            }
+            if (job.params.action !== 'login' && job.params.action !== 'logout' &&
+                job.token !== window.hidraSessionToken) {
+                job.reject(new Error('La sesión cambió antes de enviar la solicitud.'));
+                queueMicrotask(hidraProcesarColaGateway_);
+                return;
+            }
+
+            t.active = job;
+            job.timer = setTimeout(() => {
+                hidraFinalizarGateway_(new Error('Tiempo de espera de conexión agotado.'), null, job);
+            }, job.timeoutMs);
+
+            try {
+                t.form.action = job.targetUrl;
+                const fields = { ...job.params, requestId: job.requestId, sessionToken: job.token };
+                Object.entries(fields).forEach(([key, value]) => {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = String(value ?? '');
+                    t.form.appendChild(input);
+                });
+                t.form.submit();
+                // Los campos se conservan hasta recibir la respuesta o vencer el tiempo
+                // de espera; se limpian en hidraFinalizarGateway_().
+            } catch (err) {
+                hidraFinalizarGateway_(err, null, job);
+            }
+        }
+
+        function postGateway(params, timeoutMs=95000, options={}) {
+            const token = options.sessionToken ?? (window.hidraSessionToken || '');
+            if (!token && params.action !== 'login') {
+                return Promise.reject(new Error('Debes iniciar sesión.'));
+            }
+            const targetUrl = options.url || getBackendUrl();
+            if (!validBackendUrl(targetUrl)) {
+                return Promise.reject(new Error('URL de Apps Script inválida.'));
+            }
+            if (navigator && navigator.onLine === false) {
+                return Promise.reject(new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.'));
+            }
+
+            const requestId = 'rq_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+            return new Promise((resolve, reject) => {
+                hidraGatewayTransport_.queue.push({
+                    params: { ...params },
+                    timeoutMs,
+                    options,
+                    token,
+                    targetUrl,
+                    requestId,
+                    resolve,
+                    reject,
+                    timer: null,
+                    completed: false
+                });
+                hidraProcesarColaGateway_();
             });
         }
+
         // Puente autenticado para el módulo OM5/UIA externo.
         window.postGateway = postGateway;
 
