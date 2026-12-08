@@ -6119,15 +6119,13 @@ async function openResult(i,mod){
  if(!rid){status('El expediente no tiene identificador interno disponible.',true);return;}
  try{
   status('Abriendo consulta del expediente…');
-  // Búsqueda inteligente: reutilizar la fila y los datos que ya llegaron
-  // con la consulta. No ejecutar amplRead/refresh al pulsar Visualizar.
+  // REV119: consultar OM5/UIA desde Búsqueda inteligente sin cambiar de pantalla.
   await window.Ampliaciones.enter(mod);
-  const source = window.Ampliaciones.getData(mod) || cached[mod];
-  if(!source || !Array.isArray(source.registros))throw Error('No hay datos disponibles para abrir el expediente. Vuelve a realizar la búsqueda.');
-  const exists = source.registros.some(r=>String(r.__HD_ID)===String(rid));
-  if(!exists)throw Error('El expediente ya no está disponible en los resultados. Vuelve a realizar la búsqueda.');
+  // REV92: consultar datos vigentes antes de abrir, conservando el mismo formulario OM5.
+  await window.Ampliaciones.refresh(mod);
+  if(!window.Ampliaciones.getData(mod)?.registros?.some(r=>String(r.__HD_ID)===String(rid)))throw Error('El expediente ya no está disponible en la consulta.');
+  window.Ampliaciones.open(String(rid),0,false);
   fromSearch=true;
-  window.Ampliaciones.openFromSearch(mod,String(rid),source);
   status('Puedes cerrar la ficha para volver a los resultados.');
  }catch(e){fromSearch=false;window.switchTab('ocr');status('No se pudo abrir la consulta: '+(e.message||e),true);}
 }
@@ -7262,7 +7260,7 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <script src="./revision-om5.js?v=REV222"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
-<script src="./calculo-caida-tension.js?v=REV003"></script>
+<script src="./calculo-caida-tension.js?v=REV004"></script>
 <style id="hd-cartas-menu-left-guide">
 /* Alinear únicamente la guía vertical con las demás subopciones OM5. */
 body #hdExecutiveSidebar #hdCartasOM5Launch {
