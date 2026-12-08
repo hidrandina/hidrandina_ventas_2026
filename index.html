@@ -6070,8 +6070,8 @@ function hasMatch(row,data,type,term){
 }
 async function load(mod){
  const existing=window.Ampliaciones?.getData?.(mod);
- if(existing&&Array.isArray(existing.registros))return existing;
- if(cached[mod])return cached[mod];
+ if(existing&&Array.isArray(existing.registros)){cached[mod]=existing;return existing;}
+ if(cached[mod]&&Array.isArray(cached[mod].registros))return cached[mod];
  const data=await window.postGateway({action:'amplRead',modulo:mod},110000);
  if(!data||!Array.isArray(data.registros))throw new Error('El servidor no entregó expedientes válidos de '+mod+'.');
  cached[mod]=data;return data;
@@ -6118,16 +6118,17 @@ async function openResult(i,mod){
  const rid=selected.row.__HD_ID;
  if(!rid){status('El expediente no tiene identificador interno disponible.',true);return;}
  try{
-  status('Abriendo consulta del expediente…');
-  // REV119: consultar OM5/UIA desde Búsqueda inteligente sin cambiar de pantalla.
-  await window.Ampliaciones.enter(mod);
-  // REV92: consultar datos vigentes antes de abrir, conservando el mismo formulario OM5.
-  await window.Ampliaciones.refresh(mod);
-  if(!window.Ampliaciones.getData(mod)?.registros?.some(r=>String(r.__HD_ID)===String(rid)))throw Error('El expediente ya no está disponible en la consulta.');
-  window.Ampliaciones.open(String(rid),0,false);
+  status('Abriendo expediente con los datos de la consulta…');
+  // Reutiliza exactamente la lectura que produjo los resultados. No llamar
+  // enter() ni refresh(): ambos pueden iniciar otra consulta a Google Sheets.
+  const source=cached[mod]||window.Ampliaciones?.getData?.(mod);
+  if(!source||!Array.isArray(source.registros))throw Error('La consulta original ya no está disponible. Ejecuta Buscar nuevamente.');
+  if(!source.registros.some(r=>String(r.__HD_ID)===String(rid)))throw Error('El expediente no está en los resultados originales. Ejecuta Buscar nuevamente.');
+  if(typeof window.Ampliaciones?.openFromSearch!=='function')throw Error('No está disponible la apertura directa del expediente.');
+  window.Ampliaciones.openFromSearch(mod,String(rid),source);
   fromSearch=true;
-  status('Puedes cerrar la ficha para volver a los resultados.');
- }catch(e){fromSearch=false;window.switchTab('ocr');status('No se pudo abrir la consulta: '+(e.message||e),true);}
+  status('Expediente abierto desde los datos de la búsqueda. Puedes cerrar la ficha para volver a los resultados.');
+ }catch(e){fromSearch=false;status('No se pudo abrir la consulta: '+(e.message||e),true);}
 }
 
 function pickSeries(row,data,numberPrefix,datePrefix,max){
@@ -7260,7 +7261,7 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <script src="./revision-om5.js?v=REV222"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
-<script src="./calculo-caida-tension.js?v=REV004"></script>
+<script src="./calculo-caida-tension.js?v=REV003"></script>
 <style id="hd-cartas-menu-left-guide">
 /* Alinear únicamente la guía vertical con las demás subopciones OM5. */
 body #hdExecutiveSidebar #hdCartasOM5Launch {
