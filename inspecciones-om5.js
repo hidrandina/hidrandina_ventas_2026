@@ -278,7 +278,13 @@ async function exportCurrent(){if(busy)return;const rs=currentList();if(!rs.leng
 function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElement('style');st.id='hdi168Styles';st.textContent=`
 #hdiOpsBody{gap:12px}
 #hdiOpsBody .hdi-panel{padding:10px 12px 12px;border-radius:9px;box-shadow:none;overflow:hidden}
-#hdiOpsBody .hdi-panel>h3{background:#eaf1fb;color:#17396f;font-size:15px;line-height:1.35;padding:8px 12px;margin:-10px -12px 10px;border-bottom:1px solid #d2e0f0}
+#hdiOpsBody .hdi-panel>h3{background:#eaf1fb;color:#17396f;font-size:14px;line-height:1.3;font-weight:700;padding:7px 12px;margin:-10px -12px 10px;border-bottom:1px solid #d2e0f0}
+#hdiOpsBody .hdi168-work .hdi-meters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:9px 0 12px}
+#hdiOpsBody .hdi168-work .hdi-meters>div{display:flex;flex-direction:column;justify-content:center;min-height:58px;padding:9px 11px;border:1px solid #dce7f5;border-radius:8px;background:#f8fbff;min-width:0}
+#hdiOpsBody .hdi168-work .hdi-meters dt{font-size:12px;line-height:1.3;font-weight:650;color:#58718f}
+#hdiOpsBody .hdi168-work .hdi-meters dd{font-size:14px;line-height:1.3;font-weight:750;color:#173f78;margin:5px 0 0;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:1100px){#hdiOpsBody .hdi168-work .hdi-meters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 #hdiOpsBody .hdi-panel:has(>.hdi168-work)>h3{background:#17396f;color:#fff}
 #hdiOpsBody .hdi-tabs{padding:6px;gap:6px}
 #hdiOpsBody .hdi-filters{gap:8px;margin:4px 0 8px;align-items:end}
@@ -320,7 +326,11 @@ function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElem
 }
 @media(max-width:767px){
 #hdiOpsBody .hdi-panel{padding:8px}
-#hdiOpsBody .hdi-panel>h3{margin:-8px -8px 8px;padding:8px;font-size:14px}
+#hdiOpsBody .hdi-panel>h3{margin:-8px -8px 8px;padding:7px 9px;font-size:13px;line-height:1.3}
+#hdiOpsBody .hdi168-work .hdi-meters{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#hdiOpsBody .hdi168-work .hdi-meters>div{min-height:54px;padding:8px}
+#hdiOpsBody .hdi168-work .hdi-meters dt{font-size:11px}
+#hdiOpsBody .hdi168-work .hdi-meters dd{font-size:13px}
 #hdiOpsBody .hdi-field{flex:1 1 135px;min-width:0}
 #hdiOpsBody .hdi-field input:not([type=checkbox]):not([type=radio]),#hdiOpsBody .hdi-field select,#hdiOpsBody .hdi-field textarea{font-size:16px;min-height:40px}
 #hdiOpsBody .hdi168-meter .hdi-field:has(input[type=number]){flex:1 1 90px}
