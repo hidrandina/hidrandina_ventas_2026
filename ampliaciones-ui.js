@@ -27,6 +27,16 @@ const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(r
 let metaFormLoading=false;
 async function openList212(rid,stage=0,editable=false){
  const mod=activeAmplModule();if(!mod)return;curso=mod;
+ // La lista no carga adjuntos/catálogos. Se recuperan al abrir una ficha,
+ // manteniendo intactos los datos y controles del formulario existente.
+ if(rid&&STORE[mod]?.consultaLigera){
+  update('Cargando información del expediente '+mod+'...');
+  try{
+   const full=await api('amplRead',{modulo:mod});
+   if(!full||!Array.isArray(full.registros))throw Error('No se pudo recuperar la ficha completa.');
+   STORE[mod]=normalizeReadData_(mod,full);
+  }catch(e){update('No se pudo abrir el expediente: '+e.message);return;}
+ }
  // El alta OM5/UIA necesita encabezados y catálogos, no descargar expedientes.
  // La estructura ligera se solicita solo al pulsar "Nuevo expediente".
  if((mod==='OM5'||mod==='UIA')&&!rid&&!STORE[mod]){
@@ -161,10 +171,10 @@ async function enter(mod){
  }else if(activeAmplModule()===mod)render(mod);
 }
 
-async function refresh(mod){
+async function refresh(mod,consultaLigera=false){
  if(activeAmplModule()===mod){curso=mod;update('Cargando '+mod+'...');}
  try{
-  const data=await api('amplRead',{modulo:mod});
+  const data=await api('amplRead',{modulo:mod,...(consultaLigera?{vista:'lista'}:{})});
   if(!data||!Array.isArray(data.registros))throw Error('Respuesta de '+mod+' sin registros válidos.');
   STORE[mod]=normalizeReadData_(mod,data);
   // Una consulta atrasada NO puede sobrescribir la vista del otro módulo.
@@ -1335,7 +1345,7 @@ function matchDetail(row,mod,c){
 }
 function match(row,mod,c){return matchDetail(row,mod,c).score;}
 async function searchOCR(){let candidates=selectedCandidates();if(!candidates.length)return ocrMessage('Selecciona al menos un dato.');try{await Promise.all(['OM5','UIA'].filter(m=>!STORE[m]).map(async m=>{let d=await api('amplRead',{modulo:m});if(!d||!Array.isArray(d.registros))throw Error('No se pudieron consultar los registros de '+m);STORE[m]=normalizeReadData_(m,d);}));let container=$('amplOCRResults');let html='';for(let mod of ['OM5','UIA']){let items=sheet(mod).registros.map(r=>{let matched=candidates.map(c=>({c,...matchDetail(r,mod,c)})).filter(x=>x.score>=.70);return {r,matched,score:Math.max(0,...matched.map(x=>x.score))};}).filter(x=>x.matched.length).sort((a,b)=>b.score-a.score);html+=`<h3>${mod} (${items.length})</h3>`+(items.length?'':'<p>No se encontraron coincidencias.</p>')+items.map(x=>`<div class="hd-ampl-result"><b>Ítem ${safe(get(x.r,sheet(mod).headers,'Item','Ítem'))}</b><p>${safe(get(x.r,sheet(mod).headers,'Solicitante','Nombre'))}</p><small>${x.matched.map(z=>safe(z.c.value)+' — '+safe(z.where)+' ('+(z.score===1?'exacta':'aproximada')+')').join(', ')}</small><div><button onclick="Ampliaciones.ocrOpen('${mod}','${safe(id(x.r))}')">Abrir ficha</button><button onclick="Ampliaciones.ocrLocate('${mod}','${safe(id(x.r))}')">Localizar en lista</button></div></div>`).join('');}container.innerHTML=html;ocrMessage('Búsqueda realizada en OM5 y UIA.');}catch(e){ocrMessage('Error: '+e.message)}}
-function ocrOpen(mod,rid){curso=mod;let sec=$('tab-'+mod.toLowerCase());window.switchTab(mod.toLowerCase());NAV[mod].selected=rid;open(rid,0,false);}
+async function ocrOpen(mod,rid){curso=mod;window.switchTab(mod.toLowerCase());NAV[mod].selected=rid;await openList212(rid,0,false);}
 function ocrLocate(mod,rid){window.switchTab(mod.toLowerCase());curso=mod;NAV[mod].filter='';NAV[mod].page=Math.floor(sheet(mod).registros.findIndex(r=>id(r)===rid)/30);NAV[mod].selected=rid;render(mod);}
 // Corrección de arranque: no referenciar funciones inexistentes.
 // Mantener intactas las funciones disponibles de OM5, UIA, guardado y adjuntos.

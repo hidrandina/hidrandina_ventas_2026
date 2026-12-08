@@ -3427,43 +3427,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             }
         };
 
-        // Ciclo de vida global de consultas y escrituras por módulo.
-        // Las lecturas se cancelan al abandonar la vista; las escrituras se dejan concluir.
-        const hdModuleIO_ = (() => {
-            const pending = new Map();
-            let active = 'ejecutivo';
-            let navVersion = 0;
-            const readActions = new Set([
-                'ping','read','amplCatalogRead','amplInspConsult','amplInspPreview',
-                'amplInspRead','amplInspReadBasic','amplInspReadProcess','amplPreview',
-                'amplRead','amplSummary','hdBandeja195Read','hdDocCatalogs','hdDocSummary',
-                'hdFirma188Read','hdMiPerfil','hdNotif191Config','hdNotif191List',
-                'hdNotif191Read','hdObs193Read','hdProfile215Read','hdRevisionOM5List',
-                'amplMemoRead','amplMetaRead','hdCartasPreview','hdCartasRead','previewAdjunto','amplBackupExport','hdFirma188Report'
-            ]);
-            function moduleNow(){
-                const visible=[...document.querySelectorAll('main > section')].find(x=>!x.classList.contains('hidden'));
-                return visible?.id?.replace(/^tab-/,'') || active || 'ejecutivo';
-            }
-            function isRead(action){return readActions.has(String(action||''));}
-            function register(entry){pending.set(entry.id,entry);}
-            function remove(id){pending.delete(id);}
-            function cancelReads(moduleId){
-                for(const entry of [...pending.values()]){
-                    if(entry.module===moduleId && entry.kind==='read') entry.cancel();
-                }
-            }
-            async function waitWrites(moduleId){
-                const jobs=[...pending.values()].filter(x=>x.module===moduleId&&x.kind==='write').map(x=>x.promise);
-                if(jobs.length) await Promise.allSettled(jobs);
-            }
-            function leave(moduleId){cancelReads(moduleId);}
-            function enter(moduleId){active=moduleId;navVersion++;}
-            return {moduleNow,isRead,register,remove,cancelReads,waitWrites,leave,enter,get navVersion(){return navVersion;}};
-        })();
-        window.HDModuleIO = hdModuleIO_;
-
-        // Transporte POST por formulario/iframe reutilizable por solicitud.
+        // Transporte POST por formulario/iframe para evitar tokens en URL y acciones JSONP públicas.
         async function postGateway(params, timeoutMs=95000, options={}) {
             const token = options.sessionToken ?? (window.hidraSessionToken || '');
             if(!token&&params.action!=='login')throw new Error('Debes iniciar sesión.');
@@ -3471,10 +3435,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(!validBackendUrl(targetUrl))throw new Error('URL de Apps Script inválida.');
             const requestId = 'rq_' + Date.now() + '_' + Math.random().toString(36).slice(2);
             if (navigator && navigator.onLine === false) return Promise.reject(new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.'));
-            const kind = options.operation === 'write' ? 'write' : options.operation === 'read' ? 'read' : (hdModuleIO_.isRead(params.action) ? 'read' : 'write');
-            const moduleId = String(options.module || (params.action==='ping'?'__global__':hdModuleIO_.moduleNow()));
-            let entry;
-            const requestPromise = new Promise((resolve,reject)=>{
+            return new Promise((resolve,reject)=>{
                 const frame = document.createElement('iframe'); frame.name=requestId;
                 frame.style.display='none'; frame.title='Comunicación segura';
                 const form=document.createElement('form'); form.method='POST'; form.action=targetUrl;
@@ -3492,25 +3453,20 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     window.removeEventListener('message',receive);
                     window.removeEventListener('offline',offline);
                     form.remove(); frame.remove();
-                    hdModuleIO_.remove(requestId);
-                    if(err && err.name!=='AbortError' && token && token===window.hidraSessionToken && !hidraCerrandoSesion && !err.respuestaServidor) setConnectionStatus('error','Sin respuesta del servidor');
+                    if(err && token && token===window.hidraSessionToken && !hidraCerrandoSesion && !err.respuestaServidor) setConnectionStatus('error','Sin respuesta del servidor');
                     err?reject(err):resolve(data);
                 }
-                function cancel(){
-                    const e=new Error('Consulta cancelada al cambiar de módulo.');
-                    e.name='AbortError'; finish(e);
-                }
-                entry={id:requestId,module:moduleId,kind,cancel,promise:null};
                 function receive(event) {
+                    // HtmlService puede insertar un iframe interno: su window es
+                    // distinta del iframe de destino del formulario. Por eso NO
+                    // exigimos event.source === frame.contentWindow.
+                    // Validamos origen de Google y requestId aleatorio por solicitud.
                     if(!/^https:\/\/([a-z0-9-]+\.)*(google\.com|googleusercontent\.com)$/i.test(event.origin))return;
                     const data=event.data;
                     if(!data || data.source!=='hidrandina-secure-post' || data.requestId!==requestId)return;
-                    if (data.success) {
-                        if(token && token===window.hidraSessionToken && !hidraCerrandoSesion) setConnectionStatus('active','Sesión activa');
-                        finish(null,data);
-                        if(kind==='write')try{window.hdMarkModuleSaved?.(moduleId);}catch(_){}
-                        try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){}
-                    } else {
+                    if (data.success) { if(token && token===window.hidraSessionToken && !hidraCerrandoSesion) setConnectionStatus('active','Sesión activa'); finish(null,data); try{if(token===window.hidraSessionToken)window.HDNotificaciones191?.event(params.action,params);}catch(_){} }
+                    else {
+                        // Respuesta válida del servidor: error de negocio, NO caída de conexión.
                         const errorNegocio = new Error(data.message || 'Operación rechazada');
                         errorNegocio.respuestaServidor = true;
                         finish(errorNegocio);
@@ -3521,9 +3477,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 document.body.appendChild(frame); document.body.appendChild(form);
                 try{form.submit();}catch(err){finish(err);}
             });
-            entry.promise=requestPromise;
-            hdModuleIO_.register(entry);
-            return requestPromise;
         }
         // Puente autenticado para el módulo OM5/UIA externo.
         window.postGateway = postGateway;
@@ -5365,7 +5318,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function hdPuedeAdministrarUsuarios_(){return !!currentUser && hdCanonRolJS_(currentUser.tipo)==='Administrador';}
         function hdPuedeRespaldar_(){return !!currentUser && ['Administrador','Administrador documentos','Asistente Documentos','Administrador OM5','Asistente OM5','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);}
         function hdEsc_(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-        async function hdAsegurarAmpl_(mod){if(!hdAccesoAmpliaciones_())throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
+        async function hdAsegurarAmpl_(mod){if(!hdAccesoAmpliaciones_())throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)||Ampliaciones.getData(mod)?.consultaLigera){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
         function hdNro_(r,candidatos){for(const k of candidatos){const encontrado=Object.keys(r).find(x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')===k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''));if(encontrado)return r[encontrado]}return '';}
         let hdChartsAmpl=[];
         async function hdMostrarDashboardAmpl(){return window.hdDaShow();}
@@ -5783,114 +5736,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hdExecText_('hdExecutiveStatus','No se pudieron cargar los indicadores de ampliaciones: '+String(err.message||err));
           }
         }
-        // Protección estricta de formularios de alta/edición.
-        // No observa filtros, búsquedas, consultas, login ni contenedores completos de módulos.
-        const hdFormDraftGuard_ = (() => {
-            const snapshots = new Map();
-            const excludedForms = new Set(['loginUsuarioForm']);
-            function controls(root){
-                return [...root.querySelectorAll('input,textarea,select,[contenteditable="true"]')]
-                    .filter(el=>!el.disabled&&!el.matches('[type="button"],[type="submit"],[type="reset"]'));
-            }
-            function read(el){
-                if(el.type==='checkbox'||el.type==='radio')return el.checked;
-                if(el.type==='file')return [...(el.files||[])].map(f=>f.name+'|'+f.size+'|'+f.lastModified).join(';');
-                if(el.tagName==='SELECT'&&el.multiple)return [...el.selectedOptions].map(o=>o.value);
-                return el.isContentEditable?el.innerHTML:el.value;
-            }
-            function write(el,value){
-                if(el.type==='file'){el.value='';return;}
-                if(el.type==='checkbox'||el.type==='radio')el.checked=!!value;
-                else if(el.tagName==='SELECT'&&el.multiple){[...el.options].forEach(o=>o.selected=Array.isArray(value)&&value.includes(o.value));}
-                else if(el.isContentEditable)el.innerHTML=String(value??'');
-                else el.value=value??'';
-            }
-            function visible(root){
-                if(!root||!root.isConnected||root.closest('[hidden]'))return false;
-                const style=window.getComputedStyle(root);
-                return style.display!=='none'&&style.visibility!=='hidden'&&root.getClientRects().length>0;
-            }
-            function isFormRoot(root){
-                if(!root)return false;
-                if(root.matches('form'))return !excludedForms.has(root.id);
-                return root.matches('[data-hd-edit-form="true"]');
-            }
-            function eligible(root){
-                if(!isFormRoot(root)||!visible(root))return false;
-                const els=controls(root);
-                if(!els.length)return false;
-                const saveAction=[...root.querySelectorAll('button,input[type="submit"]')]
-                    .some(b=>/guardar|registrar|grabar|crear|actualizar|emitir|enviar/i.test(b.textContent||b.value||''));
-                return saveAction;
-            }
-            function rootFor(el){
-                return el.closest('form:not(#loginUsuarioForm),[data-hd-edit-form="true"]');
-            }
-            function capture(root,moduleId){
-                if(!eligible(root))return;
-                const previous=snapshots.get(root);
-                // Si el formulario se cerró y se volvió a abrir, tomar una nueva línea base.
-                if(previous&&!previous.wasVisible){snapshots.delete(root);}
-                if(snapshots.has(root))return;
-                const els=controls(root);
-                snapshots.set(root,{moduleId,els,values:els.map(read),wasVisible:true});
-            }
-            document.addEventListener('focusin',e=>{
-                const root=rootFor(e.target);if(!root)return;
-                const moduleId=hdModuleIO_.moduleNow();
-                capture(root,moduleId);
-            },true);
-            function changed(item){
-                return item.els.some((el,i)=>el.isConnected&&JSON.stringify(read(el))!==JSON.stringify(item.values[i]));
-            }
-            async function confirmLeave(moduleId){
-                const items=[...snapshots.entries()].filter(([root,item])=>{
-                    if(item.moduleId!==moduleId)return false;
-                    if(!visible(root)){item.wasVisible=false;return false;}
-                    return changed(item);
-                });
-                if(!items.length)return true;
-                const ok=window.confirm('Tiene cambios sin guardar en un formulario de nuevo o edición. Si sale, perderá la información ingresada. ¿Desea salir y descartar los cambios?');
-                if(!ok)return false;
-                for(const [root,item] of items){
-                    item.els.forEach((el,i)=>{if(el.isConnected)write(el,item.values[i]);});
-                    snapshots.delete(root);
-                }
-                return true;
-            }
-            function commit(moduleId){
-                for(const [root,item] of snapshots.entries()){
-                    if(item.moduleId===moduleId&&visible(root)){
-                        item.els=controls(root);item.values=item.els.map(read);item.wasVisible=true;
-                    }
-                }
-            }
-            // Al ocultarse/cerrarse un formulario, su snapshot deja de representar
-            // una edición activa; al reabrirse se capturará una línea base nueva.
-            const observer=new MutationObserver(()=>{
-                for(const [root,item] of snapshots.entries())if(!visible(root))item.wasVisible=false;
-            });
-            observer.observe(document.documentElement,{subtree:true,attributes:true,attributeFilter:['hidden','class','style','aria-hidden']});
-            return {confirmLeave,commit};
-        })();
-        window.hdMarkModuleSaved = moduleId => hdFormDraftGuard_.commit(moduleId);
-
-        // Guardas de salida comunes: cada módulo conserva su propia lógica de cambios sin guardar.
-        async function hdCanLeaveModule_(moduleId, nextTabId){
-            if(!moduleId || moduleId===nextTabId)return true;
-            if(['inspecciones-om5','dash-insp-om5'].includes(moduleId) && window.HDInspecciones){
-                if(!(await window.HDInspecciones.canLeave()))return false;
-            }
-            if(['om5','uia'].includes(moduleId) && window.Ampliaciones){
-                const modal=document.getElementById('amplModal');
-                if(modal && !modal.hidden){
-                    await window.Ampliaciones.close();
-                    if(!modal.hidden)return false;
-                }
-            }
-            if(!(await hdFormDraftGuard_.confirmLeave(moduleId)))return false;
-            return true;
-        }
         // Evita que una carga lenta de un módulo deje resaltado el menú
         // mientras continúa visible la pantalla anterior.
         let hdTabSwitchSeq_ = 0;
@@ -5911,25 +5756,14 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
             if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
 
-            const currentModule=hdModuleIO_.moduleNow();
-            if(currentModule!==tabId){
-                // Nunca interrumpir una escritura iniciada; esperar su respuesta antes de validar la salida.
-                await hdModuleIO_.waitWrites(currentModule);
-                if (navSeq !== hdTabSwitchSeq_) return;
-                if(!(await hdCanLeaveModule_(currentModule,tabId)))return;
-                if (navSeq !== hdTabSwitchSeq_) return;
-                if(['inspecciones-om5','dash-insp-om5'].includes(currentModule))window.HDInspecciones?.leave?.();
-                if(currentModule==='revision-om5')window.HDRevisionOM5?.leave?.();
-                // Salir cancela las lecturas de la vista anterior y elimina su canal iframe.
-                hdModuleIO_.leave(currentModule);
-            }
+            const hdiLeaving=['inspecciones-om5','dash-insp-om5'].some(k=>k!==tabId&&!document.getElementById('tab-'+k)?.classList.contains('hidden'));
+            if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
             if (navSeq !== hdTabSwitchSeq_) return;
 
             // Cambiar primero la vista y el estado visual del menú. La lectura
             // general pendiente se realiza después, sin bloquear la navegación.
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
             targetSection.classList.remove('hidden');
-            hdModuleIO_.enter(tabId);
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('border-blue-600', 'text-blue-600', 'font-extrabold');
                 btn.classList.add('border-transparent', 'text-slate-500', 'font-bold');
@@ -6493,7 +6327,7 @@ document.addEventListener('DOMContentLoaded',init);
           const section=document.getElementById('tab-'+mod.toLowerCase());if(!section)continue;
           section.innerHTML=`<div id="amplWorkspace"><h2>${mod==='OM5'?'AMPLIACIONES DE REDES OM5':'AMPLIACIONES UIA'}</h2>
           <div class="hd-ampl-controls hd-om5-filters">
-           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5')">Consultar</button></div>
+           <div class="hd-ampl-queryline"><input id="amplSearch" type="search" placeholder="Buscar por texto" oninput="Ampliaciones.search()" /><button type="button" id="amplConsult" onclick="Ampliaciones.refresh(document.getElementById('tab-uia').contains(document.getElementById('amplWorkspace'))?'UIA':'OM5',true)">Consultar</button></div>
            <div class="hd-om5-field-wrap"><select id="amplField" onchange="Ampliaciones.search()"><option value="todos">Todos los campos</option><option value="sol">Número de solicitud</option>${mod==='OM5'?'<option value="res">Número de resolución</option>':''}<option value="${mod==='OM5'?'Solicitante':'Nombre'}">Solicitante</option><option value="${mod==='OM5'?'NombreSector':'Direccion'}">Sector / Dirección</option></select><button type="button" id="amplFieldReset" title="Restablecer campo de búsqueda" aria-label="Restablecer campo de búsqueda" onclick="document.getElementById('amplField').value='todos';Ampliaciones.search()"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
            <label>Desde <input type="date" id="amplStart" onchange="Ampliaciones.search()" /></label><label>Hasta <input type="date" id="amplEnd" onchange="Ampliaciones.search()" /></label>
           </div><div class="hd-ampl-controls hd-om5-actions">
