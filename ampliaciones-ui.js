@@ -46,7 +46,8 @@ const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(r
 let metaFormLoading=false;
 async function openList212(rid,stage=0,editable=false){
  const mod=activeAmplModule();if(!mod)return;curso=mod;
- // Una lista ligera no contiene metadatos: cargarlos solo cuando el formulario nuevo los necesita.
+ // La consulta completa deja los datos de la ficha, catálogos y adjuntos en STORE.
+ // El ojo y el lápiz reutilizan esa información: no vuelven a llamar amplGet.
  if((mod==='OM5'||mod==='UIA')&&!rid&&(!STORE[mod]||!STORE[mod]._metaLoaded)){
   if(metaFormLoading)return;
   metaFormLoading=true;update('Preparando formulario de nuevo expediente '+mod+'...');
@@ -59,36 +60,8 @@ async function openList212(rid,stage=0,editable=false){
   }catch(e){update('No se pudo preparar el formulario '+mod+': '+e.message);return;}
   finally{metaFormLoading=false;}
  }
- if(rid){
-  const cache=FICHA_CACHE[mod],cacheKey=String(rid);
-  let ficha=cache.get(cacheKey);
-  if(!ficha){
-   const pendingKey=mod+'|'+cacheKey;
-   let pending=FICHA_PENDING.get(pendingKey);
-   if(!pending){
-    update('Cargando expediente...');
-    pending=api('amplGet',{modulo:mod,expedienteId:rid}).then(data=>{
-     if(!data||!Array.isArray(data.registros)||!data.registros.length)throw Error('No se pudo recuperar la ficha del expediente.');
-     return data;
-    }).finally(()=>FICHA_PENDING.delete(pendingKey));
-    FICHA_PENDING.set(pendingKey,pending);
-   }
-   try{ficha=await pending;}catch(e){if(activeAmplModule()===mod)update('No se pudo abrir el expediente: '+e.message);return;}
-   if(activeAmplModule()!==mod)return;
-   cache.set(cacheKey,ficha);
-  }
-  // Reemplazar solo la fila seleccionada y agregar sus adjuntos al índice local.
-  const freshRow=ficha.registros[0],rows=sheet(mod).registros||[];
-  const at=rows.findIndex(r=>id(r)===String(rid));
-  if(at>=0)rows[at]=freshRow;else rows.push(freshRow);
-  const adjuntos=[];
-  for(const entry of cache.values())if(Array.isArray(entry.adjuntos))adjuntos.push(...entry.adjuntos);
-  const current=STORE[mod]||{headers:ficha.headers||[],registros:rows};
-  STORE[mod]={...current,headers:ficha.headers||current.headers,registros:rows,adjuntos,
-   catalogos:ficha.catalogos||current.catalogos||{},etiquetas:ficha.etiquetas||current.etiquetas||{},_metaLoaded:true};
-  invalidateAttachmentIndex(mod);
- }
- const row=rid?sheet(mod).registros.find(r=>id(r)===rid):null;
+ const row=rid?sheet(mod).registros.find(r=>id(r)===String(rid)):null;
+ if(rid&&!row){update('Expediente no disponible. Actualiza la lista.');return;}
  if(editable&&!canEdit212(mod,row)){update('Sin permiso de edición para este expediente.');return;}
  return open(rid,stage,editable);
 }
@@ -209,7 +182,7 @@ async function enter(mod){
  }else if(activeAmplModule()===mod)render(mod);
 }
 
-async function refresh(mod,light=true){
+async function refresh(mod,light=false){
  if(activeAmplModule()===mod){curso=mod;update('Cargando '+mod+'...');}
  try{
   const data=await api('amplRead',{modulo:mod,...(light?{vista:'lista'}:{})});
