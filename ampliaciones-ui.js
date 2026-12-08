@@ -3,7 +3,7 @@
 'use strict';
 const MODS={OM5:{titulo:'AMPLIACIONES DE REDES OM5',sol:6,res:2},UIA:{titulo:'AMPLIACIONES UIA',sol:3,res:0}};
 const ETAPAS=[['Registro',0,29],['Revisión de expediente',29,36],['Inspección de campo',36,49],['Montaje',49,57],['Gestión de clientes',57,60]];
-const STORE={OM5:null,UIA:null},NAV={OM5:{page:0,filter:'',col:'todos',start:'',end:'',selected:''},UIA:{page:0,filter:'',col:'todos',start:'',end:'',selected:''}};
+const STORE={OM5:null,UIA:null},HYDRATED={OM5:new Set(),UIA:new Set()},NAV={OM5:{page:0,filter:'',col:'todos',start:'',end:'',selected:''},UIA:{page:0,filter:'',col:'todos',start:'',end:'',selected:''}};
 let curso='OM5',registro=null,etapa=0,ocrCandidates=[],ocrCanceled=false,ocrFile=null,recognizer=null;
 const $=id=>document.getElementById(id);
 const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -29,17 +29,22 @@ async function openList212(rid,stage=0,editable=false){
  const mod=activeAmplModule();if(!mod)return;curso=mod;
  // La lista no carga adjuntos/catálogos. Se recuperan al abrir una ficha,
  // manteniendo intactos los datos y controles del formulario existente.
- if(rid&&STORE[mod]?.consultaLigera){
-  update('Cargando información del expediente '+mod+'...');
+ if(rid&&STORE[mod]?.consultaLigera&&!HYDRATED[mod].has(rid)){
+  update('Cargando ficha del expediente '+mod+'...');
   try{
-   const full=await api('amplRead',{modulo:mod});
-   if(!full||!Array.isArray(full.registros))throw Error('No se pudo recuperar la ficha completa.');
-   STORE[mod]=normalizeReadData_(mod,full);
+   const full=await api('amplGet',{modulo:mod,expedienteId:rid});
+   if(!full||!Array.isArray(full.registros)||full.registros.length!==1)throw Error('No se pudo recuperar la ficha seleccionada.');
+   const detail=normalizeReadData_(mod,full),previous=STORE[mod],record=detail.registros[0];
+   const mergedRows=(previous?.registros||[]).map(r=>id(r)===rid?record:r);
+   if(!mergedRows.some(r=>id(r)===rid))throw Error('El expediente ya no está en la lista. Actualiza la consulta.');
+   const attached=[...(previous?.adjuntos||[])];
+   (detail.adjuntos||[]).forEach(a=>{if(!attached.some(x=>String(x.id)===String(a.id)))attached.push(a);});
+   STORE[mod]={...previous,...detail,registros:mergedRows,adjuntos:attached,consultaLigera:true,catalogosCargados:true};
+   HYDRATED[mod].add(rid);
   }catch(e){update('No se pudo abrir el expediente: '+e.message);return;}
  }
- // El alta OM5/UIA necesita encabezados y catálogos, no descargar expedientes.
- // La estructura ligera se solicita solo al pulsar "Nuevo expediente".
- if((mod==='OM5'||mod==='UIA')&&!rid&&(!STORE[mod]||STORE[mod].consultaLigera)){
+ // El alta OM5/UIA necesita encabezados y catálogos; se recuperan una sola vez.
+ if((mod==='OM5'||mod==='UIA')&&!rid&&(!STORE[mod]||(STORE[mod].consultaLigera&&!STORE[mod].catalogosCargados))){
   if(metaFormLoading)return;
   metaFormLoading=true;update('Preparando formulario de nuevo expediente '+mod+'...');
   try{
@@ -47,7 +52,7 @@ async function openList212(rid,stage=0,editable=false){
    const data=await api('amplMetaRead',{modulo:mod});
    if(!data||!Array.isArray(data.headers)||!data.headers.length)throw Error('Apps Script no devolvió los encabezados de '+mod+'.');
    // Conservar la lista consultada; solo incorporar catálogos/etiquetas necesarios para el formulario.
-   STORE[mod]=normalizeReadData_(mod,{...data,registros:previous?.registros||[],adjuntos:previous?.adjuntos||data.adjuntos||[],consultaLigera:false});
+   STORE[mod]={...normalizeReadData_(mod,{...data,registros:previous?.registros||[],adjuntos:previous?.adjuntos||data.adjuntos||[],consultaLigera:false}),catalogosCargados:true};
   }catch(e){
    update('No se pudo preparar el formulario '+mod+': '+e.message);
    return;
@@ -178,7 +183,7 @@ async function refresh(mod,consultaLigera=false){
  try{
   const data=await api('amplRead',{modulo:mod,...(consultaLigera?{vista:'lista'}:{})});
   if(!data||!Array.isArray(data.registros))throw Error('Respuesta de '+mod+' sin registros válidos.');
-  STORE[mod]=normalizeReadData_(mod,data);
+  STORE[mod]=normalizeReadData_(mod,data);HYDRATED[mod].clear();
   // Una consulta atrasada NO puede sobrescribir la vista del otro módulo.
   if(activeAmplModule()!==mod)return;
   curso=mod;render(mod);
