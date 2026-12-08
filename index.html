@@ -3315,6 +3315,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hidraSesionVersion++;
             window.hdExecInitialShown=false;
             hdDatosSesionToken_=null;hdCargaDocumental_=null;hdTotalInicial_=null;
+            hdDocCatalogosToken_=null;hdDocCatalogosJob_=null;hdDocResumenJob_=null;
             window.HDMenu214?.clear();
             om5.seq++; om5.hojas=[];om5.data=[];om5.filtered=[];om5.gid=null;om5.loaded=false;
             if(window.Ampliaciones?.reset)Ampliaciones.reset();
@@ -3434,8 +3435,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const targetUrl = options.url || getBackendUrl();
             if(!validBackendUrl(targetUrl))throw new Error('URL de Apps Script inválida.');
             const requestId = 'rq_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-            const signal=options.signal||null;
-            if(signal?.aborted){const e=new Error('Consulta cancelada.');e.name='AbortError';throw e;}
             if (navigator && navigator.onLine === false) return Promise.reject(new Error('El equipo no tiene conexión a Internet. Comprueba la red e inténtalo nuevamente.'));
             return new Promise((resolve,reject)=>{
                 const frame = document.createElement('iframe'); frame.name=requestId;
@@ -3450,14 +3449,12 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 let completed=false;
                 const timer=setTimeout(()=>finish(new Error('Tiempo de espera de conexión agotado.')),timeoutMs);
                 function offline(){finish(new Error('Se perdió la conexión a Internet durante la solicitud. Verifica la red e inténtalo nuevamente.'));}
-                function abort(){const e=new Error('Consulta cancelada.');e.name='AbortError';finish(e);}
                 function finish(err,data) {
                     if(completed)return; completed=true; clearTimeout(timer);
                     window.removeEventListener('message',receive);
                     window.removeEventListener('offline',offline);
-                    signal?.removeEventListener('abort',abort);
                     form.remove(); frame.remove();
-                    if(err && err.name!=='AbortError' && token && token===window.hidraSessionToken && !hidraCerrandoSesion && !err.respuestaServidor) setConnectionStatus('error','Sin respuesta del servidor');
+                    if(err && token && token===window.hidraSessionToken && !hidraCerrandoSesion && !err.respuestaServidor) setConnectionStatus('error','Sin respuesta del servidor');
                     err?reject(err):resolve(data);
                 }
                 function receive(event) {
@@ -3478,8 +3475,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 }
                 window.addEventListener('message',receive);
                 window.addEventListener('offline',offline);
-                signal?.addEventListener('abort',abort,{once:true});
-                if(signal?.aborted){abort();return;}
                 document.body.appendChild(frame); document.body.appendChild(form);
                 try{form.submit();}catch(err){finish(err);}
             });
@@ -3488,6 +3483,24 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         window.postGateway = postGateway;
 
         let hdDatosSesionToken_=null, hdCargaDocumental_=null, hdTotalInicial_=null;
+        let hdDocCatalogosToken_=null, hdDocCatalogosJob_=null;
+        async function hdAsegurarCatalogosDocumento_(){
+            const token=window.hidraSessionToken;
+            if(!token||token!==window.hidraSessionToken)return false;
+            if(hdDocCatalogosToken_===token)return true;
+            if(hdDocCatalogosJob_?.token===token)return hdDocCatalogosJob_.promise;
+            const job={token,promise:(async()=>{
+                const r=await postGateway({action:'hdDocCatalogs'},20000);
+                if(token!==window.hidraSessionToken)return false;
+                if(!r||!r.Catalogos)throw new Error('Respuesta de catálogos incompleta.');
+                Object.assign(appData,r.Catalogos);
+                populateSelects();
+                hdDocCatalogosToken_=token;
+                return true;
+            })()};
+            hdDocCatalogosJob_=job;
+            try{return await job.promise;}finally{if(hdDocCatalogosJob_===job)hdDocCatalogosJob_=null;}
+        }
         async function hdAsegurarDatosSesion_(){
             const token=window.hidraSessionToken;
             if(hdDatosSesionToken_===token && token)return true;
@@ -3495,15 +3508,20 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const job={token,promise:fetchData(false,false)};hdCargaDocumental_=job;
             try{return await job.promise;}finally{if(hdCargaDocumental_===job)hdCargaDocumental_=null;}
         }
+        let hdDocResumenJob_=null;
         async function hdDocResumen_(){
             const token=window.hidraSessionToken;
             if(!token||!hdPuedeModulo_('Documentos'))return;
-            try{
-                const r=await postGateway({action:'hdDocSummary'},45000);
+            if(hdDocResumenJob_?.token===token)return hdDocResumenJob_.promise;
+            const job={token,promise:(async()=>{
+                const r=await postGateway({action:'hdDocSummary'},15000);
                 if(token!==window.hidraSessionToken)return;
                 hdTotalInicial_=r.total;
-                for(const [id,v] of [['total',r.total],['pendiente',r.pendiente],['atendido',r.atendido]]) document.getElementById('top-stat-'+id).textContent=String(v);
-            }catch(e){if(token===window.hidraSessionToken)hdAviso171_('No se pudieron consultar los contadores.', 'error',String(e.message||e));}
+                for(const [id,v] of [['total',r.total],['pendiente',r.pendiente],['atendido',r.atendido]]){const el=document.getElementById('top-stat-'+id);if(el)el.textContent=String(v);}
+            })()};
+            hdDocResumenJob_=job;
+            try{await job.promise;}catch(e){if(token===window.hidraSessionToken)hdAviso171_('No se pudieron consultar los contadores.','error',String(e.message||e));}
+            finally{if(hdDocResumenJob_===job)hdDocResumenJob_=null;}
         }
         async function hdDocConsultar_(){
             const b=document.getElementById('hdDocConsultar');if(b.disabled)return;
@@ -4232,10 +4250,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         let documentoOriginalEnEdicion_ = '';
         async function openDocFormModal(idx = null) {
-            if(idx===null && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && hdDatosSesionToken_!==window.hidraSessionToken){
-                const token=window.hidraSessionToken;
-                try{const r=await postGateway({action:'hdDocCatalogs'});if(token!==window.hidraSessionToken)return;Object.assign(appData,r.Catalogos);}
-                catch(e){hdAviso171_('No se pudieron cargar los catálogos.','error',String(e.message||e));return;}
+            if(idx===null && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && hdDocCatalogosToken_!==window.hidraSessionToken){
+                try{const ok=await hdAsegurarCatalogosDocumento_();if(!ok)return;}
+                catch(e){hdAviso171_('No se pudieron cargar los catálogos necesarios para el formulario.','error',String(e.message||e));return;}
             }
             if (!currentUser || hdRolDocJS_(currentUser.tipo) === 'Visita') return;
             if (idx !== null && !puedeGestionarDocumento(appData.Documentos[idx])) { hdAviso171_('Solo puedes editar expedientes creados por ti o asignados a tu nombre.'); return; }
@@ -5705,42 +5722,42 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           try{await Ampliaciones.enter(mod);await Ampliaciones.openList212('',0,true);}
           catch(err){const target=document.getElementById('amplStatus');if(target)target.textContent='No se pudo abrir el formulario: '+(err.message||err);}
         }
-        let hdExecRun=0,hdExecController_=null;
+        let hdExecRun=0;
         function hdExecText_(id,value){const el=document.getElementById(id);if(el)el.textContent=String(value);}
-        function hdExecVigente_(job,token){return job===hdExecRun&&token===window.hidraSessionToken&&!document.getElementById('tab-ejecutivo')?.classList.contains('hidden');}
-        function hdCancelarEjecutivo_(){
-          ++hdExecRun;
-          if(hdExecController_){hdExecController_.abort();hdExecController_=null;}
-        }
         
         async function hdRenderExecutive(){
-          if(hdExecController_)hdExecController_.abort();
-          const controller=new AbortController();
-          hdExecController_=controller;
-          const signal=controller.signal,token=window.hidraSessionToken,job=++hdExecRun;
+          const job=++hdExecRun;
           const canDoc=hdPuedeModulo_('Documentos'),canAmpl=hdAccesoAmpliaciones_();
-          const docs=canDoc&&hdDatosSesionToken_===token&&Array.isArray(appData?.Documentos)?appData.Documentos:null;
-          hdExecText_('hdKpiDocumentos',docs?docs.length.toLocaleString('es-PE'):(canDoc&&hdTotalInicial_!==null?Number(hdTotalInicial_).toLocaleString('es-PE'):'—'));
+          hdExecText_('hdKpiDocumentos',canDoc&&hdTotalInicial_!==null?Number(hdTotalInicial_).toLocaleString('es-PE'):'—');
           hdExecText_('hdKpiOM5',canAmpl?'…':'—');
           hdExecText_('hdKpiUIA',canAmpl?'…':'—');
-          hdExecText_('hdExecutiveStatus',canAmpl?'Consultando contadores de OM5 y UIA…':'Indicadores disponibles.');
-          if(!canAmpl){if(hdExecController_===controller)hdExecController_=null;return;}
+          hdExecText_('hdExecutiveStatus',canAmpl?'Consultando indicadores…':'Indicadores disponibles.');
+          const docJob=canDoc&&hdTotalInicial_===null?postGateway({action:'hdDocSummary'},15000).then(r=>{if(job===hdExecRun){hdTotalInicial_=r.total;hdExecText_('hdKpiDocumentos',Number(r.total).toLocaleString('es-PE'));}}).catch(e=>console.warn('Indicador documental:',e)):Promise.resolve();
+          if(!canAmpl){await docJob;return;}
           try{
-            // Solo se consulta el resumen liviano del servidor. Nunca se descargan
-            // expedientes completos como alternativa para calcular los indicadores.
-            const r=await postGateway({action:'amplSummary'},45000,{signal});
-            if(!hdExecVigente_(job,token))return;
+            let r;
+            const amplJob=(async()=>{
+              try { return await postGateway({action:'amplSummary'},15000); }
+              catch(summaryErr) {
+              // REV131: compatibilidad temporal si el backend todavía no publicó amplSummary.
+              // No ocultar errores de autorización, sesión o red.
+                if (!/Acci[oó]n de ampliaciones desconocida/i.test(String(summaryErr?.message||summaryErr))) throw summaryErr;
+                const [om5,uia]=await Promise.all([hdAsegurarAmpl_('OM5'),hdAsegurarAmpl_('UIA')]);
+                return {success:true,OM5:{total:om5.registros.length},UIA:{total:uia.registros.length}};
+              }
+            })();
+            const [,amplResult]=await Promise.all([docJob,amplJob]);
+            r=amplResult;
+            if(job!==hdExecRun||document.getElementById('tab-ejecutivo')?.classList.contains('hidden'))return;
             if(!r?.OM5||!r?.UIA||!Number.isFinite(Number(r.OM5.total))||!Number.isFinite(Number(r.UIA.total)))throw Error('Respuesta incompleta de indicadores.');
             hdExecText_('hdKpiOM5',Number(r.OM5.total).toLocaleString('es-PE'));
             hdExecText_('hdKpiUIA',Number(r.UIA.total).toLocaleString('es-PE'));
             hdExecText_('hdExecutiveUpdated','Actualizado: '+new Date().toLocaleString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}));
-            hdExecText_('hdExecutiveStatus','Indicadores de OM5 y UIA consultados correctamente.');
+            hdExecText_('hdExecutiveStatus','Indicadores consultados correctamente.');
           }catch(err){
-            if(!hdExecVigente_(job,token)||err?.name==='AbortError')return;
+            if(job!==hdExecRun||document.getElementById('tab-ejecutivo')?.classList.contains('hidden'))return;
             hdExecText_('hdKpiOM5','—');hdExecText_('hdKpiUIA','—');
             hdExecText_('hdExecutiveStatus','No se pudieron cargar los indicadores de ampliaciones: '+String(err.message||err));
-          }finally{
-            if(hdExecController_===controller)hdExecController_=null;
           }
         }
         // Evita que una carga lenta de un módulo deje resaltado el menú
@@ -5767,9 +5784,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
             if (navSeq !== hdTabSwitchSeq_) return;
 
-            // Al salir del Panel Ejecutivo se cancela su lectura pendiente y se
-            // invalida cualquier respuesta tardía, sin interferir con otros módulos.
-            if(tabId!=='ejecutivo'&&!document.getElementById('tab-ejecutivo')?.classList.contains('hidden'))hdCancelarEjecutivo_();
             // Cambiar primero la vista y el estado visual del menú. La lectura
             // general pendiente se realiza después, sin bloquear la navegación.
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
@@ -5805,6 +5819,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             // Gestión de Documentos permanece vacía hasta pulsar Consultar.
             // Los indicadores se calculan al cargar la primera consulta.
             if (tabId === 'ejecutivo') hdRenderExecutive();
+            if (tabId === 'documentos') { hdDocResumen_(); }
             if (['om5','uia'].includes(tabId)) {
                 const work=document.getElementById('amplWorkspace');
                 if(work&&!targetSection.contains(work)){
