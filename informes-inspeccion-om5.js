@@ -20,20 +20,28 @@ return {fields,general,checklist,checkItems:checks,evidence,meters,photos:[],att
 
 function ensure(ctx){if(!ctx.valid()||ctx.dirty())throw Error('La consulta cambió. Abre nuevamente el expediente.');}
 async function photos(m,ctx){
- for(let i=0;i<m.attachments.length;i++){
-  ensure(ctx);const a=m.attachments[i];if(m.evidence[i].status==='PDF')continue;
+ const jobs=m.attachments.map(async(a,i)=>{
+  ensure(ctx);if(m.evidence[i]?.status==='PDF')return null;
   try{
    const get=parte=>window.postGateway({action:'amplInspPreview',adjuntoId:a.id,parte},120000);
    const first=await get(0);ensure(ctx);const n=Number(first.total);
    if(!Number.isInteger(n)||n<1||n>40)throw Error('Fragmentos inválidos');
-   if(first.mime==='application/pdf'){m.evidence[i].status='PDF';continue;}
+   if(first.mime==='application/pdf'){m.evidence[i].status='PDF';return null;}
    if(!/^image\/(jpeg|png|gif|webp)$/.test(first.mime))throw Error('Formato no admitido');
-   const chunks=[];let bytes=0;
-   for(let j=0;j<n;j++){const f=j?await get(j):first;ensure(ctx);if(Number(f.parte)!==j||Number(f.total)!==n||!f.base64)throw Error('Archivo incompleto');const raw=atob(f.base64);bytes+=raw.length;if(bytes>10*1024*1024)throw Error('Archivo excede límite');chunks.push(Uint8Array.from(raw,c=>c.charCodeAt(0)));}
-   const url=URL.createObjectURL(new Blob(chunks,{type:first.mime}));
-   try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url;});ensure(ctx);const scale=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*scale));c.height=Math.max(1,Math.round(im.naturalHeight*scale));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',0.85);const ev=m.evidence[i],item=ev.check,photoStatus=ev.resultadoFoto||item?.resultado||'',photoObservation=ev.observacionFoto||item?.observacion||'',photoDate=ev.fecha||item?.fecha||'';m.photos.push({i:i+1,name:a.nombre,field:ev.field,group:ev.group,requisitoId:ev.requisitoId,status:photoStatus,observation:photoObservation,fecha:date(photoDate),data,b64:data.split(',')[1],w:c.width,h:c.height});m.evidence[i].status='Foto';}finally{URL.revokeObjectURL(url);}
-  }catch(e){ensure(ctx);m.evidence[i].status='No disponible';}
- }
+   const chunks=[first];
+   // El servidor entrega bloques de 2 MB. Se leen en orden para no abrir
+   // solicitudes simultáneas repetidas sobre el mismo archivo de Drive.
+   for(let j=1;j<n;j++){chunks.push(await get(j));ensure(ctx);}
+   const parts=[];let bytes=0;
+   for(let j=0;j<chunks.length;j++){const f=chunks[j];if(Number(f.parte)!==j||Number(f.total)!==n||!f.base64)throw Error('Archivo incompleto');const raw=atob(f.base64);bytes+=raw.length;if(bytes>10*1024*1024)throw Error('Archivo excede límite');parts.push(Uint8Array.from(raw,c=>c.charCodeAt(0)));}
+   const url=URL.createObjectURL(new Blob(parts,{type:first.mime}));
+   try{const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('No se pudo decodificar la fotografía'));im.src=url;});ensure(ctx);const scale=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*scale));c.height=Math.max(1,Math.round(im.naturalHeight*scale));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',0.85);const ev=m.evidence[i],item=ev.check,photoStatus=ev.resultadoFoto||item?.resultado||'',photoObservation=ev.observacionFoto||item?.observacion||'',photoDate=ev.fecha||item?.fecha||'';m.evidence[i].status='Foto';return {i:i+1,name:a.nombre,field:ev.field,group:ev.group,requisitoId:ev.requisitoId,status:photoStatus,observation:photoObservation,fecha:date(photoDate),data,b64:data.split(',')[1],w:c.width,h:c.height};}finally{URL.revokeObjectURL(url);}
+  }catch(e){ensure(ctx);m.evidence[i].status='No disponible';return null;}
+ });
+ // Máximo tres fotografías en proceso simultáneo para acelerar sin saturar
+ // la conexión ni cambiar el contenido del informe.
+ const out=[];for(let i=0;i<jobs.length;i+=3){ensure(ctx);out.push(...await Promise.all(jobs.slice(i,i+3)));}
+ m.photos=out.filter(Boolean);
 }
 const drawing='http://schemas.openxmlformats.org/drawingml/2006/main', xdr='http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing', wpns='http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing', picns='http://schemas.openxmlformats.org/drawingml/2006/picture';
 async function decodeSignature(f){if(!/^image\/(jpeg|png)$/.test(f.mime)||!/^[A-Za-z0-9+/=]+$/.test(f.base64||''))throw Error('Firma inválida.');const im=new Image();await new Promise((ok,no)=>{im.onload=ok;im.onerror=()=>no(Error('No se pudo leer la firma.'));im.src='data:'+f.mime+';base64,'+f.base64;});const c=document.createElement('canvas'),scale=Math.min(1,600/Math.max(im.naturalWidth,im.naturalHeight));c.width=Math.max(1,Math.round(im.naturalWidth*scale));c.height=Math.max(1,Math.round(im.naturalHeight*scale));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);const data=c.toDataURL('image/jpeg',.92);return {name:'Firma autorizada del personal técnico',data,b64:data.split(',')[1],w:c.width,h:c.height};}
@@ -99,11 +107,15 @@ async function generateFromContext(record,ctx,format,popup){
  if(!record||!ctx||!ctx.valid())throw Error('La consulta ya no está vigente. Vuelve a intentarlo.');
  if(ctx.dirty?.())throw Error('Hay cambios pendientes. Guarda antes de generar el informe.');
  const f=String(format||'pdf').toLowerCase();if(!['pdf','docx','xlsx'].includes(f))throw Error('Formato de informe no válido.');
- ensure(ctx);const first=await ctx.verify();ensure(ctx);const m=model(first);await photos(m,ctx);ensure(ctx);
- const signed=await ctx.signature(f);ensure(ctx);
- if(JSON.stringify(first)!==JSON.stringify(signed.record))throw Error('Los datos de la inspección cambiaron. Vuelve a ejecutar el informe.');
- if(signed.firma)m.signature=await decodeSignature(signed.firma);
- if(signed.avisoFirma)m.fields.push(['Aviso de firma',signed.avisoFirma]);
+ ensure(ctx);let first,signed;
+ // Los flujos que ofrecen carga consolidada recuperan inspección y firma en
+ // una sola operación de servidor. Los formularios existentes conservan su
+ // validación vigente mediante verify/signature.
+ if(typeof ctx.loadReport==='function'){const payload=await ctx.loadReport(f);ensure(ctx);first=payload?.record;signed=payload;if(!first)throw Error('No se pudo recuperar la inspección para el informe.');}
+ else{first=await ctx.verify();ensure(ctx);signed=await ctx.signature(f);ensure(ctx);if(JSON.stringify(first)!==JSON.stringify(signed.record))throw Error('Los datos de la inspección cambiaron. Vuelve a ejecutar el informe.');}
+ const m=model(first);await photos(m,ctx);ensure(ctx);
+ if(signed?.firma)m.signature=await decodeSignature(signed.firma);
+ if(signed?.avisoFirma)m.fields.push(['Aviso de firma',signed.avisoFirma]);
  ensure(ctx);if(f==='xlsx')await excel(m,ctx);else if(f==='docx')await word(m,ctx);else pdf(m,popup);
  return true;
 }

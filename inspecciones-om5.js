@@ -393,19 +393,13 @@ async function generateReportFromSearch(expedienteId,format,popup){
  if(!allowed()||!token())throw Error('No tienes permiso para generar informes de inspección OM5.');
  if(!expedienteId)throw Error('No se identificó el expediente OM5.');
  const t=token(),g=generation;
- const result=await window.postGateway({action:'amplInspConsult',expedienteId:String(expedienteId)},120000);
- if(t!==token()||g!==generation)throw Error('La sesión o consulta cambió. Vuelve a intentarlo.');
- if(!Array.isArray(result?.asignaciones))throw Error(result?.message||'No se pudieron recuperar las inspecciones del expediente.');
- const records=result.asignaciones.slice().sort((a,b)=>txt(b.inicio).localeCompare(txt(a.inicio))||txt(b.ultimaOperacion).localeCompare(txt(a.ultimaOperacion)));
- if(!records.length)throw Error('Este expediente no tiene inspecciones registradas para generar un informe.');
- const r=records[0],ctx={
+ const ctx={
   valid:()=>!!t&&allowed()&&t===token()&&g===generation,
   dirty:()=>false,unsaved:()=>false,
-  verify:async()=>{const fresh=await window.postGateway({action:'amplInspConsult',expedienteId:String(expedienteId)},120000);if(t!==token()||g!==generation)throw Error('La sesión o consulta cambió.');const current=(fresh?.asignaciones||[]).find(a=>String(a.id)===String(r.id));if(!current||current.estado!==r.estado||Number(current.version)!==Number(r.version))throw Error('La inspección cambió. Vuelve a ejecutar el informe.');return current;},
-  signature:async(f)=>{const signed=await window.postGateway({action:'hdFirma188Report',datos:JSON.stringify({}),id:r.id,version:r.version,formato:f},120000);if(t!==token()||g!==generation)throw Error('La sesión o consulta cambió.');return signed;}
+  loadReport:async(f)=>{const result=await window.postGateway({action:'amplInspReportData',expedienteId:String(expedienteId),formato:String(f||format||'pdf')},120000);if(t!==token()||g!==generation)throw Error('La sesión o consulta cambió. Vuelve a intentarlo.');return result;}
  };
  if(typeof window.HDInformeOM5?.generateFromContext!=='function')throw Error('El generador institucional de informes no está disponible.');
- return window.HDInformeOM5.generateFromContext(r,ctx,format,popup);
+ return window.HDInformeOM5.generateFromContext({id:String(expedienteId)},ctx,format,popup);
 }
 window.HDInspecciones={consultExpediente:consultExpediente173,generateReportFromSearch,enter,reset,leave:leaveModule,syncPermissions,allowed,admin,supervisor,refreshProcess:loadProcess,canLeave:async()=>{if(busy&&!loading){message('Hay una operación local de inspecciones en curso.');return false;}if(!(await guard()))return false;closeConsult();closePreview();return true;}};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();
