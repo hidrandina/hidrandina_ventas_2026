@@ -6,23 +6,64 @@ function button(text,fn){const b=node('button',text,'hdr221-button');b.type='but
 function dateText(raw){if(!raw)return 'Fecha no disponible';const s=String(raw).trim();const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return `${m[3]}/${m[2]}/${m[1]}`;const d=new Date(s);return Number.isNaN(d.getTime())?s:d.toLocaleDateString('es-PE',{timeZone:'America/Lima'});}
 function dateKey(raw){const s=String(raw||'').trim(),m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);if(m)return Number(m[1]+m[2]+m[3]);const d=new Date(s);return Number.isNaN(d.getTime())?0:d.getTime();}
 function setButtons(disabled){$('tab-revision-om5')?.querySelectorAll('.hdr221-open').forEach(b=>{b.disabled=disabled;if(disabled)b.setAttribute('aria-disabled','true');else b.removeAttribute('aria-disabled');});}
-async function open(id,btn){if(busy)return;const el=$('tab-revision-om5');if(!allowed())throw Error('Sin permiso de revisión.');busy=true;const t=token();setButtons(true);if(btn){btn.classList.add('is-loading');btn.innerHTML='<span class="hdr221-spinner" aria-hidden="true"></span> Procesando…';}
-try{
- // Reutiliza datos ya cargados; si no existen, realiza una única lectura de OM5 sin navegar ni cambiar de pestaña.
- let source=window.Ampliaciones?.getData?.('OM5');
- if(!source||!Array.isArray(source.registros))source=await window.postGateway({action:'amplRead',modulo:'OM5'},110000);
- if(t!==token())throw Error('La sesión cambió durante la consulta.');
- if(!source||!Array.isArray(source.registros))throw Error('No fue posible recuperar los datos del expediente.');
- const found=source.registros.some(r=>String(r.__HD_ID||r.ID_Expediente||r.id||'')===String(id));
- if(!found)throw Error('El expediente no aparece en la lectura vigente de OM5. Actualiza la bandeja e inténtalo nuevamente.');
- if(typeof window.Ampliaciones?.openFromSearch!=='function')throw Error('No está disponible la consulta superpuesta del expediente.');
- window.Ampliaciones.openFromSearch('OM5',String(id),source);
- }catch(e){const msg=node('p',e.message,'hdr221-message');el.append(msg);}finally{busy=false;setButtons(false);if(btn){btn.classList.remove('is-loading');btn.textContent='Revisar';}}}
+async function open(id,btn){
+ if(busy)return;
+ const el=$('tab-revision-om5');
+ if(!allowed())throw Error('Sin permiso de revisión.');
+ busy=true;
+ const t=token();
+ setButtons(true);
+ if(btn){
+  btn.classList.add('is-loading');
+  btn.disabled=true;
+  btn.innerHTML='<span class="hdr221-spinner" aria-hidden="true"></span> Procesando…';
+ }
+ try{
+  const api=window.Ampliaciones;
+  if(typeof api?.refresh!=='function'||typeof api?.getData!=='function'||typeof api?.openFromSearch!=='function'){
+   throw Error('No está disponible la consulta superpuesta del expediente.');
+  }
+  // openFromSearch prioriza el almacén interno STORE sobre los datos recibidos.
+  // Actualizamos ese almacén al hacer clic en Revisar para evitar abrir una copia antigua.
+  const previous=api.getData('OM5');
+  await api.refresh('OM5');
+  if(t!==token())throw Error('La sesión cambió durante la consulta.');
+  const source=api.getData('OM5');
+  if(!source||!Array.isArray(source.registros)||source===previous){
+   throw Error('No se pudo actualizar la información del expediente. Vuelve a intentarlo.');
+  }
+  const found=source.registros.some(r=>String(r.__HD_ID||r.ID_Expediente||r.id||'').trim()===String(id).trim());
+  if(!found)throw Error('El expediente no aparece en la lectura actualizada de OM5. Actualiza la bandeja e inténtalo nuevamente.');
+  api.openFromSearch('OM5',String(id),source);
+ }catch(e){
+  const old=el.querySelector('.hdr221-message-error');
+  if(old)old.remove();
+  const msg=node('p',e?.message||String(e),'hdr221-message hdr221-message-error');
+  el.append(msg);
+ }finally{
+  busy=false;
+  setButtons(false);
+  if(btn){
+   btn.classList.remove('is-loading');
+   btn.disabled=false;
+   btn.textContent='Revisar';
+  }
+ }
+}
 async function load(){const el=$('tab-revision-om5');if(!allowed()||busy)return;const t=token(),n=++seq;el.replaceChildren();const header=node('header',undefined,'hdr221-header');header.append(node('h2','Revisión de expedientes OM5'),button('Actualizar',load));el.append(header);const status=node('p','Consultando expedientes…','hdr221-message');el.append(status);
 try{
- const r=await window.postGateway({action:'hdRevisionOM5List'},60000);if(n!==seq||t!==token()||!allowed())return;if(!Array.isArray(r.rows))throw Error('Respuesta inválida del servidor.');
- // La fecha de registro proviene del proceso de derivación existente; no se modifica el backend.
- let dateRows=[];try{const d=await window.postGateway({action:'amplInspReadProcess',datos:JSON.stringify({process:'derive'})},120000);if(n!==seq||t!==token())return;if(d?.success&&Array.isArray(d.disponibles))dateRows=d.disponibles;}catch(_){dateRows=[];}
+ // Ambas lecturas son independientes: ejecutarlas en paralelo evita sumar sus tiempos de espera.
+ const [listResult,dateResult]=await Promise.allSettled([
+  window.postGateway({action:'hdRevisionOM5List'},60000),
+  window.postGateway({action:'amplInspReadProcess',datos:JSON.stringify({process:'derive'})},120000)
+ ]);
+ if(n!==seq||t!==token()||!allowed())return;
+ if(listResult.status!=='fulfilled')throw listResult.reason||Error('No fue posible consultar la bandeja.');
+ const r=listResult.value;
+ if(!Array.isArray(r?.rows))throw Error('Respuesta inválida del servidor.');
+ // La fecha se obtiene del registro de derivación existente; esta lectura es solo de consulta.
+ const d=dateResult.status==='fulfilled'?dateResult.value:null;
+ const dateRows=d?.success&&Array.isArray(d.disponibles)?d.disponibles:[];
  const dateById=new Map(dateRows.map(x=>[String(x.id||x.expediente?.__HD_ID||''),x.fechaRegistro||'']));
  const rows=r.rows.map(x=>({...x,date:x.date||dateById.get(String(x.id))||''}));
  status.remove();const summary=node('div',undefined,'hdr221-summary');for(const state of ['Pendiente','Observado']){const c=node('div',undefined,'hdr221-card');c.append(node('span',state==='Pendiente'?'Pendientes':'Observados'),node('strong',String(rows.filter(x=>x.state===state).length)));summary.append(c);}el.append(summary);
