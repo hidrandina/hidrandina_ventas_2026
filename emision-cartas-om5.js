@@ -10,7 +10,7 @@ const TYPES=[
  {id:'4',label:'Derivación individual al área técnica'},
  {id:'5',label:'Derivación masiva para ampliaciones'}
 ];
-const S={open:false,loading:false,error:'',data:{registros:[],modalidades:[]},type:'1',mode:'',query:'',field:'todos',selected:[],preview:false,prepared:null,exporting:false,queried:false,requestSeq:0};
+const S={open:false,loading:false,error:'',data:{registros:[],modalidades:[]},type:'1',mode:'',query:'',field:'todos',selected:[],preview:false,prepared:null,exporting:false,buttonBusy:'',queried:false,requestSeq:0};
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
@@ -62,6 +62,7 @@ function renderPreview(){
  }
  html+='</div>';return html;
 }
+function processingLabel(){return '<span style="display:inline-flex;align-items:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="white" stroke-opacity=".35" stroke-width="3"/><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur=".8s" repeatCount="indefinite"/></path></svg>Procesando...</span>';}
 function render(){
  const el=modal(),mount=$('hdCartasMount');if(!mount)return;
  const mass=S.type==='5',list=filtered(),chosen=records().filter(r=>S.selected.includes(r.id)),total=chosen.reduce((a,r)=>a+(Number(r.clientes)||0),0);
@@ -71,12 +72,12 @@ function render(){
  ${mass?`<section class="hd-cartas-mode"><label class="hd-cartas-label">2. Modalidad <span class="hd-cartas-chip">Catálogo dinámico · Menu A</span><select data-field="mode"><option value="">Seleccione una modalidad</option>${(S.data?.modalidades||[]).map(m=>`<option ${norm(S.mode)===norm(m)?'selected':''} value="${esc(m)}">${esc(m)}</option>`).join('')}</select></label></section>`:''}
  <section class="hd-cartas-search"><h3>${mass?'3. Expedientes de la modalidad':'2. Búsqueda de expedientes'}</h3>
  <div class="hd-cartas-search-grid"><input data-field="query" value="${esc(S.query)}" placeholder="Buscar por solicitante, sector, solicitud o dirección">
- <select data-field="field"><option value="todos" ${S.field==='todos'?'selected':''}>Todos los campos</option><option value="solicitud" ${S.field==='solicitud'?'selected':''}>Número de solicitud</option><option value="solicitante" ${S.field==='solicitante'?'selected':''}>Solicitante / nombre</option><option value="sector" ${S.field==='sector'?'selected':''}>Nombre del sector</option><option value="direccion" ${S.field==='direccion'?'selected':''}>Dirección de notificación</option><option value="modalidad" ${S.field==='modalidad'?'selected':''}>Modalidad</option><option value="expediente" ${S.field==='expediente'?'selected':''}>Número de expediente</option></select><button data-action="search" class="hd-cartas-primary" ${S.loading?'disabled':''}>Consultar</button></div>
+ <select data-field="field"><option value="todos" ${S.field==='todos'?'selected':''}>Todos los campos</option><option value="solicitud" ${S.field==='solicitud'?'selected':''}>Número de solicitud</option><option value="solicitante" ${S.field==='solicitante'?'selected':''}>Solicitante / nombre</option><option value="sector" ${S.field==='sector'?'selected':''}>Nombre del sector</option><option value="direccion" ${S.field==='direccion'?'selected':''}>Dirección de notificación</option><option value="modalidad" ${S.field==='modalidad'?'selected':''}>Modalidad</option><option value="expediente" ${S.field==='expediente'?'selected':''}>Número de expediente</option></select><button data-action="search" class="hd-cartas-primary" ${S.loading||S.buttonBusy?'disabled':''}>${S.buttonBusy==='search'?processingLabel():'Consultar'}</button></div>
  <div class="hd-cartas-count">${!S.queried?(mass&&!S.mode?'Seleccione una modalidad para continuar.':'La consulta se ejecutará al pulsar Consultar.'):(list.length+' expedientes encontrados')}</div>
  ${mass&&S.mode&&S.queried?`<div class="hd-cartas-bulk"><span>Seleccionados: <b>${S.selected.length}</b> · Clientes: <b>${total}</b></span><div><button data-action="all" class="hd-cartas-primary" ${!list.some(eligible)?'disabled':''}>Seleccionar todos</button><button data-action="none" class="hd-cartas-secondary">Desmarcar todos</button></div></div>`:''}
  <div class="hd-cartas-list">${!S.queried?'<div class="hd-cartas-empty">'+(mass&&!S.mode?'Seleccione una modalidad y pulse Consultar.':'Pulse Consultar para mostrar los expedientes.')+'</div>':renderRows()}</div></section>
  ${S.selected.length?`<section class="hd-cartas-summary"><b>Expedientes seleccionados: ${S.selected.length}</b>${mass?`<span>Modalidad: ${esc(S.mode)} · Total clientes: ${total}</span>`:''}</section>`:''}
- <section class="hd-cartas-actions"><button data-action="preview" class="hd-cartas-primary" ${!S.selected.length?'disabled':''}>Vista previa</button><button data-action="word" class="hd-cartas-export" ${!S.selected.length||S.exporting?'disabled':''}>${S.exporting?'Generando documento...':'Exportar Word'}</button></section>
+ <section class="hd-cartas-actions"><button data-action="preview" class="hd-cartas-primary" ${!S.selected.length||S.buttonBusy?'disabled':''}>${S.buttonBusy==='preview'?processingLabel():'Vista previa'}</button><button data-action="word" class="hd-cartas-primary" ${!S.selected.length||S.exporting||S.buttonBusy?'disabled':''}>${S.buttonBusy==='word'?processingLabel():'Exportar Word'}</button></section>
  ${S.preview?renderPreview():''}<p class="hd-cartas-footnote">Las observaciones, direcciones, estados, modalidades, clientes y fotografías se recuperan del expediente. No se registra un historial de cartas.</p></div>`;
 }
 function onInput(e){const f=e.target.dataset.field;if(f==='query'){S.query=e.target.value;}}
@@ -188,20 +189,20 @@ async function onClick(e){
  const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;
  if(a==='close')return close();
  if(a==='type'){S.type=String(b.dataset.type||'1');S.mode='';S.selected=[];S.queried=false;S.data={...S.data,registros:[]};S.requestSeq++;S.preview=false;S.prepared=null;render();return;}
- if(a==='search'){if(S.type==='5'&&!S.mode){window.alert('Seleccione una modalidad antes de consultar.');return;}const seq=++S.requestSeq;S.loading=true;S.error='';S.selected=[];S.preview=false;S.prepared=null;S.queried=false;render();try{const r=await api('hdCartasRead',{tipo:S.type,modalidad:S.mode,consulta:S.query,campo:S.field});if(seq!==S.requestSeq||!S.open)return;if(!r?.success||!Array.isArray(r.registros))throw Error(r?.message||'No se pudieron consultar los expedientes.');S.data={registros:r.registros,modalidades:Array.isArray(r.modalidades)?r.modalidades:(S.data?.modalidades||[])};S.queried=true;if(S.type==='5')S.selected=r.registros.filter(eligible).map(x=>x.id);}catch(err){if(seq===S.requestSeq)S.error=err.message||String(err);}finally{if(seq===S.requestSeq){S.loading=false;render();}}return;}
+ if(a==='search'){if(S.type==='5'&&!S.mode){window.alert('Seleccione una modalidad antes de consultar.');return;}const seq=++S.requestSeq;S.buttonBusy='search';S.loading=true;S.error='';S.selected=[];S.preview=false;S.prepared=null;S.queried=false;render();try{const r=await api('hdCartasRead',{tipo:S.type,modalidad:S.mode,consulta:S.query,campo:S.field});if(seq!==S.requestSeq||!S.open)return;if(!r?.success||!Array.isArray(r.registros))throw Error(r?.message||'No se pudieron consultar los expedientes.');S.data={registros:r.registros,modalidades:Array.isArray(r.modalidades)?r.modalidades:(S.data?.modalidades||[])};S.queried=true;if(S.type==='5')S.selected=r.registros.filter(eligible).map(x=>x.id);}catch(err){if(seq===S.requestSeq)S.error=err.message||String(err);}finally{S.buttonBusy='';if(seq===S.requestSeq){S.loading=false;render();}else if(S.open)render();}return;}
  if(a==='all'){S.selected=filtered().filter(eligible).map(r=>r.id);S.preview=false;S.prepared=null;render();return;}
  if(a==='none'){S.selected=[];S.preview=false;S.prepared=null;render();return;}
  if(!['preview','word'].includes(a))return;
  if(!S.selected.length){window.alert('Seleccione al menos un expediente.');return;}
  if(S.type!=='5'&&S.selected.length!==1){window.alert('Seleccione un solo expediente para esta carta.');return;}
  if(S.type==='5'&&!S.mode){window.alert('Seleccione una modalidad.');return;}
- S.exporting=true;S.error='';render();
+ S.buttonBusy=a;S.exporting=true;S.error='';render();
  try{
   const d=await prepareCarta(a!=='preview');
   if(a==='preview'){S.preview=true;render();return;}
   if(a==='word')await buildCartaDocx(d);
  }catch(err){S.error=err.message||String(err);if(typeof window.hdAviso171_==='function')window.hdAviso171_('No se pudo completar la operación.','error',S.error);else window.alert(S.error);}
- finally{S.exporting=false;render();}
+ finally{S.buttonBusy='';S.exporting=false;render();}
 }
 function sync(){bindLaunch();}
 window.HDCartasOM5={open,close,sync};
