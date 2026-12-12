@@ -256,9 +256,10 @@ async function presentSavedOM5(){
    if(t!==token()||g!==generation)return;
    if(r?.success!==true){const e=Error(r?.message||'El servidor no confirmó la presentación.');e.respuestaServidor=r?.success===false;throw e;}
    const updated=r.updatedAssignment;
-   if(!updated||String(updated.id)!==id)throw Error('No se recibió el registro actualizado. Verifica el historial antes de repetir.');
+   if(!updated||String(updated.id)!==id||updated.estado!=='Por revisar'||Number(updated.version)<=Number(version))throw Error('No se recibió el registro actualizado. Verifica el historial antes de repetir.');
    const replace=list=>{if(!Array.isArray(list))return;const i=list.findIndex(x=>String(x.id)===id);if(i>=0)list[i]=updated;};
    replace(data?.asignaciones);replace(processCache.mine?.asignaciones);
+   if(processCache.mine?.asignaciones&&!processCache.mine.asignaciones.some(x=>String(x.id)===id))processCache.mine.asignaciones.push(updated);
    if(processCache.super?.asignaciones){const list=processCache.super.asignaciones;if(list.some(x=>String(x.id)===id))replace(list);else if(supervisor())list.push(updated);}
    dirty=false;draft=null;detailId='';clearPhotoDraft(id).catch(()=>{});
    if(activePage==='ops'&&view==='mine'){const y=window.scrollY;render();requestAnimationFrame(()=>window.scrollTo(0,y));}
