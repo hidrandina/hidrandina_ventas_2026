@@ -237,6 +237,19 @@ function init(){
  const btn=$('hdMemoLaunch');if(!btn)return;
  installMemoButtonStyle();
  configureMobileCamera();
+ // Distribucion local del adjunto: conservar los mismos controles y eventos.
+ const fileInput=$('hdMemoPdf'), fileEye=$('hdMemoLocalOpen');
+ if(fileInput&&fileEye&&fileInput.parentElement){
+  const fileRow=document.createElement('span');
+  fileRow.style.cssText='display:flex;align-items:center;gap:6px;width:100%;min-width:0';
+  fileInput.parentElement.insertBefore(fileRow,fileInput);
+  fileRow.appendChild(fileInput);
+  fileRow.appendChild(fileEye);
+  fileInput.style.flex='1 1 0';
+  fileInput.style.minWidth='0';
+  fileEye.style.flex='0 0 auto';
+  fileEye.style.margin='0';
+ }
  btn.addEventListener('click',()=>{if(!window.hdPuedeModulo_?.('OM5')){alertBox('No tienes permiso para acceder a OM5.','error');return;}open();});$('hdMemoClose').addEventListener('click',close);$('hdMemoRefresh').addEventListener('click',()=>memoButtonOperation($('hdMemoRefresh'),reload));
  $('hdMemoModalidad').addEventListener('change',()=>{selection.clear();resetForm();renderItems();renderMemos();});
  $('hdMemoAll').addEventListener('click',()=>{if(!mayEdit())return;items.forEach(x=>{const id=String(x.__HD_ID);if(associatedCount(id)<4)selection.add(id);});renderItems();});
