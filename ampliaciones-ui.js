@@ -1458,13 +1458,16 @@ document.addEventListener('click',async e=>{
  e.preventDefault();e.stopImmediatePropagation();
  if(om5ConsultandoVisual)return;
  om5ConsultandoVisual=true;
+ const originalNodes=Array.from(b.childNodes);
  const style=document.createElement('style');
  style.textContent=`#tab-om5 #amplConsult.hd-om5-consultando{background:#1555a8!important;color:#fff!important;font-size:0!important;cursor:wait!important;white-space:nowrap}#tab-om5 #amplConsult.hd-om5-consultando>*{display:none!important}#tab-om5 #amplConsult.hd-om5-consultando::before{content:''!important;display:inline-block!important;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;vertical-align:middle;margin-right:6px;animation:hdOm5ConsultarGiro .7s linear infinite}#tab-om5 #amplConsult.hd-om5-consultando::after{content:'Procesando...'!important;font-size:12px!important;vertical-align:middle}@keyframes hdOm5ConsultarGiro{to{transform:rotate(360deg)}}`;
  try{
   document.head.appendChild(style);
   b.classList.add('hd-om5-consultando');
+  b.replaceChildren();
   await refresh('OM5');
  }finally{
+  b.replaceChildren(...originalNodes);
   b.classList.remove('hd-om5-consultando');style.remove();om5ConsultandoVisual=false;
  }
 },true);
