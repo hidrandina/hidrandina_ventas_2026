@@ -6564,7 +6564,7 @@ function displayFollow(report){
 function setExportEnabled(enabled){['hdNumExcel','hdNumMail','hdNumShare'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled})}
 function clearOutput(){++state.render;state.prepared=null;setExportEnabled(false);if(state.chart){state.chart.destroy();state.chart=null;}state.data=null;$('hdNumKpis').innerHTML='';$('hdNumTable').innerHTML='';$('hdNumDetails').hidden=true;$('hdNumStatus').textContent='Selecciona Consultar para calcular el reporte.'}
 function validateDate(){const a=$('hdNumStart').value,b=$('hdNumEnd').value;if(a&&b&&a>b)throw Error('La fecha inicial no puede ser posterior a la fecha final.');return {a,b};}
-async function source(mod){if(!hdPuedeModulo_(mod))throw Error('Sin acceso al módulo '+mod);if(mod==='Documentos'){return {rows:appData.Documentos||[],headers:[]};}let data=await hdAsegurarAmpl_(mod);return {rows:data.registros||[],headers:data.headers||[],data};}
+async function source(mod){if(!hdPuedeModulo_(mod))throw Error('Sin acceso al módulo '+mod);const active=r=>!['anulado','anulada'].includes(norm(get(r,mod==='Documentos'?'Estado':mod==='OM5'?'EstadoExpVentas':'Estado Actual')));if(mod==='Documentos'){return {rows:(appData.Documentos||[]).filter(active),headers:[]};}let data=await hdAsegurarAmpl_(mod);return {rows:(data.registros||[]).filter(active),headers:data.headers||[],data};}
 function recordDate(r,mod){return mod==='Documentos'?docDate(r):firstRequest(r,mod);}
 function filterDates(rows,mod,a,b){if(!a&&!b)return rows;return rows.filter(r=>dateIn(recordDate(r,mod),a,b));}
 function reportData(mod,type,rows){
