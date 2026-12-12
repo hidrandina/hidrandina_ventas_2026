@@ -27,9 +27,28 @@ function alertBox(message,type='info'){
  const el=$('hdMemoStatus');if(!el)return;el.textContent=message;el.dataset.kind=type;
 }
 function setBusy(value){busy=value;const b=$('hdMemoSave');if(b){b.disabled=value||!mayEdit();b.textContent=value?'Guardando memorando…':(editId?'Guardar cambios del memorando':'Grabar memorando para seleccionados');}const d=$('hdMemoDelete');if(d)d.disabled=value||!mayEdit();}
+// Presentación exclusiva de los botones autorizados del panel de memorandos.
+function installMemoButtonStyle(){
+ const style=document.createElement('style');
+ style.textContent=`#hdMemoModal :is(#hdMemoRefresh,#hdMemoAll,#hdMemoNone,#hdMemoLocalOpen,#hdMemoSave,#hdMemoNew,#hdMemoExport,[data-memo-view],[data-memo-pdf],[data-memo-edit],[data-memo-remove]){background:#1555a8!important;color:#fff!important;border-color:#1555a8!important}
+ #hdMemoModal .hd-memo-processing{opacity:1!important;cursor:wait!important}
+ #hdMemoModal .hd-memo-processing::before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;margin-right:7px;vertical-align:-2px;animation:hdMemoSpin .7s linear infinite}
+ @keyframes hdMemoSpin{to{transform:rotate(360deg)}}`;
+ $('hdMemoModal').appendChild(style);
+}
+function memoProcessing(button){
+ if(!button)return ()=>{};
+ const html=button.innerHTML,disabled=button.disabled;
+ button.classList.add('hd-memo-processing');button.disabled=true;button.textContent='Procesando...';
+ return ()=>{button.classList.remove('hd-memo-processing');button.innerHTML=html;button.disabled=disabled;};
+}
+async function memoButtonOperation(button,operation){
+ if(button.disabled)return;
+ const restore=memoProcessing(button);try{return await operation();}finally{restore();}
+}
 function currentData(){return window.Ampliaciones?.getData?.('OM5');}
 function serverError(e){const m=String(e?.message||e||'');return /acci[oó]n de ampliaciones desconocida|unknown action/i.test(m)?'La gestión de memorandos no está disponible. Comuníquese con el administrador. Puede consultar las modalidades, pero no registrar memorandos.':m;}
-function setServerReady(ready){serverReady=!!ready;const b=$('hdMemoSave');if(b){b.disabled=busy||!mayEdit();b.title=serverReady?'Registrar o modificar el memorando':'El servidor no confirmó el módulo de memorandos: pulsa para ver el motivo';}const e=$('hdMemoExport');if(e)e.disabled=false;}
+function setServerReady(ready){serverReady=!!ready;const b=$('hdMemoSave');if(b){b.disabled=busy||!mayEdit();b.title=serverReady?'Registrar o modificar el memorando':'El servidor no confirmó el módulo de memorandos: pulsa para ver el motivo';}const e=$('hdMemoExport');if(e&&!e.classList.contains('hd-memo-processing'))e.disabled=false;}
 function selectModalidad(){const s=$('hdMemoModalidad');return s?.value||'';}
 function associatedCount(id){const n=memos.filter(m=>m.expedientes.some(e=>String(e.id)===String(id))).length;const row=currentData()?.registros?.find(r=>String(r.__HD_ID)===String(id));return n||(!n&&String(row?.MemoEnvioGTmasivo||'').trim()?1:0);}
 function renderModalities(){
@@ -54,12 +73,12 @@ function renderMemos(){
  const mod=selectModalidad(),matched=memos.filter(m=>normalize(m.modalidad)===normalize(mod));
  $('hdMemoHistory').innerHTML=matched.map(m=>'<tr><td>'+esc(m.numero)+'</td><td>'+esc(m.fecha)+'</td><td>'+m.expedientes.length+'</td><td>'+esc(m.asunto)+'</td><td class="hd-memo-actions"><button data-memo-view="'+esc(m.id)+'">Consultar</button>'+(m.archivo?'<button data-memo-pdf="'+esc(m.id)+'">Ver archivo</button>':'')+(mayEdit()?'<button data-memo-edit="'+esc(m.id)+'">Editar</button><button data-memo-remove="'+esc(m.id)+'">Eliminar</button>':'')+'</td></tr>').join('')||'<tr><td colspan="5">Esta modalidad aún no tiene memorandos registrados.</td></tr>';
  $('hdMemoHistory').querySelectorAll('[data-memo-view]').forEach(b=>b.addEventListener('click',()=>viewMemo(b.dataset.memoView)));
- $('hdMemoHistory').querySelectorAll('[data-memo-pdf]').forEach(b=>b.addEventListener('click',()=>showPdf(b.dataset.memoPdf)));
+ $('hdMemoHistory').querySelectorAll('[data-memo-pdf]').forEach(b=>b.addEventListener('click',()=>memoButtonOperation(b,()=>showPdf(b.dataset.memoPdf))));
  $('hdMemoHistory').querySelectorAll('[data-memo-edit]').forEach(b=>b.addEventListener('click',()=>editMemo(b.dataset.memoEdit)));
- $('hdMemoHistory').querySelectorAll('[data-memo-remove]').forEach(b=>b.addEventListener('click',()=>removeMemo(b.dataset.memoRemove)));
+ $('hdMemoHistory').querySelectorAll('[data-memo-remove]').forEach(b=>b.addEventListener('click',()=>removeMemo(b.dataset.memoRemove,b)));
  $('hdMemoCount').textContent=matched.length+' memorandos de esta modalidad';
 }
-function resetForm(){closeLocalPdf();$('hdMemoCamera').value='';editId='';$('hdMemoNumber').value='';$('hdMemoDate').value=(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})();$('hdMemoSubject').value='';$('hdMemoPdf').value='';$('hdMemoSave').textContent='Grabar memorando para seleccionados';$('hdMemoEditNote').textContent='Para registrar un memorando selecciona primero los expedientes de la modalidad.';}
+function resetForm(){closeLocalPdf();$('hdMemoCamera').value='';editId='';$('hdMemoNumber').value='';$('hdMemoDate').value=(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})();$('hdMemoSubject').value='';$('hdMemoPdf').value='';if(!$('hdMemoSave').classList.contains('hd-memo-processing'))$('hdMemoSave').textContent='Grabar memorando para seleccionados';$('hdMemoEditNote').textContent='Para registrar un memorando selecciona primero los expedientes de la modalidad.';}
 async function load(){const result=await api('amplMemoRead');if(!Array.isArray(result.memorandos))throw Error('Respuesta de memorandos incompleta.');memos=result.memorandos;setServerReady(true);}
 async function reload(){
  if(busy)return;
@@ -121,7 +140,7 @@ async function save(){if(busy){alertBox('Ya se está procesando el memorando. Ev
  if(!editId&&!selection.size){alertBox('Selecciona al menos un expediente.','error');return;}if(file){try{checkAttachment(file);}catch(e){alertBox(e.message+' No se ha registrado el memorando.','error');return;}}
  if(!await hdConfirm172_((editId?'¿Confirma que desea guardar los cambios del memorando?':'¿Confirma que desea grabar el memorando en los '+selection.size+' expedientes seleccionados?')))return;
  const cantidadSeleccionada=selection.size,esEdicion=!!editId;
- setBusy(true);let registered=false;
+ setBusy(true);const restore=memoProcessing($('hdMemoSave'));let registered=false;
  try{const payload={operacion:editId?'editar':'agregar',memoId:editId,modalidad:selectModalidad(),numero,fecha,asunto,expedientes:JSON.stringify([...selection])};
   alertBox('Guardando memorando…');const result=await api('amplMemoWrite',payload);registered=true;
   if(file){alertBox('Memorando guardado. Adjuntando archivo…');await uploadAttachment(result.memoId,file);}
@@ -129,13 +148,13 @@ async function save(){if(busy){alertBox('Ya se está procesando el memorando. Ev
   await Promise.all([window.Ampliaciones.refresh('OM5'),load()]);renderModalities();renderItems();renderMemos();resetForm();selection.clear();renderItems();
   alertBox((esEdicion?'Cambios del memorando guardados correctamente.':'Memorando grabado correctamente en '+cantidadSeleccionada+' expedientes.')+(file?' Archivo adjunto guardado correctamente.':''),'success');aviso171(esEdicion?'Memorando masivo actualizado satisfactoriamente.':'Memorando masivo registrado satisfactoriamente.','success',(esEdicion?'':cantidadSeleccionada+' expedientes. ')+(file?'Archivo adjunto guardado.':''));
  }catch(e){alertBox((registered?'El memorando se guardó, pero quedó pendiente el archivo adjunto o la actualización visual. No vuelvas a registrarlo sin consultar el historial. ':'No se pudo guardar. ')+e.message,'error');aviso171(registered?'Memorando guardado con incidencias.':'No se pudo confirmar el guardado del memorando.',registered?'warning':e.respuestaServidor?'error':'uncertain',e.message+' Verifica el historial antes de repetir.');}
- finally{setBusy(false);}
+ finally{restore();setBusy(false);}
 }
-async function removeMemo(id){if(busy||!mayEdit()||!serverReady)return;const m=memos.find(x=>x.id===id);if(!m)return;
+async function removeMemo(id,button){if(busy||!mayEdit()||!serverReady)return;const m=memos.find(x=>x.id===id);if(!m)return;
  if(!await hdConfirm172_('¿Confirma que desea eliminar el memorando '+m.numero+' de '+m.expedientes.length+' expedientes?'))return;
- setBusy(true);try{await api('amplMemoWrite',{operacion:'eliminar',memoId:id,confirmar:'ELIMINAR_MEMORANDO'});
+ setBusy(true);const restore=memoProcessing(button);try{await api('amplMemoWrite',{operacion:'eliminar',memoId:id,confirmar:'ELIMINAR_MEMORANDO'});
  await Promise.all([window.Ampliaciones.refresh('OM5'),load()]);renderItems();renderMemos();if(editId===id)resetForm();alertBox('Memorando eliminado correctamente.','success');aviso171('Memorando masivo eliminado satisfactoriamente.','success');
- }catch(e){alertBox('No se pudo eliminar el memorando: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del memorando.',e.respuestaServidor?'error':'uncertain',e.message);}finally{setBusy(false);}
+ }catch(e){alertBox('No se pudo eliminar el memorando: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del memorando.',e.respuestaServidor?'error':'uncertain',e.message);}finally{restore();setBusy(false);}
 }
 // REV51: un único Excel profesional de la tabla visible "Historial de memorandos".
 // No se crean reportes ni selectores adicionales. Se utiliza el exportador
@@ -147,7 +166,7 @@ function memoReportDate(value){
 async function exportExcel(){
  if(busy){alertBox('Ya se está procesando otra operación.','info');return;}
  const button=$('hdMemoExport');
- const originalText='Descargar Excel';
+ let restore=()=>{};
  try{
   if(typeof hdExcelDescargar_!=='function')throw Error('No se cargó el exportador institucional de Excel.');
   if(!serverReady)throw Error('No se recuperó el historial. Pulsa Actualizar datos.');
@@ -161,8 +180,7 @@ async function exportExcel(){
   const filas=registros.map(m=>[
    m.numero||'',memoReportDate(m.fecha),Array.isArray(m.expedientes)?m.expedientes.length:0,m.asunto||''
   ]);
-  button.disabled=true;
-  button.textContent='Preparando Excel…';
+  restore=memoProcessing(button);
   alertBox('Preparando el historial de memorandos en Excel…');
   const safe=modalidad.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9_-]/gi,'_').slice(0,40);
   await hdExcelDescargar_(
@@ -171,9 +189,9 @@ async function exportExcel(){
    encabezados,filas,
    'Historial_Memorandos_OM5_'+safe+'_'+new Date().toISOString().slice(0,10)+'.xlsx'
   );
-  alertBox('Historial de memorandos preparado en Excel.','success');aviso171('Reporte de memorandos generado satisfactoriamente.','success','Descarga iniciada.');
+  alertBox('');
  }catch(e){alertBox('No se pudo descargar el Excel: '+String(e?.message||e),'error');aviso171('No se pudo generar el Excel.','error',e?.message||e);}
- finally{button.disabled=false;button.textContent=originalText;}
+ finally{restore();}
 }
 function closeLocalPdf(){
  const el=$('hdMemoLocalPreview');if(el)el.hidden=true;
@@ -217,8 +235,9 @@ function configureMobileCamera(){
 }
 function init(){
  const btn=$('hdMemoLaunch');if(!btn)return;
+ installMemoButtonStyle();
  configureMobileCamera();
- btn.addEventListener('click',()=>{if(!window.hdPuedeModulo_?.('OM5')){alertBox('No tienes permiso para acceder a OM5.','error');return;}open();});$('hdMemoClose').addEventListener('click',close);$('hdMemoRefresh').addEventListener('click',reload);
+ btn.addEventListener('click',()=>{if(!window.hdPuedeModulo_?.('OM5')){alertBox('No tienes permiso para acceder a OM5.','error');return;}open();});$('hdMemoClose').addEventListener('click',close);$('hdMemoRefresh').addEventListener('click',()=>memoButtonOperation($('hdMemoRefresh'),reload));
  $('hdMemoModalidad').addEventListener('change',()=>{selection.clear();resetForm();renderItems();renderMemos();});
  $('hdMemoAll').addEventListener('click',()=>{if(!mayEdit())return;items.forEach(x=>{const id=String(x.__HD_ID);if(associatedCount(id)<4)selection.add(id);});renderItems();});
  $('hdMemoNone').addEventListener('click',()=>{selection.clear();renderItems();});
