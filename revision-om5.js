@@ -52,20 +52,10 @@ async function open(id,btn){
 }
 async function load(){const el=$('tab-revision-om5');if(!allowed()||busy)return;const t=token(),n=++seq;el.replaceChildren();const header=node('header',undefined,'hdr221-header');header.append(node('h2','Revisión de expedientes OM5'),button('Actualizar',load));el.append(header);const status=node('p','Consultando expedientes…','hdr221-message');el.append(status);
 try{
- // Ambas lecturas son independientes: ejecutarlas en paralelo evita sumar sus tiempos de espera.
- const [listResult,dateResult]=await Promise.allSettled([
-  window.postGateway({action:'hdRevisionOM5List'},60000),
-  window.postGateway({action:'amplInspReadProcess',datos:JSON.stringify({process:'derive'})},120000)
- ]);
+ const r=await window.postGateway({action:'hdRevisionOM5List'},60000);
  if(n!==seq||t!==token()||!allowed())return;
- if(listResult.status!=='fulfilled')throw listResult.reason||Error('No fue posible consultar la bandeja.');
- const r=listResult.value;
  if(!Array.isArray(r?.rows))throw Error('Respuesta inválida del servidor.');
- // La fecha se obtiene del registro de derivación existente; esta lectura es solo de consulta.
- const d=dateResult.status==='fulfilled'?dateResult.value:null;
- const dateRows=d?.success&&Array.isArray(d.disponibles)?d.disponibles:[];
- const dateById=new Map(dateRows.map(x=>[String(x.id||x.expediente?.__HD_ID||''),x.fechaRegistro||'']));
- const rows=r.rows.map(x=>({...x,date:x.date||dateById.get(String(x.id))||''}));
+ const rows=r.rows.map(x=>({...x,date:x.date||''}));
  status.remove();const summary=node('div',undefined,'hdr221-summary');for(const state of ['Pendiente','Observado']){const c=node('div',undefined,'hdr221-card');c.append(node('span',state==='Pendiente'?'Pendientes':'Observados'),node('strong',String(rows.filter(x=>x.state===state).length)));summary.append(c);}el.append(summary);
  const filters=node('div',undefined,'hdr221-filters'),select=node('select'),search=node('input');[['Todos','Todos'],['Pendientes','Pendiente'],['Observados','Observado']].forEach(([label,value])=>{const o=node('option',label);o.value=value;select.append(o);});select.setAttribute('aria-label','Filtrar estado');search.type='search';search.placeholder='Buscar sector, solicitante o UUEE';search.setAttribute('aria-label','Buscar expediente');filters.append(select,search);el.append(filters);
  const list=node('div',undefined,'hdr221-list');el.append(list);rows.sort((a,b)=>dateKey(b.date)-dateKey(a.date)||String(a.id||'').localeCompare(String(b.id||'')));
