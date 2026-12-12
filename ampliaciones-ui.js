@@ -69,9 +69,21 @@ async function openNewForModule(mod){
  if(!rolesReady())throw Error('No tienes acceso a este módulo.');
  if(!edit())throw Error('No tienes permiso para registrar expedientes.');
  if(activeAmplModule()!==mod)return false;
+ const newButton=mod==='OM5'?$('amplNew'):null;
+ if(newButton?.disabled)return false;
+ const originalNodes=newButton?Array.from(newButton.childNodes):[];
+ let indicatorStyle=null;
  curso=mod;
  update('Preparando formulario de nuevo expediente '+mod+'...');
  try{
+  if(newButton){
+   indicatorStyle=document.createElement('style');
+   indicatorStyle.textContent=`#amplNew.hd-om5-nuevo-procesando{background:#1555a8!important;color:#fff!important;opacity:1!important;cursor:wait!important;white-space:nowrap}#amplNew.hd-om5-nuevo-procesando::before{content:''!important;display:inline-block!important;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;vertical-align:middle;margin-right:6px;animation:hdOm5NuevoGiro .7s linear infinite}@keyframes hdOm5NuevoGiro{to{transform:rotate(360deg)}}`;
+   document.head.appendChild(indicatorStyle);
+   newButton.disabled=true;
+   newButton.classList.add('hd-om5-nuevo-procesando');
+   newButton.textContent='Procesando...';
+  }
   const ready=await ensureFormMeta212(mod);
   if(!ready||activeAmplModule()!==mod)return false;
   curso=mod;
@@ -80,6 +92,13 @@ async function openNewForModule(mod){
  }catch(e){
   if(activeAmplModule()===mod)update('No se pudo preparar el formulario '+mod+': '+(e.message||e));
   throw e;
+ }finally{
+  if(newButton){
+   newButton.replaceChildren(...originalNodes);
+   newButton.classList.remove('hd-om5-nuevo-procesando');
+   newButton.disabled=false;
+   indicatorStyle?.remove();
+  }
  }
 }
 async function openList212(rid,stage=0,editable=false){
