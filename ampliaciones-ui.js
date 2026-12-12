@@ -1450,6 +1450,24 @@ function openFromSearch(mod,rid,data){
   // Las etapas 1, 3, 4 y 5 permanecen disponibles únicamente en consulta.
   return open(String(rid),1,true,null,null,null,null,false,true);
 }
+// Indicador exclusivo del botón Consultar de Gestión de expedientes OM5.
+let om5ConsultandoVisual=false;
+document.addEventListener('click',async e=>{
+ const b=e.target.closest?.('#amplConsult');
+ if(!b||activeAmplModule()!=='OM5')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(om5ConsultandoVisual)return;
+ om5ConsultandoVisual=true;
+ const style=document.createElement('style');
+ style.textContent=`#tab-om5 #amplConsult.hd-om5-consultando{background:#1555a8!important;color:#fff!important;font-size:0!important;cursor:wait!important;white-space:nowrap}#tab-om5 #amplConsult.hd-om5-consultando>*{display:none!important}#tab-om5 #amplConsult.hd-om5-consultando::before{content:''!important;display:inline-block!important;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;vertical-align:middle;margin-right:6px;animation:hdOm5ConsultarGiro .7s linear infinite}#tab-om5 #amplConsult.hd-om5-consultando::after{content:'Procesando...'!important;font-size:12px!important;vertical-align:middle}@keyframes hdOm5ConsultarGiro{to{transform:rotate(360deg)}}`;
+ try{
+  document.head.appendChild(style);
+  b.classList.add('hd-om5-consultando');
+  await refresh('OM5');
+ }finally{
+  b.classList.remove('hd-om5-consultando');style.remove();om5ConsultandoVisual=false;
+ }
+},true);
 window.Ampliaciones={
   getData:mod=>STORE[mod],
   openFromSearch,
