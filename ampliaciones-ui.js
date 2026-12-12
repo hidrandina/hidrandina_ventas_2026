@@ -1471,6 +1471,27 @@ document.addEventListener('click',async e=>{
   b.classList.remove('hd-om5-consultando');style.remove();om5ConsultandoVisual=false;
  }
 },true);
+// Indicador exclusivo del botón Consultar de Gestión de expedientes UIA.
+let uiaConsultandoVisual=false;
+document.addEventListener('click',async e=>{
+ const b=e.target.closest?.('#amplConsult');
+ if(!b||activeAmplModule()!=='UIA')return;
+ e.preventDefault();e.stopImmediatePropagation();
+ if(uiaConsultandoVisual)return;
+ uiaConsultandoVisual=true;
+ const originalNodes=Array.from(b.childNodes);
+ const style=document.createElement('style');
+ style.textContent=`#tab-uia #amplConsult.hd-uia-consultando{background:#1555a8!important;color:#fff!important;font-size:0!important;cursor:wait!important;white-space:nowrap}#tab-uia #amplConsult.hd-uia-consultando>*{display:none!important}#tab-uia #amplConsult.hd-uia-consultando::before{content:''!important;display:inline-block!important;width:12px;height:12px;border:2px solid rgba(255,255,255,.45);border-top-color:#fff;border-radius:50%;vertical-align:middle;margin-right:6px;animation:hdUiaConsultarGiro .7s linear infinite}#tab-uia #amplConsult.hd-uia-consultando::after{content:'Procesando...'!important;font-size:12px!important;vertical-align:middle}@keyframes hdUiaConsultarGiro{to{transform:rotate(360deg)}}`;
+ try{
+  document.head.appendChild(style);
+  b.classList.add('hd-uia-consultando');
+  b.replaceChildren();
+  await refresh('UIA');
+ }finally{
+  b.replaceChildren(...originalNodes);
+  b.classList.remove('hd-uia-consultando');style.remove();uiaConsultandoVisual=false;
+ }
+},true);
 window.Ampliaciones={
   getData:mod=>STORE[mod],
   openFromSearch,
