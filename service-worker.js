@@ -34,6 +34,10 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(req, {cache: 'no-store'}));
     return;
   }
+  if (url.pathname.endsWith('/observaciones-om5.js')) {
+    event.respondWith(fetch(req, {cache: 'no-store'}));
+    return;
+  }
   if (url.pathname.endsWith('/ampliaciones-ui.js')) {
     event.respondWith(fetch(req, {cache: 'no-store'}));
     return;
