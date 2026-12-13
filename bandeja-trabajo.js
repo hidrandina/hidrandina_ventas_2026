@@ -69,12 +69,12 @@ const configs={
  'Inspecciones OM5':{date:'Fecha de derivación',fields:[['unit','Unidad empresarial'],['mode','Modalidad'],['owner','Técnico responsable'],['state','Estado de inspección'],['condition','Condición de plazo']],cols:[['assigned','Fecha de derivación'],['title','Sector'],['unit','UUEE'],['mode','Modalidad'],['owner','Técnico responsable'],['due','Fecha máxima'],['present','Fecha de presentación'],['state','Estado'],['days','Días restantes'],['condition','Condición de plazo']],file:'Inspecciones_OM5'}
 };
 const cfg=()=>configs[source]||configs.Documentos,fields=()=>cfg().fields.map(x=>x[0]);
-const terms=['Dentro del plazo','Próxima a vencer','Vence hoy','Vencida','Presentada dentro del plazo','Presentada fuera del plazo','Sin plazo','Anulado'];
+const terms=['Dentro de plazo','Fuera de plazo','Atendido dentro de plazo','Atendido fuera de plazo','Sin plazo','Anulado'];
 const states=['Asignado','En proceso','Subsanación documental','Observado','Por revisar','Conforme','Anulado'];
 const docStates=['Pendiente','Pendiente (DCA)','Atendido'];
 const unique=a=>[...new Set(a.filter(Boolean))];
-const metrics=()=>['',...unique(source==='Documentos'?[...docStates,...(catalogs.state||[]),...data.map(r=>r.bucket)]:terms)];
-const color=s=>/atendido|conforme|concluido|registrado|presentada dentro/i.test(s)?'#23784a':/vencid|observado|fuera del plazo|^pendiente$/i.test(s)?'#bd3030':/pendiente|próxima|revisión de expediente|subsanación/i.test(s)?'#95671b':/vence hoy/i.test(s)?'#d97706':/por revisar|montaje/i.test(s)?'#7651a0':/anulado|sin plazo|sin derivar/i.test(s)?'#64748b':'#1555a8';
+const metrics=()=>['',...unique(source==='Documentos'?[...docStates,...(catalogs.state||[]),...data.map(r=>r.bucket)]:[...terms,...data.map(r=>r.condition)])];
+const color=s=>source==='Inspecciones OM5'&&/fuera de plazo/i.test(s)?'#bd3030':/atendido|conforme|concluido|registrado|presentada dentro/i.test(s)?'#23784a':/vencid|observado|fuera del plazo|^pendiente$/i.test(s)?'#bd3030':/pendiente|próxima|revisión de expediente|subsanación/i.test(s)?'#95671b':/vence hoy/i.test(s)?'#d97706':/por revisar|montaje/i.test(s)?'#7651a0':/anulado|sin plazo|sin derivar/i.test(s)?'#64748b':'#1555a8';
 const fmt=s=>s?s.split('-').reverse().join('/'):'—';
 const dateKeys=['assigned','due','present'];const cols=()=>cfg().cols.map(([k,t])=>[k,k==='assigned'?(dateLabel||cfg().date):t]);
 function disconnect(){if(observer)observer.disconnect();observer=null;consulting=false;consultingRow=null;}
