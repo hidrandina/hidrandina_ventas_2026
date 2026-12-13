@@ -106,7 +106,13 @@ function compactChecklist(r,edit){
 }
 function photoControls(x,v,edit){const enabled=edit&&!!v.resultado,mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;return mobile?`${button('photo-camera','<i class="fa-solid fa-camera"></i>','hdi-outline',`data-id="${esc(x.id)}" ${enabled?'':'disabled'} aria-label="Tomar fotografía"`)}${button('photo-gallery','<i class="fa-regular fa-images"></i>','hdi-outline',`data-id="${esc(x.id)}" ${enabled?'':'disabled'} aria-label="Subir fotografía"`)}`:button('photo-pick','<i class="fa-solid fa-camera"></i> Fotografía','hdi-outline',`data-id="${esc(x.id)}" ${enabled?'':'disabled'}`);}
 function photoRowApproved(r,x,v,edit){const files=[...(r.adjuntos||[]).filter(a=>String(a.requisito)===String(x.id)&&!draft.deletes.includes(a.id)),...draft.uploads.filter(a=>a.requisito===String(x.id))];const enabled=edit&&!!v.resultado;return `<div class="hdi-photo-attachments">${edit?`<input hidden type="file" accept="image/*,.jfif" multiple data-photo-gallery="${esc(x.id)}"><input hidden type="file" accept="image/*" capture="environment" data-photo-camera="${esc(x.id)}">`:''}${files.map(a=>{const saved=!!a.id&&!String(a.id).startsWith('local-'),meta=draft.photoUpdates?.[a.id]||{},photoStatus=meta.resultado||a.resultadoFoto||a.resultado||(!saved?v.resultado:''),photoNote=meta.observacion!==undefined?meta.observacion:(a.observacionFoto||a.observacion||'');return `<span class="hdi-photo-item hdi-photo-item-field">${a.base64?`<img class="hdi-photo-thumb" alt="Miniatura de fotografía" src="data:${esc(a.mime)};base64,${esc(a.base64)}">`:`<i class="fa-regular fa-image hdi-photo-saved-icon" aria-hidden="true"></i>`}<span class="hdi-photo-tools"><span class="hdi-photo-label">${a.base64?'Pendiente':'Fotografía'}</span><span class="hdi-photo-status ${photoStatus==='Conforme'?'is-ok':photoStatus==='Observado'?'is-observed':''}">${photoStatus==='Conforme'?'Conforme':photoStatus==='Observado'?'Observado':'Sin clasificación histórica'}</span><span class="hdi-photo-actions">${button(a.base64?'photo-local':'preview','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(a.id)}" data-mode="evidence" aria-label="Ver fotografía"`)}${edit?button('photo-delete','<i class="fa-regular fa-trash-can"></i>','hdi-danger',`data-id="${esc(a.id)}" aria-label="Eliminar fotografía"`):''}</span></span><input class="hdi-photo-observation" data-photo-note="${esc(a.id)}" maxlength="2000" value="${esc(photoNote)}" placeholder="Observación de la fotografía..." ${edit&&enabled?'':'disabled'}></span>`;}).join('')}</div>`;}
-function renderInspection(r){if(!draft||draft.record.id!==r.id||draft.record.version!==r.version){draft=makeDraft(r);dirty=false;}const edit=canEdit(r),c=draftComplete(),n=r.checklist.filter(x=>draft.checklist[x.id].resultado==='Conforme').length;return panel('03 · Checklist de inspección de campo',`<div class="hdi168-work"><div><b>${esc(label(r))}</b> · ${edit?'En edición':'Solo consulta'}</div>${r.observacion?`<p class="hdi-alert"><b>Observación del supervisor:</b> ${esc(r.observacion)}</p>`:''}<div class="hd-checklist-legend"><span><i class="hd-checklist-vias"></i>Corte de vías</span><span><i class="hd-checklist-ubicacion"></i>Ubicación y manzaneo</span></div><div class="hdi-progress"><div style="width:${r.checklist.length?100*n/r.checklist.length:0}%"></div></div>${compactChecklist(r,edit)}</div>`)+panel('04 · Metrado de redes '+(c?'habilitado':'bloqueado'),`${c?'':'<p class="hdi-alert">Todos los requisitos deben estar conformes antes de registrar los metrados.</p>'}<div class="hdi-filters hdi168-meter">${meters.map(([k,l],i)=>fld(l,inp('hdiMeter-'+k,draft.metrado[k]??'','0','number',`data-hdi-meter="${k}" min="0" max="100000000" step="${[0,4].includes(i)?'any':'1'}" ${c&&edit?'':'disabled'}`))).join('')}</div>`)+panel('05 · Fichas de inspección',window.HDFichasOM5.render(r,draft,edit))+panel('06 · Generar informe',report179(r))+`<div class="hdi-actions">${edit?button('save','Guardar avance','hdi-outline')+button('submit','Presentar a supervisión','',canPresentSaved()?'':'disabled'):''}${button('close-detail','Cerrar detalle','hdi-outline')}</div>`;}
+function avisoFicha257(r,edit){
+  if(!edit||!r.plazosOM5?.filas.length)return '';
+  const orden=Ordenes.actual(r,data.hoy);
+  if(orden.visita)return '';
+  return '<p class="hdi-info" role="status">Ampliación '+esc(orden.numero)+' · Guarda una ficha nueva con fotografía. Se conservan las fichas de las atenciones anteriores.</p>';
+}
+function renderInspection(r){if(!draft||draft.record.id!==r.id||draft.record.version!==r.version){draft=makeDraft(r);dirty=false;}const edit=canEdit(r),c=draftComplete(),n=r.checklist.filter(x=>draft.checklist[x.id].resultado==='Conforme').length;return panel('03 · Checklist de inspección de campo',`<div class="hdi168-work"><div><b>${esc(label(r))}</b> · ${edit?'En edición':'Solo consulta'}</div>${r.observacion?`<p class="hdi-alert"><b>Observación del supervisor:</b> ${esc(r.observacion)}</p>`:''}<div class="hd-checklist-legend"><span><i class="hd-checklist-vias"></i>Corte de vías</span><span><i class="hd-checklist-ubicacion"></i>Ubicación y manzaneo</span></div><div class="hdi-progress"><div style="width:${r.checklist.length?100*n/r.checklist.length:0}%"></div></div>${compactChecklist(r,edit)}</div>`)+panel('04 · Metrado de redes '+(c?'habilitado':'bloqueado'),`${c?'':'<p class="hdi-alert">Todos los requisitos deben estar conformes antes de registrar los metrados.</p>'}<div class="hdi-filters hdi168-meter">${meters.map(([k,l],i)=>fld(l,inp('hdiMeter-'+k,draft.metrado[k]??'','0','number',`data-hdi-meter="${k}" min="0" max="100000000" step="${[0,4].includes(i)?'any':'1'}" ${c&&edit?'':'disabled'}`))).join('')}</div>`)+panel('05 · Fichas de inspección',avisoFicha257(r,edit)+window.HDFichasOM5.render(r,draft,edit))+panel('06 · Generar informe',report179(r))+`<div class="hdi-actions">${edit?button('save','Guardar avance','hdi-outline')+button('submit','Presentar a supervisión','',canPresentSaved()?'':'disabled'):''}${button('close-detail','Cerrar detalle','hdi-outline')}</div>`;}
 function notices(rs){const alerts=rs.filter(r=>r.estado!=='Anulado'&&(r.estado==='Asignado'||r.estado==='Observado'||r.estado==='Conforme'||(!timing(r).presented&&timing(r).delta<=2)));if(!alerts.length)return '';return `<details class="hdi-details"><summary>${data.admin?'Alertas de inspecciones':'Alertas de mis inspecciones'} (${alerts.length})</summary><div class="hdi-notice-list">${alerts.slice(0,30).map((r,i)=>`<button type="button" data-hdi-act="notice" data-id="${esc(r.id)}"><i class="fa-solid ${r.estado==='Conforme'?'fa-check-circle':r.estado==='Observado'?'fa-exclamation-circle':r.estado==='Asignado'?'fa-clipboard-list':'fa-clock'}"></i> ${esc((i+1)+'. '+txt(sector(r)))} · ${esc(r.estado==='Conforme'?'Inspección aprobada':r.estado==='Observado'?'Observación del supervisor':r.estado==='Asignado'?'Asignación pendiente de iniciar':timing(r).condition)}${!timing(r).presented?' · '+esc(timing(r).condition):''}</button>`).join('')}</div>${alerts.length>30?'<p class="hdi-muted">Se muestran las primeras 30 alertas; consulta todos los expedientes en la bandeja.</p>':''}</details>`;}
 /* Motor compartido de atención por orden. Todas las fechas se comparan como días calendario. */
 const Ordenes=(()=>{
@@ -131,30 +137,58 @@ const Ordenes=(()=>{
     const c=r.checklist||[];
     return {evaluados:c.filter(x=>['Conforme','Observado'].includes(x.resultado)).length,
       conformes:c.filter(x=>x.resultado==='Conforme').length,total:c.length,
-      metrados:metrado(r.metrado),fichas:(r.adjuntos||[]).filter(ficha).map(a=>({id:a.id,fecha:a.fecha,numero:a.nombre.slice(11,-4)})).sort((a,b)=>b.fecha.localeCompare(a.fecha))};
+      metrados:metrado(r.metrado),fichas:(r.adjuntos||[]).filter(ficha).map(a=>({id:a.id,fecha:a.fecha,numero:a.nombre.slice(11,-4)})).reverse().sort((a,b)=>b.fecha.localeCompare(a.fecha))};
   }
-  // Se congela la evidencia al generar cada ampliación. Una visita posterior no salda la orden previa.
+  // El fin del plazo incluye el día completo. El inicio de una ampliación
+  // incluye el instante de otorgamiento y excluye las fichas ya existentes.
+  function instante(v){
+    const t=String(v||'').replace('T',' ');
+    if(!fechaOk(t.slice(0,10)))return '';
+    if(t.length===10)return t+' 00:00:00';
+    const m=/^(\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d)(:[0-5]\d)?(?:\.\d+)?$/.exec(t);
+    return m?m[1]+(m[2]||':00'):'';
+  }
+  function ultimaFicha(o,prox,fichas,vinculos,hoy){
+    const desde=instante(o.fecha),hasta=prox?instante(prox.fecha):hoy+' 23:59:59';
+    if(!desde||!hasta||desde>hasta)return;
+    const corteReal=o.cierre&&!o.cierre.estimada&&Array.isArray(o.cierre.fichas);
+    const previas=corteReal?new Set(o.cierre.fichas.map(f=>String(f.id))):null;
+    let visita,mayor='';
+    for(const f of fichas){
+      const id=String(f.id||''),orden=vinculos.get(id);
+      if((orden&&orden!==o.id)||(previas&&previas.has(id)))continue;
+      const fecha=instante(f.fecha);
+      if(!fecha||fecha<desde||fecha>hasta||fecha<=mayor)continue;
+      // Un registro histórico sin vínculo ni corte no puede acreditar dos órdenes a la vez.
+      if(o.numero&&!orden&&!corteReal&&fecha===desde)continue;
+      mayor=fecha;visita=f;
+    }
+    return visita;
+  }
   const cache=new WeakMap();
   function evaluar(r,hoy){
     const prev=cache.get(r);
-    if(prev&&prev.v===r.version&&prev.hoy===hoy&&prev.base===r.resumen254)return prev.ordenes;
+    if(prev&&prev.v===r.version&&prev.hoy===hoy&&prev.base===r.resumen254&&prev.plazos===r.plazosOM5)return prev.ordenes;
     const lista=[{id:'inicio',numero:0,fecha:r.inicio,limite:r.limiteOriginal,asignado:r.origen},...r.plazosOM5.filas];
+    const vinculos=new Map(r.plazosOM5.vinculosFicha||[]);
+    const actual=r.resumen254||corte(r);
     const ordenes=lista.map((o,i)=>{
-      const prox=lista[i+1],datos=prox?.cierre||r.resumen254||corte(r),inicio=String(o.fecha||"").slice(0,10);
+      const prox=lista[i+1],datos=prox?.cierre||actual,inicio=String(o.fecha||'').slice(0,10);
       const fin=prox?prox.fecha.slice(0,10):hoy;
-      const visita=datos.fichas.find(f=>f.fecha.slice(0,10)>=inicio&&f.fecha.slice(0,10)<=fin);
+      const visita=ultimaFicha(o,prox,datos.fichas,vinculos,hoy);
       const completa=datos.total===16&&datos.evaluados===16;
       const atendida=!!(completa&&datos.metrados&&visita);
       const comparar=atendida?visita.fecha.slice(0,10):hoy;
       const limite=!prox?r.limite:o.limite;
       const tarde=comparar>limite;
-      return {id:o.id,numero:o.numero,inicio,limite,activa:!prox,fin,visita,estimada:!!prox&&(!prox.cierre||!!datos.estimada),completa,atendida,tarde,
+      return {id:o.id,numero:o.numero,inicio,otorgada:o.fecha,limite,activa:!prox,fin,visita,estimada:!!prox&&(!prox.cierre||!!datos.estimada),completa,atendida,tarde,
         responsable:prox?.responsableCierre||r.responsable,datos,comparar,
         estado:atendida?(tarde?'Atendido fuera de plazo':'Atendido dentro de plazo'):(tarde?'Fuera de plazo':'Dentro de plazo')};
     });
-    cache.set(r,{v:r.version,hoy,ordenes,base:r.resumen254});
+    cache.set(r,{v:r.version,hoy,ordenes,base:r.resumen254,plazos:r.plazosOM5});
     return ordenes;
   }
+
   function actual(r,hoy){const a=evaluar(r,hoy);return a[a.length-1];}
   function vencida(r,hoy){return hoy>actual(r,hoy).limite;}
   return {metrado,ficha,corte,evaluar,actual,vencida,fechaOk};
@@ -163,10 +197,17 @@ const Ordenes=(()=>{
 
 // Las dos bandejas comparten la misma evaluación. Las consultas externas y
 // el dashboard siguen recibiendo el contrato de datos original.
+function estadoPlazo257(o){
+  return o.activa&&!o.atendida?(o.tarde?'Pendiente fuera de plazo':'Pendiente dentro de plazo'):o.estado;
+}
+function fechaHora257(v){
+  const s=String(v||'');
+  return fmt(s.slice(0,10))+(s.length>10?' '+s.slice(11,19):'');
+}
 function tiempo254(r){
   if(!r.plazosOM5||r.estado==='Anulado')return timing(r);
   const t=timing(r),o=Ordenes.actual(r,data.hoy),delta=dayDiff(o.limite,o.comparar);
-  return {...t,condition:o.estado,excess:Math.max(0,-delta),delta,
+  return {...t,condition:estadoPlazo257(o),excess:Math.max(0,-delta),delta,
     plazo:Math.max(0,dayDiff(o.limite,o.inicio)),elapsed:Math.max(0,dayDiff(o.comparar,o.inicio)),
     remaining:o.atendida?0:Math.max(0,delta),presented:o.atendida};
 }
@@ -266,27 +307,27 @@ function fechasCompartidas(r){
    const contexto=leyenda+' desde el '+fmt(o.inicio)+' · '+nombre254(o.responsable);
    fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
    const ayuda='Ver cálculo de '+leyenda.toLowerCase()+' · '+sector(r);
-   const pista=o.estimada?'Histórico estimado':o.atendida?'Ficha del '+fmt(o.visita.fecha.slice(0,10)):o.activa?'Plazo actual':'Desde '+fmt(o.inicio);
-   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+(o.tarde?'hdi-red':'')+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(o.estado+'. '+ayuda)+'">'+o.estado+'</button><small>'+pista+'</small></div>');
+   const pista=o.estimada?'Histórico estimado':o.atendida?'Ficha del '+fmt(o.visita.fecha.slice(0,10)):o.activa?(o.numero&&!o.visita?'Falta nueva ficha':'Plazo actual'):'Desde '+fmt(o.inicio);
+   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+(o.tarde?'hdi-red':'')+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(estadoPlazo257(o)+'. '+ayuda)+'">'+estadoPlazo257(o)+'</button><small>'+pista+'</small></div>');
  }
  return [fechas.join(''),plazos.join('')];
 }
 function verCalculo(id,clave){
  const r=data.asignaciones.find(x=>x.id===id);if(!r)return;const o=Ordenes.evaluar(r,data.hoy).find(x=>x.id===clave);
  if(!o)return;
- const campos=[['Responsable',nombre254(o.responsable)],['Inicio de la orden',fmt(o.inicio)],['Fecha máxima',fmt(o.limite)],
+ const campos=[['Responsable',nombre254(o.responsable)],['Inicio de la orden',fechaHora257(o.otorgada)],['Fecha máxima',fmt(o.limite)],
    ['Checklist',o.datos.evaluados+'/16 evaluados · '+o.datos.conformes+' conformes · '+(o.datos.evaluados-o.datos.conformes)+' observados'],
    ['Metrado',o.datos.metrados?'Válido':'Pendiente o incompleto'],
-   ['Última ficha válida',o.visita?fmt(o.visita.fecha.slice(0,10))+' · '+o.visita.numero:'Sin ficha de esta orden']];
+   ['Última ficha válida',o.visita?fechaHora257(o.visita.fecha)+' · '+o.visita.numero:'Sin ficha de esta orden']];
  const motivo=[];
  if(!o.completa)motivo.push('completar el checklist');
  if(!o.datos.metrados)motivo.push('contar con un metrado válido');
- if(!o.visita)motivo.push('registrar una ficha de esta orden');
+ if(!o.visita)motivo.push(o.numero?'guardar una ficha nueva de esta ampliación':'registrar una ficha de esta orden');
  const cual=o.numero?'Ampliación '+o.numero:'Asignación inicial';
  const texto=o.atendida?'Se compara la fecha de la última ficha válida con la fecha máxima.':'Falta '+motivo.join(' y ')+'. Se compara la fecha actual con la fecha máxima.';
- const mensaje=(o.estimada?'Orden anterior a la actualización. Se reconstruye con los datos disponibles hasta la siguiente ampliación. ':!o.activa?'Se conserva el avance que había al otorgar la siguiente ampliación. ':'')+(o.datos.fichas.some(f=>f.fecha.slice(0,10)<o.inicio)?'Las fichas anteriores al '+fmt(o.inicio)+' se conservan y quedan fuera del cálculo.':'');
+ const mensaje=(o.estimada?'Orden anterior a la actualización. Se reconstruye con los datos disponibles hasta la siguiente ampliación. ':!o.activa?'Se conserva el avance que había al otorgar la siguiente ampliación. ':'')+(o.numero?'Solo cuentan las fichas de esta ampliación guardadas desde el '+fechaHora257(o.otorgada)+'. Las fichas anteriores se conservan en el historial.':'');
  const bloqueado=o.activa&&Ordenes.vencida(r,data.hoy)&&!['Conforme','Por revisar','Anulado'].includes(r.estado);
- dialogo254(cual+' · '+sector(r),'<dl class="cuadro">'+campos.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl><div class="resultado">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(o.estado,o.tarde)+'</div><p>'+esc(texto)+'</p>'+(mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(bloqueado?'<p>Para continuar, solicita una ampliación al supervisor.</p>':''));
+ dialogo254(cual+' · '+sector(r),'<dl class="cuadro">'+campos.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl><div class="resultado">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(estadoPlazo257(o),o.tarde)+'</div><p>'+esc(texto)+'</p>'+(mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(bloqueado?'<p>Para continuar, solicita una ampliación al supervisor.</p>':''));
 }
 // Atendida es una medida de plazo. Puede faltar la subsanación o la presentación.
 function soloConsultaAsignada(r){
@@ -310,12 +351,15 @@ function detalleAsignado(r){
     readDetail(r,undefined,{readOnly:true,checklistPhotos:true,consultaAsignada:true})+
     '<div class="hdi-actions">'+button('close-detail','Cerrar detalle','hdi-outline')+'</div></div>';
 }
+function subsanacion257(r){
+  return r.estado==='Observado'&&stage(r)==='Subsanación de observaciones'&&!!r.plazosOM5?.filas.length;
+}
 function renderMineRow(r,i,f){
  const vencida=Ordenes.vencida(r,data.hoy);
  const titulo=soloConsultaAsignada(r)?'Solo consulta · '+sector(r):'Trabajar en '+sector(r);
  const ojo=button('detail','<i class="fa-regular fa-eye" aria-hidden="true"></i>','hdi-outline','data-id="'+esc(r.id)+'" aria-label="'+esc(titulo)+'" title="'+esc(titulo)+'"');
  const accion=vencida&&!Ordenes.actual(r,data.hoy).atendida?'<span class="cerrado">'+ojo+'<small>Vencida</small></span>':ojo;
- const actividad=esc(stage(r)==='Subsanación documental'?'Subsanación de observaciones de campo':stage(r));
+ const actividad=esc(stage(r)==='Subsanación documental'||subsanacion257(r)?'Subsanación de observaciones de campo':stage(r));
  const continuar=puedeRetomar(r)&&detailId!==r.id?'<br>'+button('retomar','Continuar','hdi-outline','data-id="'+esc(r.id)+'" title="Continuar la inspección pendiente de presentación"'):'';
  return row([esc(f.page*25+i+1),accion,esc(sector(r)),...(data.admin?[esc(r.nombre)]:[]),actividad+continuar,checkResumen(r),fmt(r.inicio),...fechasCompartidas(r)]).replace('<tr>','<tr data-hdi-assignment="'+esc(r.id)+'">');
 }
@@ -565,7 +609,7 @@ const plazosOM5=(()=>{
   }
   return {elegir,actualizar,fechas,gestionar,abrir,leer,guardar,bloquear:ajustar,limpiar,alCambiarSeleccion,operaciones};
 })();
-function renderSuper(){const f=filters.super,rs=currentList(),p=page(rs,f),r=rs.find(x=>x.id===detailId),chosen=data.asignaciones.filter(x=>supPick.has(x.id));const seccionPlazos=plazosOM5.gestionar(chosen);return panel('01 · Filtros de supervisión',`<div class="hdi-filters hdi168-search">${fld('Responsable',sel('hdiPerson',personOptions(),f.person))}${fld('Estado',sel('hdiState',[['','Todos'],...states.map(x=>[x,x])],f.state))}${fld('Actividad',sel('hdiStage',[['','Todas'],...stages.map(x=>[x,x])],f.stage))}${fld('Buscar',inp('hdiQuery',f.q,'Ítem, sector…'))}</div>${periodControls(f)}`)+panel('02 · Expedientes en seguimiento',`<label class="hdi-check"><input type="checkbox" data-hdi-all="super" ${rs.length&&rs.every(r=>supPick.has(r.id))?'checked':''}> Seleccionar todos (${rs.length}) · ${supPick.size} ${supPick.size===1?"seleccionado":"seleccionados"}</label>${tableFit(['Elegir','Ítem','Consulta','Sector','Responsable','Estado / actividad','Checklist','Fecha máxima','Plazo'],p.rs.map((r,i)=>row([`<input type="checkbox" data-hdi-pick="super" data-id="${esc(r.id)}" ${supPick.has(r.id)?'checked':''}>`,esc(f.page*25+i+1),button('detail','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(r.id)}" aria-label="Consultar ${esc(sector(r))}"`),esc(sector(r)),esc(r.nombre),esc((stage(r)==='Subsanación documental'||stage(r)==='Subsanación de observaciones de campo')?'Observado / Subsanación de observaciones de campo':[r.estado,stage(r)].join(' / ')),checkResumen(r),...plazosOM5.fechas(r)])))}${p.foot}`)+(r&&Array.isArray(r.checklist)?'<div id="detalleSuper">'+readDetail(r,rs.findIndex(x=>x.id===r.id)+1,{checklistPhotos:true})+'</div>':'')+seccionPlazos;}
+function renderSuper(){const f=filters.super,rs=currentList(),p=page(rs,f),r=rs.find(x=>x.id===detailId),chosen=data.asignaciones.filter(x=>supPick.has(x.id));const seccionPlazos=plazosOM5.gestionar(chosen);return panel('01 · Filtros de supervisión',`<div class="hdi-filters hdi168-search">${fld('Responsable',sel('hdiPerson',personOptions(),f.person))}${fld('Estado',sel('hdiState',[['','Todos'],...states.map(x=>[x,x])],f.state))}${fld('Actividad',sel('hdiStage',[['','Todas'],...stages.map(x=>[x,x])],f.stage))}${fld('Buscar',inp('hdiQuery',f.q,'Ítem, sector…'))}</div>${periodControls(f)}`)+panel('02 · Expedientes en seguimiento',`<label class="hdi-check"><input type="checkbox" data-hdi-all="super" ${rs.length&&rs.every(r=>supPick.has(r.id))?'checked':''}> Seleccionar todos (${rs.length}) · ${supPick.size} ${supPick.size===1?"seleccionado":"seleccionados"}</label>${tableFit(['Elegir','Ítem','Consulta','Sector','Responsable','Estado / actividad','Checklist','Fecha máxima','Plazo'],p.rs.map((r,i)=>row([`<input type="checkbox" data-hdi-pick="super" data-id="${esc(r.id)}" ${supPick.has(r.id)?'checked':''}>`,esc(f.page*25+i+1),button('detail','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(r.id)}" aria-label="Consultar ${esc(sector(r))}"`),esc(sector(r)),esc(r.nombre),esc((subsanacion257(r)||stage(r)==='Subsanación documental'||stage(r)==='Subsanación de observaciones de campo')?'Observado / Subsanación de observaciones de campo':[r.estado,stage(r)].join(' / ')),checkResumen(r),...plazosOM5.fechas(r)])))}${p.foot}`)+(r&&Array.isArray(r.checklist)?'<div id="detalleSuper">'+readDetail(r,rs.findIndex(x=>x.id===r.id)+1,{checklistPhotos:true})+'</div>':'')+seccionPlazos;}
 function metric(k,n,a,selected=false){return `<button type="button" class="hdi-metric ${selected?'hdi-metric-active':''}" data-hdi-act="${a}" data-kind="${k}"><small>${esc(kinds.find(x=>x[0]===k)?.[1]||k)}</small><strong class="${['late','delayed'].includes(k)?'hdi-red':''}">${n}</strong></button>`;}
 function dashSummaryTable(headers,rows){return table(headers,rows).replace('class="hdi-table-wrap"','class="hdi-table-wrap" style="max-height:none"');}
 // Esta pantalla no comparte datos ni solicitudes con las bandejas operativas.

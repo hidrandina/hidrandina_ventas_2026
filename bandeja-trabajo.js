@@ -72,7 +72,7 @@ const configs={
  'Inspecciones OM5':{date:'Fecha de derivación',fields:[['unit','Unidad empresarial'],['mode','Modalidad'],['owner','Técnico responsable'],['state','Estado de inspección'],['condition','Condición de plazo']],cols:[['assigned','Fecha de derivación'],['title','Sector'],['unit','UUEE'],['mode','Modalidad'],['owner','Técnico responsable'],['due','Fecha máxima'],['present','Fecha de presentación'],['state','Estado'],['days','Días restantes'],['condition','Condición de plazo']],file:'Inspecciones_OM5'}
 };
 const cfg=()=>configs[source]||configs.Documentos,fields=()=>cfg().fields.map(x=>x[0]);
-const terms=['Dentro de plazo','Fuera de plazo','Atendido dentro de plazo','Atendido fuera de plazo','Sin plazo','Anulado'];
+const terms=['Pendiente dentro de plazo','Pendiente fuera de plazo','Atendido dentro de plazo','Atendido fuera de plazo','Sin plazo','Anulado'];
 const states=['Asignado','En proceso','Subsanación documental','Observado','Por revisar','Conforme','Anulado'];
 const docStates=['Pendiente','Pendiente (DCA)','Atendido'];
 const unique=a=>[...new Set(a.filter(Boolean))];
@@ -303,6 +303,11 @@ async function load(action,event){
    if(!authorized.includes(source))throw Error('La sesión ya no tiene acceso a esta fuente.');
    data=r.rows.filter(x=>x.module===source&&String(x.owner||'').trim())
     .sort((a,b)=>(b.assigned||'').localeCompare(a.assigned||'')||String(a.title||'').localeCompare(String(b.title||''),'es'));
+   // Solo para inspecciones. Los días y la atención ya se calcularon en el servidor.
+   if(source==='Inspecciones OM5')for(const row of data){
+    if(row.condition==='Dentro de plazo')row.condition=terms[0];
+    else if(row.condition==='Fuera de plazo')row.condition=terms[1];
+   }
    catalogs=r.catalogs||{};
    dateLabel=r.dateLabel||cfg().date;
    q('[data-period]').textContent='Periodo de consulta: '+dateLabel;
