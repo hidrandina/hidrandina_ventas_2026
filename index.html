@@ -6347,10 +6347,16 @@ async function readZone(){
   const bounds=selection;const source=document.createElement('canvas');source.width=Math.max(1,Math.round(bounds.w*image.naturalWidth));source.height=Math.max(1,Math.round(bounds.h*image.naturalHeight));source.getContext('2d').drawImage(image,bounds.x*image.naturalWidth,bounds.y*image.naturalHeight,bounds.w*image.naturalWidth,bounds.h*image.naturalHeight,0,0,source.width,source.height);
   worker=await window.Tesseract.createWorker('spa',1,{logger:p=>{if(p.status==='recognizing text')st.textContent='Reconociendo área: '+Math.round((p.progress||0)*100)+' %';}});
   const result=await worker.recognize(source);if(request!==photoRequest)return;
-  const raw=String(result.data?.text||'').trim();
-  // Una sola línea seleccionada; el OCR no crea ni selecciona candidatos ficticios.
-  const t=raw.split(/\n/).map(x=>x.trim()).filter(Boolean).join(' ');
-  if(!t){st.textContent='No se reconoció texto. Selecciona una zona más precisa o amplia.';return;}
+  const data=result.data||{};
+  const t=String(data.text||'').trim().replace(/\s+/g,' ');
+  const words=Array.isArray(data.words)?data.words.filter(w=>String(w.text||'').trim()):[];
+  // OCR fotográfico: no trasladar lecturas dudosas al campo de búsqueda.
+  const valid=Number(data.confidence)>=85 && t.length>=2 && t.length<=120 &&
+   /^[\p{L}\p{N}][\p{L}\p{N} .,'’º°ª/()&-]*$/u.test(t) &&
+   (t.match(/[\p{L}\p{N}]/gu)||[]).length/t.length>=0.65 &&
+   !/(?:[^\p{L}\p{N}\s]){3,}/u.test(t) &&
+   words.length>0 && words.every(w=>Number(w.confidence)>=75);
+  if(!valid){source.width=source.height=0;st.textContent='No se detectó texto válido. Selecciona una zona que contenga texto legible.';return;}
   $('hdSmartQuery').value=t;st.textContent='Texto reconocido: «'+t+'». Revísalo y corrígelo antes de pulsar Buscar.';
   source.width=source.height=0;
  }catch(e){if(request===photoRequest)st.textContent='No se pudo reconocer la fotografía: '+(e.message||e);}
