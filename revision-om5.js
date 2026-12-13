@@ -20,10 +20,10 @@ async function open(id,btn){
  }
  try{
   const api=window.Ampliaciones;
-  if(typeof api?.refresh!=='function'||typeof api?.getData!=='function'||typeof api?.openFromSearch!=='function'){
+  if(typeof api?.refresh!=='function'||typeof api?.getData!=='function'||typeof api?.openFromReview!=='function'){
    throw Error('No está disponible la consulta superpuesta del expediente.');
   }
-  // openFromSearch prioriza el almacén interno STORE sobre los datos recibidos.
+  // openFromReview prioriza el almacén interno STORE sobre los datos recibidos.
   // Actualizamos ese almacén al hacer clic en Revisar para evitar abrir una copia antigua.
   const previous=api.getData('OM5');
   await api.refresh('OM5');
@@ -34,7 +34,7 @@ async function open(id,btn){
   }
   const found=source.registros.some(r=>String(r.__HD_ID||r.ID_Expediente||r.id||'').trim()===String(id).trim());
   if(!found)throw Error('El expediente no aparece en la lectura actualizada de OM5. Actualiza la bandeja e inténtalo nuevamente.');
-  api.openFromSearch('OM5',String(id),source);
+  api.openFromReview('OM5',String(id),source);
  }catch(e){
   const old=el.querySelector('.hdr221-message-error');
   if(old)old.remove();

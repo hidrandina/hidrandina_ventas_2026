@@ -1451,6 +1451,13 @@ function ocrLocate(mod,rid){window.switchTab(mod.toLowerCase());curso=mod;NAV[mo
 // Corrección de arranque: no referenciar funciones inexistentes.
 // Mantener intactas las funciones disponibles de OM5, UIA, guardado y adjuntos.
 function openFromSearch(mod,rid,data){
+  return openFromContext(mod,rid,data,false);
+}
+function openFromReview(mod,rid,data){
+  if(mod!=='OM5'||!window.HDMenu214?.canTab('revision-om5'))throw Error('Sin permiso de revisión.');
+  return openFromContext(mod,rid,data,true);
+}
+function openFromContext(mod,rid,data,reviewMode){
   if(mod!=='OM5'&&mod!=='UIA')throw Error('Módulo no válido para búsqueda inteligente.');
   if(!rolesReady())throw Error('No tienes acceso a este módulo.');
   const source=STORE[mod]&&Array.isArray(STORE[mod].registros)?STORE[mod]:data;
@@ -1467,7 +1474,9 @@ function openFromSearch(mod,rid,data){
   if(!row)throw Error('El expediente ya no está disponible en los datos de búsqueda. Vuelve a consultar.');
   // El acceso desde el botón Revisar abre directamente la etapa 2 para edición.
   // Las etapas 1, 3, 4 y 5 permanecen disponibles únicamente en consulta.
-  return open(String(rid),1,true,null,null,null,null,false,true);
+  return reviewMode
+    ? open(String(rid),1,true,null,null,null,null,false,true)
+    : open(String(rid),0,false);
 }
 // Indicador exclusivo del botón Consultar de Gestión de expedientes OM5.
 let om5ConsultandoVisual=false;
@@ -1513,7 +1522,7 @@ document.addEventListener('click',async e=>{
 },true);
 window.Ampliaciones={
   getData:mod=>STORE[mod],
-  openFromSearch,
+  openFromSearch,openFromReview,
   enter,refresh,select,page,search,open,openList212,openNewForModule,close,save,switchStage,
   addDoc,deleteDocField,upload,download,previewSaved,localPreview,closePreview,removeFile,removeExp,
   recognize,ocrCancel,searchOCR,ocrOpen,ocrLocate,ocrAddManual,showOCRImage,resetCrop,
