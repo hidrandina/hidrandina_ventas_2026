@@ -1439,6 +1439,44 @@ body[data-hd-auth-state="login"] #hdSessionRestore {display:none!important;}
 }
 </style>
 
+<style id="hdModalidadInforme270">
+#hdAmplCatInforme270[hidden],#hdAmplCatalogArea .hdm270-label{display:none!important}
+#hdAmplCatalogArea table.hdm270 th:nth-child(3){width:320px}
+#hdAmplCatalogArea table.hdm270 th:last-child{width:212px}
+#hdAmplCatalogArea table.hdm270 input,#hdAmplCatalogArea table.hdm270 select{
+  display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0;
+  min-height:38px;padding:7px 9px;border:1px solid #bfcfe4!important;border-radius:9px!important;
+  background:#fff;color:#193c6d;font-family:inherit;font-weight:600;font-size:13px;line-height:1.35
+}
+#hdAmplCatalogArea table.hdm270 select{cursor:pointer}
+#hdAmplCatalogArea .hdm270-edit>td{background:#eef5ff!important}
+#hdAmplCatalogArea table.hdm270 button:disabled,#hdAmplCatalogArea table.hdm270 select:disabled{cursor:default;opacity:.65}
+#hdAmplCatalogArea .hdm270 button.hdm270-cancel{background:#fff!important;color:#174d94!important;border:1px solid #bdd2ee!important}
+#hdAmplCatalogArea .hdm270 button.hdm270-save,#hdAmplCatalogArea .hdm270 button.hdm270-busy{background:#1555a8!important;color:white!important;border:1px solid #1555a8!important}
+#hdAmplCatalogArea .hdm270 button.hdm270-busy{opacity:1!important;cursor:wait!important}
+#hdAmplCatalogArea button.hdm270-busy::before{content:"";display:inline-block;vertical-align:-2px;width:12px;height:12px;margin-right:6px;border:2px solid #ffffff70;border-top-color:#fff;border-radius:50%;animation:hdm270Spin .75s linear infinite}
+#hdAmplCatalogArea button.hdm270-busy+button{display:none!important}
+@keyframes hdm270Spin{to{transform:rotate(360deg)}}
+@media(max-width:800px){
+ #hdAmplCatalogArea table.hdm270,#hdAmplCatalogArea .hdm270 thead,#hdAmplCatalogArea .hdm270 tbody{display:block;width:100%}
+ #hdAmplCatalogArea table.hdm270 tr{display:grid;grid-template-columns:36px minmax(0,1fr) 86px;align-items:center;border-bottom:1px solid #dce6f3}
+ #hdAmplCatalogArea table.hdm270 th,#hdAmplCatalogArea table.hdm270 td{width:auto!important;min-width:0;overflow-wrap:anywhere;padding:7px 6px!important;border-bottom:0!important}
+ #hdAmplCatalogArea .hdm270 #hdAmplCatInforme270{display:none!important}
+ #hdAmplCatalogArea .hdm270 td:nth-child(3){grid-column:1/3;grid-row:2;text-align:left;padding-top:0!important}
+ #hdAmplCatalogArea .hdm270 td:nth-child(4){grid-column:3;grid-row:1/3;white-space:normal}
+ #hdAmplCatalogArea .hdm270 td[colspan]{grid-column:1/-1}
+ #hdAmplCatalogArea .hdm270 .hdm270-label{display:block!important;font-size:11px;margin:0 0 3px;color:#345173}
+ #hdAmplCatalogArea table.hdm270 select{font-size:12px;padding:7px 3px}
+ #hdAmplCatalogArea table.hdm270 button{display:block;width:100%;padding:6px 2px!important;margin:4px 0!important;font-size:11px}
+ #hdAmplCatalogArea table.hdm270 button.hdm270-busy{font-size:10px;white-space:normal}
+ #hdAmplCatalogArea table.hdm270 button.hdm270-busy::before{display:block;margin:0 auto 3px}
+}
+@media(max-width:389px){
+ #hdAmplCatalogArea .hdm270 td:nth-child(3){grid-column:1/-1}
+ #hdAmplCatalogArea .hdm270 td:nth-child(4){grid-row:1}
+}
+</style>
+
 <style id="hdInsp139Style">
 /* REV139 | Únicamente las nuevas pantallas de inspecciones OM5. */
 #tab-inspecciones-om5,#tab-dash-insp-om5{--hdi-blue:#123775;--hdi-accent:#1657ad;--hdi-border:#d4e0f0;--hdi-text:#18365b;color:var(--hdi-text);min-width:0}
@@ -2174,7 +2212,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
               <div id="hdAmplCatStatus" role="status" aria-live="polite" class="text-sm text-slate-600">Selecciona un catálogo para consultar sus valores.</div>
               <div id="hdAmplCatLegend" hidden class="hd-checklist-legend"><span><i class="hd-checklist-vias"></i>Corte de vías</span><span><i class="hd-checklist-ubicacion"></i>Ubicación y manzaneo</span></div>
               <div class="overflow-x-auto max-h-[55vh] overflow-y-auto border rounded-xl">
-                <table class="w-full text-sm text-left"><thead class="sticky top-0 bg-blue-900 text-white"><tr><th class="p-3">N.º</th><th class="p-3">Valor registrado</th><th class="p-3">Acciones</th></tr></thead><tbody id="hdAmplCatFilas"></tbody></table>
+                <table class="w-full text-sm text-left"><thead class="sticky top-0 bg-blue-900 text-white"><tr><th class="p-3">N.º</th><th class="p-3">Valor registrado</th><th class="p-3" id="hdAmplCatInforme270" hidden>Tipo de informe</th><th class="p-3">Acciones</th></tr></thead><tbody id="hdAmplCatFilas"></tbody></table>
               </div>
               <p class="text-xs text-slate-500">Editar o eliminar un valor del catálogo no modifica automáticamente expedientes anteriores. Departamento, Provincia y Distrito no tienen relación ni filtros jerárquicos.</p>
             </div>
@@ -6722,6 +6760,118 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     if(!docs&&!loaded)load();
   }
   function chosen(){return $('hdAmplCatTipo')?.value||'A';}
+  // REV270. La fila de Modalidad tiene su propio editor. Los catálogos B a K siguen en mutate.
+  let tipos270=[],edicion270=null;
+  const tabla270=()=>$('hdAmplCatFilas').closest('table');
+  function bloquear270(){
+    const area=$('hdAmplCatalogArea'),modo=chosen()==='A';
+    if(!area)return;
+    const ocupado=busy||!!edicion270;
+    $('hdAmplCatTipo').disabled=ocupado;
+    area.querySelector('[onclick="hdAmplCatCargar()"]').disabled=ocupado;
+    area.querySelector('[onclick="hdAmplCatAgregar()"]').disabled=ocupado||(modo&&(!loaded||!tipos270.length));
+    if(!modo)return;
+    for(const el of $('hdAmplCatFilas').querySelectorAll('input,select,button')){
+      el.disabled=busy||!tipos270.length||!!(edicion270&&!el.closest('tr.hdm270-edit'));
+    }
+  }
+  function iniciar270(entrada,tipo){
+    if(!ensureAdmin()||busy||edicion270||chosen()!=='A'||!tipos270.length)return;
+    edicion270={original:entrada,valor:entrada?.valor||'',tipo:tipo??entrada?.tipoInforme??''};
+    render();
+    const fila=$('hdAmplCatFilas').querySelector('.hdm270-edit');
+    fila.querySelector(tipo===undefined?'input':'select').focus({preventScroll:true});
+    if(!entrada)tabla270().parentElement.scrollTop=0;
+    fila.scrollIntoView({block:'nearest'});
+    status('Selecciona el tipo de informe y pulsa Guardar para confirmar.');
+  }
+  function cancelar270(){
+    if(busy)return;
+    edicion270=null;render();status('Se descartaron los cambios.');
+  }
+  function pintarModalidades270(tb,items){
+    const lista=edicion270&&!edicion270.original?[null,...items]:items;
+    if(!lista.length){
+      const celda=tb.insertRow().insertCell();celda.colSpan=4;
+      celda.textContent=loaded?'No hay modalidades registradas.':'Selecciona Actualizar listas.';
+    }
+    lista.forEach((item,i)=>{
+      const editando=!!edicion270&&edicion270.original===item;
+      const tr=tb.insertRow();tr.classList.toggle('hdm270-edit',editando);
+      tr.insertCell().textContent=item?String(i+(lista[0]?1:0)):'+';
+      const celda=tr.insertCell(),campo=tr.insertCell(),acciones=tr.insertCell();
+      if(editando){
+        const nombre=document.createElement('input');
+        nombre.type='text';nombre.maxLength=150;nombre.autocomplete='off';
+        nombre.setAttribute('aria-label','Nombre de la modalidad');nombre.placeholder='Nombre de la modalidad';
+        nombre.value=edicion270.valor;nombre.oninput=()=>{edicion270.valor=nombre.value;};
+        nombre.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();acciones.firstElementChild.click();}};
+        celda.append(nombre);
+        tr.onkeydown=e=>{if(e.key==='Escape'&&!busy){e.preventDefault();cancelar270();}};
+      }else celda.textContent=item.valor;
+      const label=document.createElement('label'),etiqueta=document.createElement('span');
+      etiqueta.textContent='Tipo de informe';etiqueta.className='hdm270-label';
+      const sel=document.createElement('select'),actual=editando?edicion270.tipo:item.tipoInforme||'';
+      sel.setAttribute('aria-label','Tipo de informe de '+(item?.valor||'la nueva modalidad'));
+      const vacio=new Option('Seleccionar…','');vacio.disabled=true;sel.add(vacio);
+      for(const tipo of tipos270)sel.add(new Option(tipo,tipo));
+      if(actual&&!tipos270.includes(actual)){vacio.textContent='Revisar valor en Menu';sel.value='';}
+      else sel.value=actual;
+     sel.title=actual||'Seleccionar tipo de informe';
+      sel.onchange=()=>{
+        if(busy)return;
+        if(editando){edicion270.tipo=sel.value;sel.title=sel.value;}
+        else iniciar270(item,sel.value);
+      };
+      label.append(etiqueta,sel);campo.append(label);
+      function boton(texto,accion,clase){
+        const b=document.createElement('button');b.type='button';b.textContent=texto;
+        b.className=clase;b.onclick=()=>accion(b);acciones.append(b);
+      }
+      if(editando){
+        boton('Guardar',b=>guardar270(item?'editar':'agregar',item,b),'hdm270-save');
+        boton('Cancelar',cancelar270,'hdm270-cancel');
+      }else{
+        boton('Editar',()=>iniciar270(item),'hdm270-edit-btn');
+        boton('Eliminar',b=>guardar270('eliminar',item,b),'hdm270-delete');
+      }
+    });
+    bloquear270();
+  }
+  async function guardar270(op,item,b){
+    if(!ensureAdmin()||busy||chosen()!=='A'||!tipos270.length)return;
+    const baja=op==='eliminar',valor=baja?'':edicion270.valor.trim(),tipo=baja?'':edicion270.tipo;
+    if(!baja&&!valor){status('Ingresa el nombre de la modalidad.',true);b.closest('tr').querySelector('input').focus();return;}
+    if(tipo&&!tipos270.includes(tipo)){status('Elige un tipo de informe de la lista.',true);return;}
+    const sesion=window.hidraSessionToken,prev=b.textContent;
+    busy=true;bloquear270();
+    try{
+      if(baja&&!await hdConfirm172_('¿Eliminar «'+item.valor+'» y su tipo de informe del catálogo? Los expedientes existentes conservarán sus datos.'))return;
+      if(sesion!==window.hidraSessionToken||!ensureAdmin())return;
+      b.classList.add('hdm270-busy');b.textContent='Procesando…';b.setAttribute('aria-busy','true');
+      status('Guardando la modalidad…');
+      const res=await window.postGateway({action:'amplCatalogSave',columna:'A',operacion:op,valor:valor,
+        fila:item?.fila||'',valorAnterior:item?.valor||'',tipoInforme:tipo,tipoInformeAnterior:item?.tipoInforme||''},110000);
+      if(sesion!==window.hidraSessionToken||!isAdmin())return;
+      if(!res?.success||!Array.isArray(res.modalidades))throw Error(res?.message||'Actualiza las listas para verificar si se guardó la modalidad.');
+      data.A=res.modalidades;edicion270=null;
+      // La respuesta contiene las modalidades confirmadas. No descargar las bases de expedientes.
+      if(res.cambioNombre){
+        for(const mod of ['OM5','UIA']){
+          const cat=window.Ampliaciones?.getData?.(mod)?.catalogos;
+          if(Array.isArray(cat?.A))cat.A=data.A.map(x=>x.valor);
+        }
+      }
+      render();status(res.mensaje);hdAviso171_(res.mensaje,'success');
+    }catch(e){
+      if(sesion===window.hidraSessionToken&&isAdmin()){
+        status(e.message||String(e),true);
+        hdAviso171_('No se pudo confirmar el cambio de modalidad.',e.respuestaServidor?'error':'uncertain',e.message||String(e));
+      }
+    }finally{
+      busy=false;b.classList.remove('hdm270-busy');b.textContent=prev;b.removeAttribute('aria-busy');bloquear270();
+    }
+  }
   // REV156: diferenciación visual exclusiva del catálogo K.
   function checklistColor(value){
     const t=String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ');
@@ -6733,6 +6883,11 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     const tb=$('hdAmplCatFilas');if(!tb)return;tb.replaceChildren();
     const entries=data[chosen()]||[];
     const legend=$('hdAmplCatLegend');if(legend)legend.hidden=chosen()!=='K';
+    const modalidad=chosen()==='A';
+    $('hdAmplCatInforme270').hidden=!modalidad;
+    tabla270().classList.toggle('hdm270',modalidad);
+    if(modalidad){pintarModalidades270(tb,entries);return;}
+    bloquear270();
     if(!entries.length){const tr=tb.insertRow(),td=tr.insertCell();td.colSpan=3;td.className='p-4 text-slate-500';td.textContent=loaded?'No hay valores registrados.':'Selecciona Actualizar listas.';return;}
     entries.forEach((entry,i)=>{
       const tr=tb.insertRow();tr.className=i%2?'bg-slate-50':'';
@@ -6745,15 +6900,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     });
   }
   async function load(){
-    if(!ensureAdmin()||busy)return;busy=true;status('Consultando catálogos de ampliaciones...');
+    if(!ensureAdmin()||busy||edicion270)return;busy=true;bloquear270();status('Consultando catálogos de ampliaciones...');
     try{
       const r=await window.postGateway({action:'amplCatalogRead'},110000);
       if(!r||!r.catalogos)throw Error('Respuesta sin catálogos.');
-      data=r.catalogos;loaded=true;window.hdAmplCatReady=true;render();status('Listas actualizadas desde la hoja Menu.');
-    }catch(e){status('No se pudieron consultar los catálogos: '+(e.message||e),true);}finally{busy=false;}
+      tipos270=Array.isArray(r.tiposInforme)?r.tiposInforme:[];
+      data=r.catalogos;loaded=true;window.hdAmplCatReady=true;render();
+      if(!tipos270.length)status('Publica la versión REV270 de Apps Script para configurar los tipos de informe.',true);
+      else status('Listas actualizadas desde la hoja Menu.');
+    }catch(e){status('No se pudieron consultar los catálogos: '+(e.message||e),true);}finally{busy=false;bloquear270();}
   }
   async function mutate(action,entry=null){
     if(!ensureAdmin()||busy)return;
+    if(chosen()==='A'){if(action==='agregar')iniciar270(null);return;}
     const name=LABELS.find(x=>x[0]===chosen())?.[1]||chosen();
     let val='';
     if(action==='agregar'||action==='editar'){
@@ -6762,7 +6921,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
     }else if(action==='eliminar'){
       if(!await hdConfirm172_('¿Eliminar «'+entry.valor+'» del catálogo '+name+'? Los expedientes existentes conservarán sus datos.'))return;
     }
-    busy=true;status('Procesando '+name+'...');
+    busy=true;bloquear270();status('Procesando '+name+'...');
     let confirmed=false, confirmedMessage='';
     try{
       const r=await window.postGateway({action:'amplCatalogSave',columna:chosen(),operacion:action,valor:val,fila:entry?.fila||'',valorAnterior:entry?.valor||''},110000);
@@ -6779,7 +6938,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
       }
       hdAviso171_(confirmedMessage,'success');
     }catch(e){status('No se completó la operación: '+(e.message||e),true);hdAviso171_(confirmed?'Catálogo guardado; no se completó la actualización visual.':'No se pudo confirmar la operación.',confirmed?'warning':e.respuestaServidor?'error':'uncertain',e.message||e);}
-    finally{busy=false;}
+    finally{busy=false;bloquear270();}
   }
   document.addEventListener('DOMContentLoaded',()=>{
     const sel=$('hdAmplCatTipo');if(sel){LABELS.forEach(([k,label])=>{const o=document.createElement('option');o.value=k;o.textContent=k+' · '+label;sel.appendChild(o);});render();}
