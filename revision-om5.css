@@ -23,3 +23,9 @@
 @keyframes hdr221spin{to{transform:rotate(360deg)}}
 #tab-btn-revision-om5{padding-left:32px!important}
 @media(max-width:620px){#tab-revision-om5 .hdr221-header{padding:10px}#tab-revision-om5 h2{font-size:17px}#tab-revision-om5 .hdr221-row{padding:9px;flex-wrap:wrap}#tab-revision-om5 .hdr221-filters select{flex-basis:125px}#tab-revision-om5 .hdr221-meta{gap:5px}}
+
+/* REV267. Identificador documental independiente del estado del expediente. */
+#tab-revision-om5 .hdr267-docs{display:inline-block;vertical-align:middle;white-space:nowrap;margin-inline-start:4px;padding:2px 8px;border-radius:6px;font-size:12px;line-height:1.4;font-weight:700}
+#tab-revision-om5 .hdr267-docs.is-new{color:#1355ab;background:#e9f2ff}
+#tab-revision-om5 .hdr267-docs.is-many{color:#106b45;background:#e4f6ed}
+@media(max-width:620px){#tab-revision-om5 .hdr221-body{flex-basis:100%}#tab-revision-om5 .hdr221-meta{flex-wrap:wrap;white-space:normal;flex:1 1 128px}}

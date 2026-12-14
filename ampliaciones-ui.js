@@ -12,7 +12,7 @@ let curso='OM5',registro=null,etapa=0,ocrCandidates=[],ocrCanceled=false,ocrFile
 // automáticamente cuando STORE recibe un arreglo nuevo y explícitamente si se muta.
 let attachmentIndexCache={mod:'',expedienteId:'',source:null,byField:null,all:null};
 function attachmentIndexFor(mod,expedienteId){
- const source=Array.isArray(sheet(mod).adjuntos)?sheet(mod).adjuntos:[];
+ const source=Array.isArray(formSheet267(mod).adjuntos)?formSheet267(mod).adjuntos:[];
  if(attachmentIndexCache.mod!==mod||attachmentIndexCache.expedienteId!==String(expedienteId)||attachmentIndexCache.source!==source){
   const byField=new Map(),all=[];
   for(const a of source){
@@ -122,7 +122,7 @@ function formAlert(message,type='error',fieldName=''){
 function validateBeforeSave(payload,mod,isNew){
  // Las reglas existentes de edición histórica se conservan. Solo exigir
  // datos base en expedientes nuevos; las solicitudes nuevas siempre llevan fecha.
- const hs=sheet(mod).headers;
+ const hs=formSheet267(mod).headers;
  if(mod==='OM5'&&isNew){
   const missing=om5MissingColumns_();
   if(missing.length)return {message:'No se permite guardar: faltan campos reales de la base OM5 ('+missing.slice(0,6).join(', ')+(missing.length>6?'…':'')+'). Revisa la versión publicada de Apps Script y la estructura de datos. No se ha modificado la base.',field:''};
@@ -132,7 +132,7 @@ function validateBeforeSave(payload,mod,isNew){
   const required=mod==='OM5'?['Solicitante','NombreSector','Departamento','Provincia','Distrito','UUEE','ClientesCaptar']:['Nombre','Direccion','Departamento','Provincia','Distrito'];
   for(const label of required){
    const actual=head(hs,label),k=lookup(label);
-   if(actual && (!k||!String(payload[k]??'').trim()))return {message:'Falta un campo obligatorio: '+(sheet(mod).etiquetas?.[key(actual)]||label)+'.',field:actual};
+   if(actual && (!k||!String(payload[k]??'').trim()))return {message:'Falta un campo obligatorio: '+(formSheet267(mod).etiquetas?.[key(actual)]||label)+'.',field:actual};
   }
  }
  let documents=0;
@@ -156,6 +156,10 @@ function validateBeforeSave(payload,mod,isNew){
  return null;
 }
 const api=async(action,data={})=>{let res=await window.postGateway({action,...data},110000);return res;};
+// REV267. Una ficha de revisión tiene su propia fuente. La lista general permanece completa.
+function formSheet267(mod){
+ return mod==='OM5'&&registro?.reviewMode?registro.reviewMode.data:sheet(mod);
+}
 function sheet(mod){return STORE[mod]||{headers:[],registros:[],adjuntos:[],catalogos:{}};}
 /* REV62. La respuesta de algunas implementaciones contiene los registros pero
    omite o entrega incompletos los encabezados. Recuperarlos de las CLAVES
@@ -207,7 +211,8 @@ function om5MissingColumns_(){
 function section(){return $('tab-'+curso.toLowerCase());}
 function format(v){if(v===null||v===undefined)return '';if(typeof v==='object')return '';return String(v);}
 function fieldsByStage(mod,stage){
- const hs=sheet(mod).headers;
+ const hs=formSheet267(mod).headers;
+ if(mod==='OM5'&&stage===1&&registro?.reviewMode)return hs.filter(registro.reviewMode.isField);
  if(mod==='UIA')return hs.filter(h=>!h.startsWith('__')&&key(h)!=='tipo');
  if(stage===0){
   // Nunca depender de índices fijos si la hoja agregó o reordenó columnas.
@@ -403,7 +408,7 @@ function render(mod){
 function select(idValue){const mod=activeAmplModule();if(!mod)return;curso=mod;NAV[curso].selected=idValue;render(curso);}
 function page(delta){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.page=Math.max(0,n.page+delta);render(curso);}
 function search(){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NAV[curso];n.filter=$('amplSearch').value;n.col=$('amplField').value;n.start=$('amplStart').value;n.end=$('amplEnd').value;n.page=0;render(curso);}
-function valuesOptions(c){let catalog=sheet(curso).catalogos||{},map={Modalidad:'A',TipoSuministro:'B',Departamento:'C',Provincia:'D',Distrito:'E',EstadoExpVentas:'F',EstadoInspeccionVentas:'G',EstadoUMD:'H',EstadoCaptacionClientes:'I',UUEE:'J'};let col=map[Object.keys(map).find(x=>key(x)===key(c))];return col?catalog[col]||[]:[];}
+function valuesOptions(c){let catalog=formSheet267(curso).catalogos||{},map={Modalidad:'A',TipoSuministro:'B',Departamento:'C',Provincia:'D',Distrito:'E',EstadoExpVentas:'F',EstadoInspeccionVentas:'G',EstadoUMD:'H',EstadoCaptacionClientes:'I',UUEE:'J'};let col=map[Object.keys(map).find(x=>key(x)===key(c))];return col?catalog[col]||[]:[];}
 function om5MetradoSoloLectura_(campo){const mod=registro?.mod||curso;return mod==='OM5'&&['redesmt','postesmt','sed','postesbt','redesbt'].includes(key(campo));}
 function om5EstadoInspeccionSoloLectura_(campo){return curso==='OM5'&&!!registro?.id&&key(campo)==='estadoinspeccionventas';}
 function fieldInput(h,value,editable){let date=/^fecha/i.test(key(h)),text=/observac|obs|memo/i.test(key(h)),opts=valuesOptions(h);if(curso==='OM5'&&/^memo(envio|obs)/.test(key(h)))text=false;if(key(h)==='estadoactual'&&curso==='UIA')opts=['Pendiente','Atendido'];const metradoReadonly=om5MetradoSoloLectura_(h);let disabled=editable&&!metradoReadonly&&!om5EstadoInspeccionSoloLectura_(h)?'':'disabled';let val=format(value);
@@ -433,7 +438,7 @@ function om5TieneAvance_(row){
 }
 function om5PendienteInicial_(row,original,rid,pendingFiles){
  if(om5TieneAvance_(row)||om5TieneAvance_(original))return false;
- if((sheet('OM5').adjuntos||[]).some(a=>rid&&String(a.expedienteId)===String(rid)&&!om5RegistroCampo_(a.campo)))return false;
+ if((formSheet267('OM5').adjuntos||[]).some(a=>rid&&String(a.expedienteId)===String(rid)&&!om5RegistroCampo_(a.campo)))return false;
  return !Object.entries(pendingFiles||{}).some(([stage,files])=>(files||[]).some(a=>Number(stage)>0||!om5RegistroCampo_(a.campo)));
 }
 function captureStage(){
@@ -480,7 +485,7 @@ function snapshotStage_(){
  return data;
 }
 function hasUnsavedChanges_(){
- if(!registro?.editable)return false;
+ if(!registro?.editable&&!registro?.reviewMode)return false;
  const modified=Object.entries(registro.drafts||{}).some(([stage,values])=>
   Object.entries(values||{}).some(([k,v])=>{
    const baseline=registro.baselines?.[stage]||{};
@@ -515,14 +520,17 @@ function renderStageTabs(){
 function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,carriedBaselines=null,carriedExpandedDocs=null,carriedPostSaveNew=false,reviewMode=false){
  // Modo Revisar: exclusivamente la etapa 2 (índice 1) es editable.
  // La bandera se conserva al navegar entre etapas y al volver a la etapa 2.
- if(reviewMode)editable=stage===1;
- let row=rid?sheet(curso).registros.find(r=>id(r)===rid):null;
+ if(reviewMode){
+  if(curso!=='OM5'||reviewMode.id!==rid||!window.HDMenu214?.canTab('revision-om5')||!reviewMode.valid())throw Error('Sin permiso de revisión OM5.');
+  editable=stage===1;
+ }
+ let row=rid?(reviewMode?reviewMode.data:sheet(curso)).registros.find(r=>id(r)===rid):null;
  if(rid&&!row){update('Expediente no disponible.');return;}
- if(montaje209()&&editable&&!reviewMode){if(curso!=='OM5'||!rid){update('Sin permiso de edición.');return;}if(stage!==3&&!carriedDrafts)stage=3;if(key(get(row,sheet(curso).headers,'EstadoInspeccionVentas'))!=='conforme'){update('La inspección debe estar conforme antes de editar montaje.');aviso171('La inspección debe estar conforme antes de editar montaje.','warning');return;}}else if(editable&&!edit()){update('Sin permisos de edición.');return;}
+ if(montaje209()&&editable&&!reviewMode){if(curso!=='OM5'||!rid){update('Sin permiso de edición.');return;}if(stage!==3&&!carriedDrafts)stage=3;if(key(get(row,sheet(curso).headers,'EstadoInspeccionVentas'))!=='conforme'){update('La inspección debe estar conforme antes de editar montaje.');aviso171('La inspección debe estar conforme antes de editar montaje.','warning');return;}}else if(!reviewMode&&editable&&!edit()){update('Sin permisos de edición.');return;}
  const drafts=carriedDrafts||{},pendingFiles=carriedFiles||{},baselines=carriedBaselines||{};
  const expandedDocs=carriedExpandedDocs||{};
  const displayRow={...(row||{}),...Object.assign({},...Object.values(drafts))};
- registro={id:rid||'',version:row?row.__HD_VERSION:0,editable:!!editable,stage,row:displayRow,originalRow:row||{},mod:curso,drafts,pendingFiles,baselines,expandedDocs,postSaveNew:!!carriedPostSaveNew,reviewMode:!!reviewMode};
+ registro={id:rid||'',version:row?row.__HD_VERSION:0,editable:!!editable,stage,row:displayRow,originalRow:row||{},mod:curso,drafts,pendingFiles,baselines,expandedDocs,postSaveNew:!!carriedPostSaveNew,reviewMode};
  // REV213: conservar la sesión de edición y los borradores al navegar en consulta.
  if(montaje209()&&stage!==3)editable=false;
  const isNewOM5Entry=curso==='OM5'&&stage===0&&(!rid||!editable||registro.postSaveNew);
@@ -539,7 +547,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
  $('amplModal')?.classList.remove('hd-uia-saved-locked');
  // REV66: identificar la etapa para compactar únicamente el formulario OM5.
  for(let i=0;i<5;i++)$('amplModal')?.classList.toggle('hd-om5-stage-'+i,curso==='OM5'&&stage===i);
- const hs=fieldsByStage(curso,stage),all=sheet(curso).headers,ui=$('amplFormBody');
+ const hs=fieldsByStage(curso,stage),all=formSheet267(curso).headers,ui=$('amplFormBody');
  renderStageTabs();
  $('amplFormTitle').textContent=curso==='UIA'&&registro.postSaveNew?'Nuevo expediente':rid?(editable?'Editar expediente':'Consultar expediente'):'Nuevo expediente';
  // Etiquetas legibles incluso cuando la hoja opcional EtiquetasOM5 no está disponible.
@@ -578,7 +586,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
   if(curso==='UIA'&&!rid&&key(h)==='estadoactual')value='Pendiente';
   if(curso==='OM5'&&editable&&OM5_ESTADOS_INICIALES_.includes(key(h))&&!String(value??'').trim()&&om5PendienteInicial_(displayRow,row,rid,pendingFiles))value='Pendiente';
   const readonlyMemo=curso==='OM5'&&key(h)==='memoenviogtmasivo';
-  out.push(`<label class="hd-ampl-label"><span>${safe(uiLabels[key(h)]||sheet(curso).etiquetas?.[key(h)]||h)}</span>${fieldInput(h,value,editable&&(!montaje209()||montajeCampo209(h)))}</label>`);
+  out.push(`<label class="hd-ampl-label"><span>${safe(uiLabels[key(h)]||formSheet267(curso).etiquetas?.[key(h)]||h)}</span>${fieldInput(h,value,editable&&(!montaje209()||montajeCampo209(h)))}</label>`);
  });
  if(stage===0||curso==='UIA'){
   out.push('<section class="hd-ampl-doc-group"><h4>Solicitudes</h4><div class="hd-ampl-doc-list" id="amplRequests"></div></section>');
@@ -856,7 +864,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
 
 }
 function docGroup(kind){
- let h=sheet(curso).headers;
+ let h=formSheet267(curso).headers;
  const defs={
   sol:{id:'amplRequests',max:MODS[curso].sol,label:'Solicitud',number:'NroSolicitud',date:'FechaSolicitud'},
   res:{id:'amplResolutions',max:MODS[curso].res,label:'Resolución',number:'NroResolución',date:'FechaResolucion'},
@@ -927,9 +935,10 @@ function docs(kind,editable){
  // REV89: las resoluciones son opcionales SOLO antes de introducirlas.
  // Si hay valores en borradores, no deben volver a ocultarse al reconstruir el formulario.
  const populated=Math.max(0,...g.rows.filter(x=>x.v||x.f||x.obs||attachmentsFor(x.num).length).map(x=>x.i));
+ const reviewExpanded=registro.reviewMode&&kind==='obsExp'?Number(registro.expandedDocs?.[kind]||0):0;
  const expanded=(curso==='OM5'&&!registro.id&&registro.stage===0)?Number(registro.expandedDocs?.[kind]||0):0;
  const optionalEmptyRes=kind==='res'&&curso==='OM5'&&!registro.id&&registro.stage===0&&!populated&&!expanded;
- const maxShown=optionalEmptyRes?0:Math.min(g.rows.length,Math.max(1,populated,expanded));
+ const maxShown=optionalEmptyRes?0:Math.min(g.rows.length,Math.max(1,populated,expanded,reviewExpanded));
  const rows=g.rows.map(r=>{
   // REV67: numerar el campo, sin repetir un título encima de cada documento.
   // Se conserva el botón de eliminación para documentos ya registrados.
@@ -953,9 +962,11 @@ function docs(kind,editable){
  if(editable)container.querySelectorAll('.hd-ampl-inline-attachment').forEach(syncInlinePreview);
 }
 function addDoc(kind){
+ if(registro?.reviewMode&&(saving||!registro.editable||kind!=='obsExp'||!registro.reviewMode.valid()))return;
  let rows=[...document.querySelectorAll('[data-doc="'+kind+'"]')],next=rows.find(e=>e.hidden);
  if(!next){update('Se alcanzó el máximo permitido para este tipo.');return;}
  next.hidden=false;
+ if(registro?.reviewMode)registro.expandedDocs[kind]=Number(next.dataset.num);
  if(curso==='OM5'&&!registro.id&&registro.stage===0){
   registro.expandedDocs=registro.expandedDocs||{};
   registro.expandedDocs[kind]=Math.max(Number(registro.expandedDocs[kind]||0),Number(next.dataset.num)||0);
@@ -964,7 +975,7 @@ function addDoc(kind){
  const btn=next.parentElement.querySelector('.hd-ampl-add');if(btn)btn.disabled=!rows.some(e=>e.hidden);
  next.querySelector('input[data-k],textarea[data-k]')?.focus();
 }
-async function deleteDocField(campo){if(montaje209()||!registro?.id||!registro.editable)return;if(!await hdConfirm172_('¿Eliminar '+campo+' y enviar a la papelera TODOS sus adjuntos?'))return;try{let r=await api('amplDeleteDocument',{modulo:curso,expedienteId:registro.id,campo,confirmar:'ELIMINAR_DOCUMENTO'});let rid=registro.id,activeStage=registro.stage,reviewMode=registro.reviewMode;await refresh(curso,false);open(rid,activeStage,true,null,null,null,null,false,reviewMode);formAlert('Documento eliminado correctamente; '+r.adjuntos+' adjunto(s) enviados a papelera.','info');aviso171('Documento eliminado satisfactoriamente.','success',r.adjuntos+' adjunto(s) enviados a papelera.');}catch(e){formAlert('No se pudo eliminar el documento: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del documento.',e.respuestaServidor?'error':'uncertain',e.message)}}
+async function deleteDocField(campo){if(registro?.reviewMode||montaje209()||!registro?.id||!registro.editable)return;if(!await hdConfirm172_('¿Eliminar '+campo+' y enviar a la papelera TODOS sus adjuntos?'))return;try{let r=await api('amplDeleteDocument',{modulo:curso,expedienteId:registro.id,campo,confirmar:'ELIMINAR_DOCUMENTO'});let rid=registro.id,activeStage=registro.stage,reviewMode=registro.reviewMode;await refresh(curso,false);open(rid,activeStage,true,null,null,null,null,false,reviewMode);formAlert('Documento eliminado correctamente; '+r.adjuntos+' adjunto(s) enviados a papelera.','info');aviso171('Documento eliminado satisfactoriamente.','success',r.adjuntos+' adjunto(s) enviados a papelera.');}catch(e){formAlert('No se pudo eliminar el documento: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del documento.',e.respuestaServidor?'error':'uncertain',e.message)}}
 async function close(){
  if(saving){formAlert('El guardado todavía está en curso. No cierres el formulario.','info');return;}
  if((registro?.mod==='OM5'||registro?.mod==='UIA')&&registro.editable&&(!registro.id||registro.postSaveNew)){
@@ -973,7 +984,7 @@ async function close(){
    ?'Una parte del expediente ya se ha grabado. Los datos registrados permanecerán en la base, pero pueden quedar archivos pendientes. ¿Desea salir sin completar el registro?'
    :'El expediente no ha sido grabado. ¿Desea salir sin guardar la información?';
   if(!await hdConfirm172_(question))return;
- }else if(registro?.editable&&!registro.postSaveLocked){
+ }else if((registro?.editable||registro?.reviewMode)&&!registro.postSaveLocked){
   captureStage();
   if(hasUnsavedChanges_()&&!await hdConfirm172_('Hay cambios sin guardar. ¿Cerrar y descartarlos?'))return;
  }
@@ -984,6 +995,8 @@ function collect(){let result={};$('amplFormBody').querySelectorAll('[data-k]').
 async function save(){
  if(saving)return;
  if(!registro?.editable||registro.postSaveLocked||(montaje209()&&registro.stage!==3))return; // Consulta y alta UIA finalizada: nunca permitir segundo guardado.
+ const review=registro.reviewMode;
+ const send=review?review.request:api;
  const button=$('amplSave');
  let savedOnServer=false,serverResult=null;
  try{
@@ -1003,6 +1016,10 @@ async function save(){
   if(validation){formAlert(validation.message,'error',validation.field);aviso171(validation.message,'error');return;}
   const currentStage=registro.stage;
   const fileGroups=Object.entries(registro.pendingFiles).flatMap(([stage,arr])=>(arr||[]).map(item=>({...item,stage:Number(stage)})));
+  if(review&&(!review.valid()||mod!=='OM5'||isNew||registro.stage!==1||
+     Object.keys(payload).some(k=>!review.isField(k))||
+     fileGroups.some(x=>x.stage!==1||!review.isMemo(x.campo))))
+   throw Error('Solo puedes guardar los datos de Revisión de expediente.');
   // REV94: registrar adjuntos anteriores ANTES de subir los nuevos, solo en Editar OM5.
   const replaceIds=((mod==='OM5'||mod==='UIA')&&!isNew&&!registro.postSaveNew)?new Map(fileGroups.map(({campo})=>[key(campo),attachmentsFor(campo).map(a=>String(a.id))])):new Map();
   // Rechazar adjuntos inválidos antes de crear el expediente.
@@ -1014,7 +1031,7 @@ async function save(){
   }
   saving=true;if(button){button.disabled=true;button.textContent='Guardando…';}
   update('Guardando expediente. Permanece en este formulario.');
-  const r=await api('amplSave',{modulo:mod,expedienteId:registro.id,version:registro.version,datos:JSON.stringify(payload),...(mod==='OM5'?{om5AdjuntosEtapasPosteriores:fileGroups.some(a=>a.stage>0||!om5RegistroCampo_(a.campo))?'SI':'NO'}:{})});
+  const r=await send('amplSave',{modulo:mod,expedienteId:registro.id,version:registro.version,datos:JSON.stringify(payload),...(mod==='OM5'?{om5AdjuntosEtapasPosteriores:fileGroups.some(a=>a.stage>0||!om5RegistroCampo_(a.campo))?'SI':'NO'}:{})});
   if(mod==='OM5'&&r?.estadosOM5Automaticos){for(const [k,v] of Object.entries(r.estadosOM5Automaticos)){const actual=head(sheet(mod).headers,k);if(actual&&OM5_ESTADOS_INICIALES_.includes(key(actual)))payload[actual]=v;}}
   else if(mod==='OM5'&&r?.estadoExpedienteAutomatico){const k=head(sheet(mod).headers,'EstadoExpVentas');if(k)payload[k]=r.estadoExpedienteAutomatico;}
   if(!r||!r.expedienteId)throw Error('El servidor no confirmó el ID del expediente. Consulta la lista antes de reintentar.');
@@ -1027,13 +1044,20 @@ async function save(){
   for(let i=0;i<fileGroups.length;i++){
    const {campo,file,stage}=fileGroups[i];update('Guardado confirmado. Subiendo archivo '+(i+1)+' de '+fileGroups.length+': '+file.name);
    try{
-    const uploadedResult=await api('amplUpload',{modulo:mod,expedienteId:r.expedienteId,campo,nombre:file.name,base64:await fileToBase64(file)});
+    const uploadedResult=await send('amplUpload',{modulo:mod,expedienteId:r.expedienteId,campo,nombre:file.name,base64:await fileToBase64(file)});
+    if(review){
+     if(!uploadedResult?.id)throw Error('No se confirmó el adjunto de revisión.');
+     review.data.adjuntos=review.data.adjuntos.concat({id:uploadedResult.id,expedienteId:review.id,campo,nombre:uploadedResult.nombre||file.name});
+    }
     if(mod==='UIA'&&uploadedResult?.id)uploadedUIA.push({id:uploadedResult.id,expedienteId:r.expedienteId,campo,nombre:uploadedResult.nombre||file.name});
     // Retirar el adjunto anterior SOLO tras confirmación de la subida.
     if(!replacedFields.has(key(campo))){
      replacedFields.add(key(campo));
      for(const oldId of (replaceIds.get(key(campo))||[])){
-      try{await api('amplDeleteAdj',{adjuntoId:oldId,confirmar:'SI'});}
+      try{
+       await send('amplDeleteAdj',{adjuntoId:oldId,confirmar:'SI'});
+       if(review)review.data.adjuntos=review.data.adjuntos.filter(a=>String(a.id)!==oldId);
+      }
       catch(e){replaceWarnings.push('No se pudo retirar el archivo anterior de '+campo+': '+e.message);}
      }
     }
@@ -1047,23 +1071,33 @@ async function save(){
   // Leer datos frescos sin cerrar la ventana; la versión y los adjuntos quedan actualizados.
   let refreshed=false;
   try{
-   const fresh=await api('amplRead',{modulo:mod});
-   if(!fresh||!Array.isArray(fresh.registros))throw Error('No se pudo actualizar la lista.');
-   STORE[mod]=normalizeReadData_(mod,{...fresh,_metaLoaded:true});
-   FICHA_CACHE[mod].clear();
-   invalidateAttachmentIndex(mod);
-   // UIA: si la lectura inmediata no refleja todavía un archivo confirmado,
-   // conservar su referencia real devuelta por amplUpload para habilitar Vista previa.
-   if(mod==='UIA'&&uploadedUIA.length){
-    const current=Array.isArray(STORE[mod].adjuntos)?STORE[mod].adjuntos:[];
-    const ids=new Set(current.map(a=>String(a.id)));
-    for(const a of uploadedUIA)if(!ids.has(String(a.id))){current.push(a);ids.add(String(a.id));}
-    STORE[mod].adjuntos=current;
+   if(review){
+    const fresh=await review.read();
+    if(Number(fresh.registros[0].__HD_VERSION)<Number(r.version))throw Error('No se pudo verificar la versión grabada.');
+    review.data=normalizeReadData_('OM5',fresh);
+    syncReview267(review);
+    const state=get(review.data.registros[0],review.data.headers,'EstadoExpVentas');
+    review.report(state);
+    refreshed=true;
+   }else{
+    const fresh=await api('amplRead',{modulo:mod});
+    if(!fresh||!Array.isArray(fresh.registros))throw Error('No se pudo actualizar la lista.');
+    STORE[mod]=normalizeReadData_(mod,{...fresh,_metaLoaded:true});
+    FICHA_CACHE[mod].clear();
     invalidateAttachmentIndex(mod);
+    // UIA: si la lectura inmediata no refleja todavía un archivo confirmado,
+    // conservar su referencia real devuelta por amplUpload para habilitar Vista previa.
+    if(mod==='UIA'&&uploadedUIA.length){
+     const current=Array.isArray(STORE[mod].adjuntos)?STORE[mod].adjuntos:[];
+     const ids=new Set(current.map(a=>String(a.id)));
+     for(const a of uploadedUIA)if(!ids.has(String(a.id))){current.push(a);ids.add(String(a.id));}
+     STORE[mod].adjuntos=current;
+     invalidateAttachmentIndex(mod);
+    }
+    refreshed=true;
+    NAV[mod].selected=r.expedienteId;
+    if(activeAmplModule()===mod){curso=mod;render(mod);}
    }
-   refreshed=true;
-   NAV[mod].selected=r.expedienteId;
-   if(activeAmplModule()===mod){curso=mod;render(mod);}
   }catch(e){
    // El guardado ya está confirmado: nunca reenviarlo automáticamente.
    update(note+' No se pudo refrescar la lista: '+e.message);
@@ -1073,6 +1107,13 @@ async function save(){
    open(r.expedienteId,currentStage,true,null,om5CompleteFlow?unresolvedFiles:null,null,null,isNew||registro.postSaveNew,registro.reviewMode);
   }else{
    // Mantener el editor activo y su versión; descartar los cambios ya guardados.
+   if(review){
+    Object.assign(review.data.registros[0],payload,{__HD_VERSION:r.version});
+    review.report(get(review.data.registros[0],review.data.headers,'EstadoExpVentas'));
+    syncReview267(review);
+    // Si falló la relectura, descartar los selectores ya subidos y conservar solo los pendientes.
+    if(review.valid())open(review.id,1,true,null,unresolvedFiles,null,null,false,review);
+   }
    registro.row={...registro.row,...payload};registro.originalRow={...registro.row};registro.drafts={};
    registro.pendingFiles=om5CompleteFlow?unresolvedFiles:{};
   }
@@ -1090,7 +1131,7 @@ async function save(){
    const detail=failed.map(x=>x.file.name+': '+x.error).concat(replaceWarnings).join('\n');
    formAlert((uiaEditFlow?'Se guardaron los cambios, pero quedan adjuntos pendientes.':mod==='UIA'?'Expediente registrado, pero faltan archivos por adjuntar.':om5EditFlow?'Se guardaron los cambios, pero quedan adjuntos pendientes.':note)+' Revisa los archivos indicados antes de volver a guardar; no repitas una subida confirmada:\n'+detail,'error');
   }else{
-   formAlert(uiaEditFlow?'No se pudo confirmar la actualización completa. Comprueba las advertencias antes de salir.':mod==='UIA'?'Grabación satisfactoria':note+' Puedes continuar editando cualquier etapa o pulsar Cerrar.','info');
+   formAlert(review?note+' Verifica la revisión antes de volver a guardar.':uiaEditFlow?'No se pudo confirmar la actualización completa. Comprueba las advertencias antes de salir.':mod==='UIA'?'Grabación satisfactoria':note+' Puedes continuar editando cualquier etapa o pulsar Cerrar.','info');
   }
   if(r.advertencias?.length)formAlert(note+'\nAdvertencias: '+r.advertencias.join(' | '),'info');
   if(failed.length||replaceWarnings.length||r.advertencias?.length||!refreshed){aviso171('El expediente fue guardado, pero el proceso no se completó totalmente.','warning',[...failed.map(x=>x.file.name+': '+x.error),...replaceWarnings,...(r.advertencias||[]),...(!refreshed?['No se pudo actualizar la lista. Verifica antes de repetir.']:[])].join('\n'));}
@@ -1130,7 +1171,7 @@ function lockSavedNewUIA(){
    Se conserva acceso a adjuntos de otros campos y la carga adicional en edición. */
 const OM5_MEMO_RESPUESTA_FIELDS_=['MemoRespuestaGC','MemoRespGC','MemoInspeccionRespuestaGC','MemoRespuestaInspeccionGC'];
 function inlineAttachmentFields(mod){
- const hs=sheet(mod).headers;
+ const hs=formSheet267(mod).headers;
  const names=new Set();
  const add=(prefix,count)=>{for(let i=1;i<=count;i++){const h=field(hs,prefix,i);if(h)names.add(key(h));}};
  add('NroSolicitud',MODS[mod].sol);
@@ -1151,7 +1192,7 @@ function renderAttachments(){
  const other=attachments.filter(x=>!inline.has(key(x.campo)));
  const otherHtml=other.length?'<h4>Otros archivos vinculados al expediente</h4>'+other.map(x=>
   '<div class="hd-ampl-attach"><span title="'+safe(x.nombre)+'">'+safe(x.nombre)+' ('+safe(x.campo)+')</span><button type="button" onclick="Ampliaciones.previewSaved(\''+safe(x.id)+'\')">Vista previa</button><button type="button" onclick="Ampliaciones.download(\''+safe(x.id)+'\')">Descargar</button>'+
-  (registro.editable&&!montaje209()?'<button type="button" onclick="Ampliaciones.removeFile(\''+safe(x.id)+'\')">Eliminar</button>':'')+'</div>'
+  (registro.editable&&!registro.reviewMode&&!montaje209()?'<button type="button" onclick="Ampliaciones.removeFile(\''+safe(x.id)+'\')">Eliminar</button>':'')+'</div>'
  ).join(''):'';
  // No mostrar una segunda lista de Solicitudes, Resoluciones o Memorandos:
  // su consulta, descarga y eliminación ya están disponibles junto al campo.
@@ -1163,11 +1204,40 @@ function renderAttachments(){
  if(divider)divider.hidden=!show;
 }
 
-async function upload(){if(montaje209()||!registro?.id||!registro?.editable)return;let input=$('amplUploadInput'),campo=$('amplAttachmentField').value;if(!input?.files?.length)return;try{for(let file of input.files){if(file.size>10*1024*1024)throw Error('Archivo mayor de 10 MB: '+file.name);let b64=await fileToBase64(file);await api('amplUpload',{modulo:curso,expedienteId:registro.id,campo,nombre:file.name,base64:b64});}await refresh(curso,false);FICHA_CACHE[curso].clear();registro.row=sheet(curso).registros.find(r=>id(r)===registro.id);renderAttachments();formAlert('Archivos subidos correctamente.','info');aviso171('Archivos adjuntados satisfactoriamente.','success');}catch(e){formAlert('Error al subir archivo: '+e.message,'error');aviso171('No se pudo confirmar la carga completa.','uncertain',e.message+' Verifica los adjuntos antes de repetir.')}}
+async function upload(){if(registro?.reviewMode||montaje209()||!registro?.id||!registro?.editable)return;let input=$('amplUploadInput'),campo=$('amplAttachmentField').value;if(!input?.files?.length)return;try{for(let file of input.files){if(file.size>10*1024*1024)throw Error('Archivo mayor de 10 MB: '+file.name);let b64=await fileToBase64(file);await api('amplUpload',{modulo:curso,expedienteId:registro.id,campo,nombre:file.name,base64:b64});}await refresh(curso,false);FICHA_CACHE[curso].clear();registro.row=sheet(curso).registros.find(r=>id(r)===registro.id);renderAttachments();formAlert('Archivos subidos correctamente.','info');aviso171('Archivos adjuntados satisfactoriamente.','success');}catch(e){formAlert('Error al subir archivo: '+e.message,'error');aviso171('No se pudo confirmar la carga completa.','uncertain',e.message+' Verifica los adjuntos antes de repetir.')}}
 function fileToBase64(file){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error('No se pudo leer archivo'));r.readAsDataURL(file)});}
 async function download(aid){try{let parts=[],r;for(let i=0;;i++){r=await api('amplPreview',{adjuntoId:aid,parte:i});let bin=atob(r.base64),ar=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)ar[j]=bin.charCodeAt(j);parts.push(ar);if(i+1>=r.total)break;}let blob=new Blob(parts,{type:r.mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.nombre;a.target='_blank';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){update(hdAmplArchivoPerdido_(e)?'Archivo perdido':'No se pudo recuperar el adjunto: '+e.message)}}
-async function removeFile(aid){if(montaje209()||!registro?.editable)return;if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?'))return;try{await api('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});captureStage();const activeStage=registro.stage,activeId=registro.id,canEdit=registro.editable,drafts=registro.drafts,pending=registro.pendingFiles,reviewMode=registro.reviewMode;await refresh(curso,false);FICHA_CACHE[curso].clear();open(activeId,activeStage,canEdit,drafts,pending,null,null,false,reviewMode);formAlert('Archivo adjunto eliminado correctamente.','info');aviso171('Archivo eliminado satisfactoriamente.','success')}catch(e){formAlert('No se pudo eliminar el archivo: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del archivo.',e.respuestaServidor?'error':'uncertain',e.message)}}
-async function removeExp(){if(!edit())return update('Sin permiso para eliminar expedientes.');let mod=activeAmplModule()||curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod,false);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
+// REV267. Actualizar solo el expediente ya consultado, nunca publicar una lista parcial.
+function syncReview267(review){
+ const data=review.data,current=STORE.OM5;
+ FICHA_CACHE.OM5.clear();
+ invalidateAttachmentIndex('OM5');
+ if(!current||!review.valid())return;
+ const index=current.registros.findIndex(r=>String(id(r))===review.id);
+ if(index<0||Number(current.registros[index].__HD_VERSION)>Number(data.registros[0].__HD_VERSION))return;
+ current.registros[index]={...data.registros[0]};
+ if(!current.consultaLigera)current.adjuntos=(current.adjuntos||[]).filter(a=>String(a.expedienteId)!==review.id).concat(data.adjuntos);
+}
+async function removeReviewFile267(aid){
+ const current=registro,review=current.reviewMode;
+ if(saving||!current.editable||current.stage!==1||!review.valid()||
+    !review.data.adjuntos.some(a=>String(a.id)===String(aid)&&review.isMemo(a.campo)))return;
+ if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?')||registro!==current||saving)return;
+ try{
+  saving=true;
+  await review.request('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});
+  if(registro!==current)return;
+  captureStage();
+  review.data.adjuntos=review.data.adjuntos.filter(a=>String(a.id)!==String(aid));
+  syncReview267(review);
+  open(current.id,1,true,current.drafts,current.pendingFiles,current.baselines,current.expandedDocs,false,review);
+  aviso171('Archivo eliminado satisfactoriamente.','success');
+ }catch(e){
+  formAlert('No se pudo eliminar el archivo: '+e.message,'error');
+ }finally{saving=false;}
+}
+async function removeFile(aid){if(registro?.reviewMode)return removeReviewFile267(aid);if(montaje209()||!registro?.editable)return;if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?'))return;try{await api('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});captureStage();const activeStage=registro.stage,activeId=registro.id,canEdit=registro.editable,drafts=registro.drafts,pending=registro.pendingFiles,reviewMode=registro.reviewMode;await refresh(curso,false);FICHA_CACHE[curso].clear();open(activeId,activeStage,canEdit,drafts,pending,null,null,false,reviewMode);formAlert('Archivo adjunto eliminado correctamente.','info');aviso171('Archivo eliminado satisfactoriamente.','success')}catch(e){formAlert('No se pudo eliminar el archivo: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del archivo.',e.respuestaServidor?'error':'uncertain',e.message)}}
+async function removeExp(){if(registro?.reviewMode||!edit())return update('Sin permiso para eliminar expedientes.');let mod=activeAmplModule()||curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod,false);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
 
 // REV13: Vista previa local y de Drive sin modificar ni subir archivos.
 let previewObjectUrl=null, previewGeneration=0, previewPdf=null, previewPage=1;
@@ -1451,13 +1521,15 @@ function ocrLocate(mod,rid){window.switchTab(mod.toLowerCase());curso=mod;NAV[mo
 // Corrección de arranque: no referenciar funciones inexistentes.
 // Mantener intactas las funciones disponibles de OM5, UIA, guardado y adjuntos.
 function openFromSearch(mod,rid,data){
-  return openFromContext(mod,rid,data,false);
+  return openFromContext(mod,rid,data);
 }
-function openFromReview(mod,rid,data){
-  if(mod!=='OM5'||!window.HDMenu214?.canTab('revision-om5'))throw Error('Sin permiso de revisión.');
-  return openFromContext(mod,rid,data,true);
+function openFromReview(mod,rid,review){
+  if(mod!=='OM5'||!window.HDMenu214?.canTab('revision-om5')||!review?.valid?.()||
+     review.id!==String(rid)||review.data?.revisionOM5!=='REV267')throw Error('Sin permiso de revisión OM5.');
+  curso=mod;
+  return open(String(rid),1,true,null,null,null,null,false,review);
 }
-function openFromContext(mod,rid,data,reviewMode){
+function openFromContext(mod,rid,data){
   if(mod!=='OM5'&&mod!=='UIA')throw Error('Módulo no válido para búsqueda inteligente.');
   if(!rolesReady())throw Error('No tienes acceso a este módulo.');
   const source=STORE[mod]&&Array.isArray(STORE[mod].registros)?STORE[mod]:data;
@@ -1472,11 +1544,7 @@ function openFromContext(mod,rid,data,reviewMode){
   if(!exists)throw Error('El expediente ya no está disponible en los datos de búsqueda. Vuelve a consultar.');
   const row=sheet(mod).registros.find(r=>id(r)===String(rid));
   if(!row)throw Error('El expediente ya no está disponible en los datos de búsqueda. Vuelve a consultar.');
-  // El acceso desde el botón Revisar abre directamente la etapa 2 para edición.
-  // Las etapas 1, 3, 4 y 5 permanecen disponibles únicamente en consulta.
-  return reviewMode
-    ? open(String(rid),1,true,null,null,null,null,false,true)
-    : open(String(rid),0,false);
+  return open(String(rid),0,false);
 }
 // Indicador exclusivo del botón Consultar de Gestión de expedientes OM5.
 let om5ConsultandoVisual=false;
@@ -1530,6 +1598,6 @@ window.Ampliaciones={
   excel:()=>{if(typeof window.hdReporteExcel!=='function')return update('El reporte no está disponible.');document.getElementById('hdRepModulo').value=activeAmplModule()||curso;window.hdReporteExcel();},
   summary:()=>{document.getElementById('hdRepModulo').value=activeAmplModule()||curso;window.switchTab('reportes');},
   share:()=>update('El envío por WhatsApp de ampliaciones no está disponible en esta revisión.'),
-  reset:()=>{STORE.OM5=null;STORE.UIA=null;FICHA_CACHE.OM5.clear();FICHA_CACHE.UIA.clear();FICHA_PENDING.clear();ocrCandidates=[];ocrFile=null;ocrCanceled=true;}
+  reset:()=>{if(registro?.reviewMode){registro=null;$('amplModal').hidden=true;invalidateAttachmentIndex('OM5');}window.HDRevisionOM5?.leave();STORE.OM5=null;STORE.UIA=null;FICHA_CACHE.OM5.clear();FICHA_CACHE.UIA.clear();FICHA_PENDING.clear();ocrCandidates=[];ocrFile=null;ocrCanceled=true;}
 };
 })();
