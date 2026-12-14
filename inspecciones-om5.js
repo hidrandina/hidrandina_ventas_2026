@@ -123,7 +123,7 @@ function motivoEntrega259(){
  if(dirty||draft.uploads.length||draft.deletes.length||Object.keys(draft.photoUpdates).length)
    return 'Guarda los cambios antes de presentar a supervisión.';
  const orden=Ordenes.actual(r,data.hoy);
- if(!orden.visita)return orden.numero?'Guarda una ficha nueva de la ampliación vigente.':'Guarda una ficha de inspección con fotografía.';
+ if(!orden.visita)return orden.reduccion?'Guarda una ficha con fotografía de la inspección vigente.':orden.numero?'Guarda una ficha nueva de la ampliación vigente.':'Guarda una ficha de inspección con fotografía.';
  if(!draftComplete()||orden.datos.conformes!==16)return 'Se requieren los 16 requisitos conformes para presentar.';
  if(!orden.listaParaPresentar)return 'Completa y guarda los metrados válidos.';
  if(r.estado==='Observado')return 'Atiende la observación del supervisor y guarda la corrección.';
@@ -162,6 +162,7 @@ function avisoFicha257(r,edit){
   if(!edit||!r.plazosOM5?.filas.length)return '';
   const orden=Ordenes.actual(r,data.hoy);
   if(orden.visita)return '';
+  if(orden.reduccion)return '<p class="hdi-info" role="status">La inspección vigente aún requiere una ficha con fotografía.</p>';
   return '<p class="hdi-info" role="status">Ampliación '+esc(orden.numero)+' · Guarda una ficha nueva con fotografía. Se conservan las fichas de las atenciones anteriores.</p>';
 }
 function renderInspection(r){if(!draft||draft.record.id!==r.id||draft.record.version!==r.version){draft=makeDraft(r);dirty=false;}const edit=canEdit(r),c=draftComplete(),n=r.checklist.filter(x=>draft.checklist[x.id].resultado==='Conforme').length;return panel('03 · Checklist de inspección de campo',`<div class="hdi168-work"><div><b>${esc(label(r))}</b> · ${edit?'En edición':'Solo consulta'}</div>${r.observacion?`<p class="hdi-alert"><b>${r.estado==='Observado'?'Observación del supervisor':'Observación anterior del supervisor'}:</b> ${esc(r.observacion)}</p>`:''}<div class="hd-checklist-legend"><span><i class="hd-checklist-vias"></i>Corte de vías</span><span><i class="hd-checklist-ubicacion"></i>Ubicación y manzaneo</span></div><div class="hdi-progress"><div style="width:${r.checklist.length?100*n/r.checklist.length:0}%"></div></div>${compactChecklist(r,edit)}</div>`)+panel('04 · Metrado de redes '+(c?'habilitado':'bloqueado'),`${c?'':'<p class="hdi-alert">Todos los requisitos deben estar conformes antes de registrar los metrados.</p>'}<div class="hdi-filters hdi168-meter">${meters.map(([k,l],i)=>fld(l,inp('hdiMeter-'+k,draft.metrado[k]??'','0','number',`data-hdi-meter="${k}" min="0" max="100000000" step="${[0,4].includes(i)?'any':'1'}" ${c&&edit?'':'disabled'}`))).join('')}</div>`)+panel('05 · Fichas de inspección',avisoFicha257(r,edit)+window.HDFichasOM5.render(r,draft,edit))+panel('06 · Generar informe',report179(r))+`<div class="hdi-actions">${edit?accionesCampo259():''}${button('close-detail','Cerrar detalle','hdi-outline')}</div>`;}
@@ -233,6 +234,15 @@ const Ordenes=(()=>{
     const entregada=r.estado==='Por revisar'||r.estado==='Conforme';
     return resultado(entregada?String(r.presentacion||'').slice(0,10):'',r.limite,hoy,'');
   }
+  // REV265. Al corregir o retirar un movimiento, se mantiene el sentido
+  // de sus dos enlaces con las fechas adyacentes.
+  function respetaCambio(anterior,limite,reduccion){
+    return reduccion?limite<anterior:limite>anterior;
+  }
+  function validaCambio(previa,limite,reduccion,siguiente,baja){
+    if(!baja&&!respetaCambio(previa,limite,reduccion))return false;
+    return !siguiente||respetaCambio(baja?previa:limite,siguiente.limite,siguiente.reduccion);
+  }
   const cache=new WeakMap();
   function evaluar(r,hoy){
     const prev=cache.get(r);
@@ -240,15 +250,22 @@ const Ordenes=(()=>{
     const lista=[{id:'inicio',numero:0,fecha:r.inicio,limite:r.limiteOriginal,asignado:r.origen},...r.plazosOM5.filas];
     const vinculos=new Map(r.plazosOM5.vinculosFicha||[]);
     const actual=r.resumen254||corte(r);
+    // Una reducción cambia la fecha de entrega de la misma visita.
+    // Solo una ampliación inicia otra orden de campo.
+    let campo=lista[0];
     const ordenes=lista.map((o,i)=>{
+      if(!o.reduccion)campo=o;
       const prox=lista[i+1],datos=prox?.cierre||actual,inicio=String(o.fecha||'').slice(0,10);
       const fin=prox?prox.fecha.slice(0,10):hoy;
-      const visita=ultimaFicha(o,prox,datos.fichas,vinculos,hoy);
+      const visita=ultimaFicha(campo,prox,datos.fichas,vinculos,hoy);
       const completa=datos.total===16&&datos.evaluados===16;
       const listaParaPresentar=!!(completa&&datos.conformes===16&&datos.metrados&&visita);
       const limite=prox?o.limite:r.limite;
       const plazo=prox?resultado(prox.presentacionPrevia,limite,fin,prox.fecha):plazoVigente(r,hoy);
+      const cierrePorReduccion=prox&&prox.reduccion?plazo.cierrePorAmpliacion:'';
+      if(cierrePorReduccion)plazo.cierrePorAmpliacion='';
       return {id:o.id,numero:o.numero,inicio,otorgada:o.fecha,limite,activa:!prox,fin,visita,
+        reduccion:!!o.reduccion,cierrePorReduccion,
         estimada:!!prox&&(!prox.cierre||!!datos.estimada),completa,listaParaPresentar,
         responsable:prox?.responsableCierre||r.responsable,datos,...plazo};
     });
@@ -258,7 +275,7 @@ const Ordenes=(()=>{
 
   function actual(r,hoy){const a=evaluar(r,hoy);return a[a.length-1];}
   function vencida(r,hoy){return hoy>actual(r,hoy).limite;}
-  return {metrado,ficha,corte,evaluar,actual,vencida,fechaOk,plazoVigente};
+  return {metrado,ficha,corte,evaluar,actual,vencida,fechaOk,plazoVigente,respetaCambio,validaCambio};
 })();
 
 
@@ -373,21 +390,24 @@ function tipo254(r,k){
  const o=Ordenes.actual(r,data.hoy);
  return k==='review'?r.estado==='Por revisar':k==='timely'?o.atendida&&!o.tarde:k==='delayed'?o.atendida&&o.tarde:k==='all'||(k==='done'&&o.atendida)||(k==='pending'&&!o.atendida)||(k==='late'&&!o.atendida&&o.tarde);
 }
-// REV264. Mostrar el cierre histórico sin alterar el cómputo de la orden vigente.
-const etiquetaPlazoOM5=o=>o.cierrePorAmpliacion?'Cerrado por ampliación de plazo':o.estado;
+// Solo cuentan los plazos vigentes. Los cierres muestran la causa y la fecha.
+const cierreOM5=o=>o.cierrePorReduccion||o.cierrePorAmpliacion;
+const etiquetaPlazoOM5=o=>o.cierrePorReduccion?'Cerrado por reducción de plazo':
+  o.cierrePorAmpliacion?'Cerrado por ampliación de plazo':o.estado;
+const nombreCambioOM5=o=>o.reduccion?'Reducción':'Ampliación';
 const condicionCierreOM5=o=>o.tarde?'Fuera de plazo':'Dentro de plazo';
 function fechasCompartidas(r){
  if(r.estado==='Anulado')return [esc(fmt(r.limite)),'—'];
  const fechas=[],plazos=[];
  for(const o of Ordenes.evaluar(r,data.hoy)){
-   const leyenda=o.numero?'Amp. '+o.numero:'Plazo original';
+   const leyenda=o.numero?(o.reduccion?'Reducción ':'Amp. ')+o.numero:'Plazo original';
    const contexto=leyenda+' desde el '+fmt(o.inicio)+' · '+nombre254(o.responsable);
    fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
    const ayuda='Ver cálculo de '+leyenda.toLowerCase()+' · '+sector(r);
    const etiqueta=etiquetaPlazoOM5(o);
    const pista=o.atendida?'Entrega del '+fmt(o.presentacion):
-     o.cierrePorAmpliacion?condicionCierreOM5(o)+' · '+fmt(o.fin):'';
-   const clase=(o.cierrePorAmpliacion?'hd260-cierre ':'')+(o.tarde?'hdi-red':'');
+     cierreOM5(o)?condicionCierreOM5(o)+' · '+fmt(o.fin):'';
+   const clase=(cierreOM5(o)?'hd260-cierre ':'')+(o.tarde?'hdi-red':'');
    plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(etiqueta+'. '+(pista?pista+'. ':'')+ayuda)+'">'+esc(etiqueta)+'</button>'+(pista?'<small>'+pista+'</small>':'')+'</div>');
  }
  return [fechas.join(''),plazos.join('')];
@@ -397,21 +417,23 @@ function verCalculo(id,clave){
  if(!o)return;
  const campos=[['Responsable',nombre254(o.responsable)],['Inicio de la orden',fechaHora257(o.otorgada)],
    ['Fecha máxima',fmt(o.limite)],['Presentación al supervisor',o.atendida?fmt(o.presentacion):'Sin presentación']];
- const cual=o.numero?'Ampliación '+o.numero:'Asignación inicial';
- if(!o.atendida)campos.push(o.cierrePorAmpliacion?
-   ['Cierre por ampliación',fechaHora257(o.cierrePorAmpliacion)]:['Fecha de consulta',fmt(o.comparar)]);
- if(o.cierrePorAmpliacion)campos.push(['Condición al cierre',condicionCierreOM5(o)]);
+ const cual=o.numero?nombreCambioOM5(o)+' '+o.numero:'Asignación inicial';
+ if(cierreOM5(o)){
+   campos.push([o.cierrePorReduccion?'Cierre por reducción':'Cierre por ampliación',fechaHora257(cierreOM5(o))],
+     ['Condición al cierre',condicionCierreOM5(o)]);
+ }else if(!o.atendida)campos.push(['Fecha de consulta',fmt(o.comparar)]);
  const texto=o.atendida?'Se compara la fecha de presentación del informe al supervisor con la fecha máxima de esta orden.':
+   o.cierrePorReduccion?'El supervisor adelantó la fecha máxima. Solo se computa el plazo vigente. Se conserva el avance de la inspección.':
    o.cierrePorAmpliacion?'Al otorgar la siguiente ampliación aún no se había presentado el informe. El plazo anterior quedó cerrado en esa fecha y ya no se cuenta como pendiente activo.':
    'Hasta que el técnico presente el informe al supervisor, se compara la fecha de consulta con la fecha máxima de esta orden.';
- const mensaje=o.estimada?'El historial se reconstruyó con los datos disponibles hasta la siguiente ampliación.':'';
+ const mensaje=o.estimada?'El historial se reconstruyó con los datos disponibles hasta el siguiente cambio de plazo.':'';
  const vencida=o.activa&&!o.atendida&&o.tarde&&canEdit(r);
  const cuadro=filas=>'<dl class="cuadro">'+filas.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl>';
  // La evidencia de campo se consulta aparte y no interviene en la comparación.
  const avance=[['Checklist',o.datos.evaluados+'/16 evaluados · '+o.datos.conformes+' conformes · '+(o.datos.evaluados-o.datos.conformes)+' observados'],
    ['Metrado',o.datos.metrados?'Válido':'Pendiente o incompleto'],
    ['Última ficha válida',o.visita?fechaHora257(o.visita.fecha)+' · '+o.visita.numero:'Sin ficha de esta orden']];
- const resultado='<div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(etiquetaPlazoOM5(o),o.tarde)+'</div>';
+ const resultado='<div class="resultado'+(cierreOM5(o)?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(etiquetaPlazoOM5(o),o.tarde)+'</div>';
  dialogo254(cual+' · '+sector(r),cuadro(campos)+resultado+'<p>'+esc(texto)+'</p>'+
    (mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(vencida?'<p>El técnico puede continuar y presentar fuera de plazo.</p>':'')+
    '<details class="hdi-details"><summary>Avance de la inspección</summary>'+cuadro(avance)+'</details>');
@@ -458,17 +480,18 @@ function history(r,records=[]){
  if(typeof appData!=='undefined'&&Array.isArray(appData?.Personal))for(const p of appData.Personal)if(p&&typeof p==='object')add(p.usuario||p.Usuario||p.USUARIO||p[4],p.Nombre_Completo||p.Nombre||p[1]);
  for(const p of data?.personal||[])add(p.usuario,p.nombre);
  for(const a of [...(data?.asignaciones||[]),...records,r])add(a.responsable,a.nombre);
- const person=v=>names.get(key(v))||txt(v)||'—',labels={DERIVAR:'Derivación inicial',REASIGNAR:'Reasignación',AMPLIAR:'Ampliación de plazo',ANULAR:'Anulación de derivación'},events=(r.historial||[]).filter(h=>Object.prototype.hasOwnProperty.call(labels,h.accion)).slice().sort((a,b)=>txt(a.fecha).localeCompare(txt(b.fecha)));
+ const person=v=>names.get(key(v))||txt(v)||'—',labels={DERIVAR:'Derivación inicial',REASIGNAR:'Reasignación',AMPLIAR:'Ampliación de plazo',REDUCIR_PLAZO:'Reducción de plazo',EDITAR_REDUCCION:'Edición de reducción',ELIMINAR_REDUCCION:'Eliminación de reducción',ANULAR:'Anulación de derivación'},events=(r.historial||[]).filter(h=>Object.prototype.hasOwnProperty.call(labels,h.accion)).slice().sort((a,b)=>txt(a.fecha).localeCompare(txt(b.fecha)));
  const detail=h=>{let d=h.detalle;if(typeof d==='string'){try{d=JSON.parse(d)}catch{d=null}}return d&&typeof d==='object'&&!Array.isArray(d)?d:{};};
  let responsible='',due='';const rows=events.map((h,i)=>{const d=detail(h),op=h.accion;let previous=responsible,next=responsible,oldDue=due,newDue=due;
  if(op==='DERIVAR'){previous='';next=d.responsable||'';oldDue='';newDue=d.limite||'';}
  if(op==='REASIGNAR'){previous=d.responsableAnterior||responsible;next=d.responsableNuevo||'';}
- if(op==='AMPLIAR'){oldDue=d.plazoAnterior||due;newDue=d.plazoNuevo||'';}
+ const cambio=op==='AMPLIAR'||op==='REDUCIR_PLAZO'||op==='EDITAR_REDUCCION'||op==='ELIMINAR_REDUCCION';
+ if(cambio){oldDue=d.plazoAnterior||due;newDue=d.plazoNuevo||'';}
  if(op==='ANULAR')next='';
- responsible=next;due=newDue;
- const date=txt(h.fecha),match=date.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/),when=match?fmt(match[1])+' '+match[2]:fmt(date),deadline=op==='AMPLIAR'?`${fmt(oldDue)} → ${fmt(newDue)}`:fmt(newDue);
+ responsible=next;due=cambio&&d.vigenciaNueva||newDue;
+ const date=txt(h.fecha),match=date.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/),when=match?fmt(match[1])+' '+match[2]:fmt(date),deadline=cambio?`${fmt(oldDue)} → ${fmt(newDue)}`:fmt(newDue);
  return row([esc(i+1),esc(when),`<b>${esc(labels[op])}</b>`,esc(person(previous)),esc(person(next)),esc(deadline),esc(d.motivo||d.instrucciones||'—'),esc(person(h.usuario))]);});
- const metrics=Object.entries(labels).map(([op,label])=>`<div><small>${esc(label)}</small><strong>${events.filter(h=>h.accion===op).length}</strong></div>`).join('');
+ const metrics=Object.entries(labels).filter(([op])=>!op.startsWith('EDITAR_')&&!op.startsWith('ELIMINAR_')&&(op!=='REDUCIR_PLAZO'||events.some(h=>h.accion===op))).map(([op,label])=>`<div><small>${esc(label)}</small><strong>${events.filter(h=>h.accion===op).length}</strong></div>`).join('');
  return `<details class="hdi-details"><summary>Historial de derivaciones (${events.length})</summary><div class="hdi-metrics">${metrics}</div>${rows.length?table(['Ítem','Fecha y hora','Operación','Responsable anterior','Responsable asignado','Fecha máxima','Motivo / instrucciones','Usuario que realizó la operación'],rows):'<p class="hdi-muted">No existen derivaciones registradas en el historial.</p>'}<div class="hdi-info"><span><b>${r.estado==='Anulado'?'Última asignación (anulada)':'Asignación vigente'}:</b> ${esc(person(r.responsable))}</span><span><b>Fecha máxima:</b> ${esc(fmt(r.limite))}</span><span><b>Estado:</b> ${esc(r.estado||'—')}</span></div></details>`;
 }
 function supervisionHistory183(r){const events=(r.historial||[]).filter(h=>['APROBAR','OBSERVAR','REVERTIR_CONFORMIDAD'].includes(h.accion));const labels={APROBAR:'Conformidad',OBSERVAR:'Observación',REVERTIR_CONFORMIDAD:'Reversión de conformidad'};return `<details class="hdi-details" data-hdi-super-history><summary>Historial de supervisión (${events.length})</summary><div class="hdi-filters">${fld('Fecha de inicio','<input type="date" data-hdi-history-from>')}${fld('Fecha de fin','<input type="date" data-hdi-history-to>')}</div><p data-hdi-history-error class="hdi-muted" role="status"></p>${table(['Ítem','Fecha y hora','Operación','Estado anterior','Estado nuevo','Motivo','Responsable'],events.map((h,i)=>{const d=h.detalle||{},date=txt(h.fecha),match=date.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2}:\d{2})/);return row([esc(i+1),`<span data-hdi-history-date="${esc(date.slice(0,10))}">${esc(match?fmt(match[1])+' '+match[2]:date)}</span>`,esc(labels[h.accion]),esc(d.anterior||'—'),esc(d.estado||'—'),esc(d.motivo||'—'),esc((data?.personal||[]).find(p=>p.usuario===h.usuario)?.nombre||h.usuario)]);} ))}</details>`;}
@@ -495,29 +518,31 @@ const plazosOM5=(()=>{
     form.reason=estado.razon;
   }
   const fechas=fechasCompartidas;
+  const movimiento=f=>nombreCambioOM5(f)+' '+f.numero;
+  const tituloAccion=(k,f)=>f?.reduccion?(k==='eliminarAmpliacion'?'Eliminar reducción':'Editar reducción'):labels[k];
   function historial(r,puede){
     const pl=r.plazosOM5;
     if(!pl)return '';
     const filas=pl.filas.slice().reverse().map(f=>{
       const ops=['Editar','Eliminar'].map((t,i)=>button(i?'plazo-baja':'plazo-editar',t,'hdi-outline',`data-id="${esc(f.id)}" ${puede&&!estado.id?'':'disabled'}`)).join('');
-      return row([esc(f.numero),esc(fmt(f.fecha.slice(0,10))),esc(fmt(f.limite)),
+      return row([esc(movimiento(f)),esc(fmt(f.fecha.slice(0,10))),esc(fmt(f.limite)),
         esc(nombre(f.asignado,f.nombre)),esc(f.motivo||'—'),'<div class="hd252-acciones">'+ops+'</div>']);
     });
-    const revisiones=pl.revisiones?.length?`<details class="hdi-details"><summary>Registro de cambios</summary>${table(['N.º','Fecha y usuario','Acción','Datos anteriores','Motivo registrado'],pl.revisiones.slice().reverse().map(c=>row([esc(c.numero),esc(fmt(c.fecha.slice(0,10))+' '+c.fecha.slice(11)+' · '+nombre(c.por)),c.accion==='EDITAR_AMPLIACION'?'Edición':'Eliminación',esc([fmt(c.anterior),nombre(c.asignadoAnterior),c.motivoAnterior].join(' · ')),esc(c.motivo)])))}</details>`:'';
-    return `<details id="compactHistory" class="hd252-hist" ${desplegado?'open':''}><summary>Historial de ampliaciones</summary>${filas.length?table(['N.º','Otorgada el','Fecha máxima','Asignado a','Motivo','Acciones'],filas):'<p class="hdi-muted">Sin ampliaciones registradas.</p>'}${revisiones}</details>`;
+    const revisiones=pl.revisiones?.length?`<details class="hdi-details"><summary>Registro de cambios</summary>${table(['Movimiento','Fecha y usuario','Acción','Datos anteriores','Motivo registrado'],pl.revisiones.slice().reverse().map(c=>row([esc(movimiento(c)),esc(fmt(c.fecha.slice(0,10))+' '+c.fecha.slice(11)+' · '+nombre(c.por)),c.accion.startsWith('EDITAR_')?'Edición':'Eliminación',esc([fmt(c.anterior),nombre(c.asignadoAnterior),c.motivoAnterior].join(' · ')),esc(c.motivo)])))}</details>`:'';
+    return `<details id="compactHistory" class="hd252-hist" ${desplegado?'open':''}><summary>Historial de modificaciones de plazo</summary>${filas.length?table(['Movimiento','Fecha de registro','Fecha máxima','Asignado a','Motivo','Acciones'],filas):'<p class="hdi-muted">Sin modificaciones de plazo.</p>'}${revisiones}</details>`;
   }
   function resultadoBaja(r,f){
     const p=r.plazosOM5,ultima=p.filas[p.filas.length-1];
     return {restauraFecha:ultima.id===f.id?f.previa:r.limite,restauraUsuario:p.ultimaAsignacion===f.id?f.retorno:r.responsable};
   }
 
-  const labels={aprobar:'Dar conformidad',revertir:'Revertir conformidad',observar:'Observar',reasignar:'Reasignar',ampliar:'Ampliar plazo',combinar:'Ampliar y derivar',anular:'Anular derivación',editarAmpliacion:'Editar ampliación',eliminarAmpliacion:'Eliminar ampliación'};
+  const labels={aprobar:'Dar conformidad',revertir:'Revertir conformidad',observar:'Observar',reasignar:'Reasignar',ampliar:'Modificar plazo',combinar:'Ampliar y derivar',anular:'Anular derivación',editarAmpliacion:'Editar ampliación',eliminarAmpliacion:'Eliminar ampliación'};
   const trazos={
     aprobar:'M9 12l2 2 4-5 M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
     revertir:'M3 4v6h6 M3 10a9 9 0 1 1 1.8 8',
     observar:'M21 14a3 3 0 0 1-3 3H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z M12 7v3 M12 13h.01',
     reasignar:'M15 9h7m-3-3 3 3-3 3 M13 21H2v-2a6 5 0 0 1 11-2 M12 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
-    ampliar:'M8 2v4m8-4v4 M3 9h18 M12 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6 M14 17h8m-4-4v8',
+    ampliar:'M8 2v4m8-4v4 M3 9h18 M10 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5 M13 21l.7-3.4 5.8-5.8 2.7 2.7-5.8 5.8z',
     combinar:'M3 9h18 M8 2v4m8-4v4 M11 21H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6 M13 17h9m-4-4 4 4-4 4',
     anular:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M6 6l12 12',
     persona:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21v-1a8 6 0 0 1 16 0v1',
@@ -575,14 +600,33 @@ const plazosOM5=(()=>{
     if(k==='reasignar')t=(uno?selec+' → '+asignado:'Nuevo responsable · '+asignado)+' · Se mantiene '+(uno?'el plazo del '+limite:'cada fecha vigente')+'.';
     const filas=uno?.plazosOM5?.filas||[],pos=filas.findIndex(x=>x.id===estado.id),f=filas[pos];
     if(k==='eliminarAmpliacion'){
+      if(!Ordenes.validaCambio(f.previa,'',f.reduccion,filas[pos+1],true))
+        return ['La eliminación cambiaría el tipo del movimiento siguiente. Revisa primero esa fecha.',false];
       const res=resultadoBaja(uno,f);
-      t='Al eliminar la ampliación N.º '+f.numero+' quedará vigente el '+fmt(res.restauraFecha)+' a cargo de '+nombre(res.restauraUsuario)+'.';
+      t='Al eliminar la '+movimiento(f).toLowerCase()+' quedará vigente el '+fmt(res.restauraFecha)+' a cargo de '+nombre(res.restauraUsuario)+'.';
     }
     if(['ampliar','combinar','editarAmpliacion'].includes(k)){
-      if(!estado.fecha||(f?(estado.fecha<=f.previa||estado.fecha<f.fecha.slice(0,10)||(filas[pos+1]&&estado.fecha>=filas[pos+1].limite)):rs.some(x=>estado.fecha<=x.limite||estado.fecha<data.hoy)))
-        return [f?'La fecha debe respetar el orden de las ampliaciones y la fecha de otorgamiento.':'Elige una fecha posterior al plazo vigente y que no sea anterior a hoy.',false];
-      t=(f?'Ampliación N.º '+f.numero+' · '+fmt(f.limite):limite)+' → '+fmt(estado.fecha)+' · '+(k==='ampliar'?'Continúa a cargo de '+selec:f?'Asignado a '+asignado:'Se deriva a '+asignado)+'.';
-      if(f&&uno.plazosOM5.ultimaAsignacion!==f.id)t+=' Se conserva la asignación posterior.';
+      const fecha=estado.fecha;
+      if(!Ordenes.fechaOk(fecha))return [k==='ampliar'?'Elige una fecha anterior para reducir o una posterior para ampliar.':'Indica una fecha máxima válida.',false];
+      if(f){
+        const siguiente=filas[pos+1];
+        if(fecha<f.fecha.slice(0,10)||(!siguiente&&fecha!==f.limite&&fecha<data.hoy))
+          return ['La fecha debe respetar el día de registro y el nuevo vencimiento vigente debe ser hoy o posterior.',false];
+        if(!Ordenes.validaCambio(f.previa,fecha,f.reduccion,siguiente,false))
+          return ['La edición debe conservar el tipo de movimiento. Para adelantar o ampliar el vencimiento, cancela y usa Modificar plazo.',false];
+        t=movimiento(f)+' · '+fmt(f.limite)+' → '+fmt(fecha)+' · Asignado a '+asignado+'.';
+        if(!f.reduccion&&uno.plazosOM5.ultimaAsignacion!==f.id)t+=' Se conserva la asignación posterior.';
+      }else{
+        if(fecha<data.hoy)return ['La nueva fecha debe ser hoy o posterior.',false];
+        if(rs.some(x=>fecha===x.limite))return [uno?'Elige una fecha distinta de la vigente.':'Al menos un expediente ya tiene esa fecha máxima. Ajusta la selección.',false];
+        const menos=rs.filter(x=>fecha<x.limite).length,mas=rs.length-menos;
+        if(k==='combinar'&&menos)return ['Para ampliar y derivar, elige una fecha posterior al vencimiento vigente. Para adelantarlo usa Modificar plazo.',false];
+        const clase=uno?(menos?'Reducción':'Ampliación'):
+          [menos?menos+(menos===1?' reducción':' reducciones'):'',mas?mas+(mas===1?' ampliación':' ampliaciones'):''].filter(Boolean).join(' y ');
+        t=clase+' · '+(uno?limite+' → ':'')+fmt(fecha)+' · '+(k==='combinar'?'Se deriva a '+asignado:uno?'Continúa a cargo de '+selec:'Se mantienen los responsables')+'.';
+        if(menos)t+=mas?' Las reducciones conservan las fichas válidas.':' Se conservan las fichas válidas de la inspección vigente.';
+        if(mas)t+=menos?' Las ampliaciones requieren una ficha nueva.':' Se requiere una ficha nueva para la ampliación.';
+      }
     }
     if(k!=='aprobar'&&!estado.razon.trim())return [t+' Ingresa el motivo para confirmar.',false];
     return [t,true];
@@ -614,7 +658,7 @@ const plazosOM5=(()=>{
     const tecnicoEl=tecnico?fld('Técnico responsable',sel('hdTecnico252',trabajadores,estado.tecnico).replace('<select ',fijo?'<select disabled ':'<select ')):'';
     const plazos=fecha?fld('Nueva fecha máxima',inp('hdFecha252',estado.fecha,'','date',edit?'':'min="'+esc(data.hoy)+'"')):'';
     const boton=button('super',icon('confirmar')+(edit?'Guardar cambios':baja?'Eliminar':'Confirmar'),'',`id="hdConfirmar252" data-op="${opActual()}" ${ok?'':'disabled'}`);
-    return `<div id="hdPlazos252" data-modo="${k}">${estado.id?'<div class="cmp-edit">'+labels[k]+' N.º '+esc(f.numero)+'</div>':''}
+    return `<div id="hdPlazos252" data-modo="${k}">${estado.id?'<div class="cmp-edit">'+tituloAccion(k,f)+' N.º '+esc(f.numero)+'</div>':''}
        <div class="cmp-fields">${motivo}${tecnicoEl}${plazos}<div class="cmp-save">${estado.id?button('plazo-cancelar','Cancelar','hdi-outline'):''}${boton}</div></div>${aviso}</div>`;
   }
   function gestionar(rs){
@@ -650,12 +694,13 @@ const plazosOM5=(()=>{
     if(!r||rs.length!==supPick.size||!disponible(k,rs)||firma(rs)!==estado.clave||opActual()!==op)throw Error('Comprueba la selección y la acción.');
     const [s,ok]=vista(rs);if(!ok)throw Error(s);
     const d={operacion:op,ids:rs.map(x=>x.id),versiones:Object.fromEntries(rs.map(x=>[x.id,x.version])),motivo:estado.razon.trim()};
-    d.supervisionOM5='S253';d.tipoPlazo=k;
+    d.supervisionOM5='S253';d.tipoPlazo=k==='ampliar'?'modificar':k;
     if(estado.id)d.ampliacionId=estado.id;
     if(k==='eliminarAmpliacion')Object.assign(d,resultadoBaja(r,r.plazosOM5.filas.find(f=>f.id===estado.id)));
     if(op==='ampliarDerivar'||op==='editarAmpliacion')Object.assign(d,{limite:estado.fecha,responsable:estado.tecnico});
     if(op==='reasignar')d.responsable=estado.tecnico;
-    const etiqueta=labels[k],nombreCaso=rs.length===1?sector(r):rs.length+' expedientes';
+    const objetivo=estado.id?r.plazosOM5.filas.find(f=>f.id===estado.id):null;
+    const etiqueta=tituloAccion(k,objetivo),nombreCaso=rs.length===1?sector(r):rs.length+' expedientes';
     const t=token(),g=generation;
     confirmando=true;
     try{
@@ -670,7 +715,7 @@ const plazosOM5=(()=>{
         if(!Array.isArray(res.cambiosPlazo)||res.cambiosPlazo.length!==rs.length)
           throw Error('Respuesta incompleta. Actualiza y comprueba el historial antes de repetir.');
         const actual=res.cambiosPlazo[0];
-        const avisos={aprobar:'Conformidad otorgada.',observar:'Observaciones registradas.',revertir:'Conformidad revertida.',reasignar:'Reasignación registrada.',ampliar:'Ampliación registrada.',combinar:'Ampliación y derivación registradas.',anular:'Derivación anulada.',editarAmpliacion:'Ampliación actualizada.',eliminarAmpliacion:'Ampliación eliminada.'};
+        const avisos={aprobar:'Conformidad otorgada.',observar:'Observaciones registradas.',revertir:'Conformidad revertida.',reasignar:'Reasignación registrada.',ampliar:rs.length>1?'Plazos modificados.':estado.fecha<r.limite?'Reducción registrada.':'Ampliación registrada.',combinar:'Ampliación y derivación registradas.',anular:'Derivación anulada.',editarAmpliacion:objetivo?.reduccion?'Reducción actualizada.':'Ampliación actualizada.',eliminarAmpliacion:objetivo?.reduccion?'Reducción eliminada.':'Ampliación eliminada.'};
         mantenerVista(()=>{
           aplicar254(res,op,rs);
           const disponibles=new Set(currentList().map(x=>x.id));
@@ -1037,7 +1082,7 @@ function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElem
 #hdiOpsBody.hd254 #compactHistory>.hdi-table-wrap{margin:0;border:0;border-radius:0;max-height:252px;overflow:auto}
 #hdiOpsBody.hd254 #compactHistory table{min-width:850px;font-size:12.5px}
 #hdiOpsBody.hd254 #compactHistory table :is(th,td){padding:7px 10px}
-#hdiOpsBody.hd254 #compactHistory>div td:first-child{width:2%;font-weight:700}
+#hdiOpsBody.hd254 #compactHistory>div td:first-child{width:12%;white-space:nowrap;font-weight:700}
 #hdiOpsBody.hd254 #compactHistory>div td:nth-child(3){font-weight:700}
 #hdiOpsBody.hd254 #compactHistory>div td:nth-child(4),#hdiOpsBody.hd254 #compactHistory>div td:nth-child(5){min-width:105px}
 #hdiOpsBody.hd254 #compactHistory>.hdi-table-wrap>table{table-layout:auto}
