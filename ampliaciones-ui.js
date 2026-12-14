@@ -221,7 +221,13 @@ function fieldsByStage(mod,stage){
   for(let i=1;i<=2;i++)names.push('NroResolución'+i,'FechaResolucion'+i);
   return names.map(name=>head(hs,name)).filter(Boolean);
  }
- return hs.slice(ETAPAS[stage][1],ETAPAS[stage][2]).filter(h=>!h.startsWith('__'));
+ // REV269. Solo cambia la etapa de Modalidad. Los rangos físicos de las demás columnas se conservan.
+ const cols=hs.slice(ETAPAS[stage][1],ETAPAS[stage][2]).filter(h=>!h.startsWith('__')&&key(h)!=='modalidad');
+ if(stage===1){
+  const mode=head(hs,'Modalidad');
+  if(mode)cols.push(mode);
+ }
+ return cols;
 }
 function rolesReady(){return typeof currentUser !== 'undefined' && !!currentUser && view();}
 function activeAmplModule(){const parent=$('amplWorkspace')?.parentElement?.id;return parent==='tab-uia'?'UIA':parent==='tab-om5'?'OM5':null;}
@@ -433,11 +439,12 @@ function om5RegistroCampo_(campo){
  const k=key(campo);
  return ['item','solicitante','nombresector','suministro','tiposuministro','iniciativaobra','observacionesobras','uuee','departamento','provincia','distrito','alimentador','clientescaptar'].includes(k)||/^(nrosolicitud|fechasolicitud)[1-6]$|^(nroresolucion|fecharesolucion)[1-2]$/.test(k);
 }
-function om5TieneAvance_(row){
- return Object.entries(row||{}).some(([k,v])=>!k.startsWith('__')&&!om5RegistroCampo_(k)&&String(v??'').trim()!==''&&!(OM5_ESTADOS_INICIALES_.includes(key(k))&&String(v??'').trim().toLowerCase()==='pendiente'));
+// En un alta, elegir solo Modalidad conserva los estados iniciales pendientes.
+function om5TieneAvance_(row,alta){
+ return Object.entries(row||{}).some(([k,v])=>!k.startsWith('__')&&!om5RegistroCampo_(k)&&String(v??'').trim()!==''&&!(alta&&key(k)==='modalidad')&&!(OM5_ESTADOS_INICIALES_.includes(key(k))&&String(v??'').trim().toLowerCase()==='pendiente'));
 }
 function om5PendienteInicial_(row,original,rid,pendingFiles){
- if(om5TieneAvance_(row)||om5TieneAvance_(original))return false;
+ if(om5TieneAvance_(row,!rid)||om5TieneAvance_(original))return false;
  if((formSheet267('OM5').adjuntos||[]).some(a=>rid&&String(a.expedienteId)===String(rid)&&!om5RegistroCampo_(a.campo)))return false;
  return !Object.entries(pendingFiles||{}).some(([stage,files])=>(files||[]).some(a=>Number(stage)>0||!om5RegistroCampo_(a.campo)));
 }
@@ -456,7 +463,14 @@ function captureStage(){
  const changes={};
  form.querySelectorAll('[data-k]').forEach(el=>{
   if(el.closest('[data-doc]')?.hidden)return;
-  const k=el.getAttribute('data-k');if(k&&!om5MetradoSoloLectura_(k)&&!om5EstadoInspeccionSoloLectura_(k)&&(!montaje209()||montajeCampo209(k))&&!(el.dataset.hdAutoPendiente==='1'&&el.value==='Pendiente'))changes[k]=String(el.value??'').trim();
+  const k=el.getAttribute('data-k');
+  // REV269. El memo masivo se administra en su módulo. No reenviar una modalidad histórica sin cambios.
+  if(registro.mod==='OM5'&&k){
+   const fieldKey=key(k);
+   if(fieldKey==='memoenviogtmasivo')return;
+   if(fieldKey==='modalidad'&&(registro.stage!==1||el.disabled||el.value===format(registro.originalRow[k])))return;
+  }
+  if(k&&!om5MetradoSoloLectura_(k)&&!om5EstadoInspeccionSoloLectura_(k)&&(!montaje209()||montajeCampo209(k))&&!(el.dataset.hdAutoPendiente==='1'&&el.value==='Pendiente'))changes[k]=String(el.value??'').trim();
  });
  registro.drafts[registro.stage]=changes;
  const selected=[];
@@ -585,7 +599,6 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
   let value=displayRow[h]??'';
   if(curso==='UIA'&&!rid&&key(h)==='estadoactual')value='Pendiente';
   if(curso==='OM5'&&editable&&OM5_ESTADOS_INICIALES_.includes(key(h))&&!String(value??'').trim()&&om5PendienteInicial_(displayRow,row,rid,pendingFiles))value='Pendiente';
-  const readonlyMemo=curso==='OM5'&&key(h)==='memoenviogtmasivo';
   out.push(`<label class="hd-ampl-label"><span>${safe(uiLabels[key(h)]||formSheet267(curso).etiquetas?.[key(h)]||h)}</span>${fieldInput(h,value,editable&&(!montaje209()||montajeCampo209(h)))}</label>`);
  });
  if(stage===0||curso==='UIA'){
@@ -645,6 +658,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
    heading.append(i,document.createTextNode(' '+title));
    const grid=document.createElement('div');grid.className='hd-om5-field-grid';
    grid.style.setProperty('--hd-om5-stage-cols',String(columns));
+   if(stage===1&&columns===1)grid.classList.add('hd-om5-review-choice');
    labels.forEach(label=>{remaining.delete(label);grid.appendChild(label);});
    node.append(heading,grid);rendered.push(node);
   }
@@ -659,6 +673,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
   if(stage===1){
    // Observaciones GC 1-3 aparecen antes del estado de expediente.
    group('amplObsExp');
+   section('Modalidad','fa-tags',take('Modalidad'),1);
    section('Estado del expediente','fa-clipboard-check',take('EstadoExpVentas'),1);
   }else if(stage===2){
    // Observaciones, infraestructura y por último respuesta/estado.
@@ -686,11 +701,11 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
    }
    section('Estado de la inspección','fa-clipboard-check',take('EstadoInspeccionVentas'),1);
   }else if(stage===3){
-   // Memorando individual con su archivo, masivo, modalidad, fechas, OM y estado.
+   // Memorando individual con su archivo, masivo, fechas, OM y estado.
    const individual=originalDocs.find(node=>node.classList.contains('hd-ampl-memo-individual'));
    if(individual)rendered.push(individual);
    section('Memorandos a Gerencia Técnica','fa-envelope',
-    take('MemoEnvioGTmasivo','Modalidad'),3);
+    take('MemoEnvioGTmasivo'),3);
    // Etapa 4: cuatro campos en una sola fila, conservando sus columnas reales.
    // La base vigente usa 'FechaEjecutacionUMD' (ortografía histórica).
    // Se aceptan ambas denominaciones sin cambiar los datos de Sheets.
@@ -728,37 +743,11 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
   });
  }
 
- if(curso==='OM5'){
+ // REV269. El número corresponde al expediente. Elegir una modalidad en Revisión
+ // no debe copiar el memorando de otro expediente ni anticipar un avance de Montaje.
+ if(curso==='OM5'&&stage===3){
   const ay=[...ui.querySelectorAll('[data-k]')].find(el=>key(el.dataset.k)==='memoenviogtmasivo');
-  if(ay){ay.readOnly=true;ay.title='Este memorando se actualiza al cambiar de modalidad y guardar el expediente';}
- }
-
- // REV59: Vista previa del memorando AY al cambiar la modalidad en Montaje.
- // La selección definitiva se vuelve a calcular en el servidor al guardar.
- if(curso==='OM5'&&editable&&rid&&stage===3&&!montaje209()){
-  const fields=[...ui.querySelectorAll('[data-k]')];
-  const modalidad=fields.find(el=>key(el.dataset.k)==='modalidad');
-  const memo=fields.find(el=>key(el.dataset.k)==='memoenviogtmasivo');
-  if(modalidad&&memo)modalidad.addEventListener('change',async()=>{
-   const active=registro,chosen=modalidad.value,original=String(active.originalRow[modalidad.dataset.k]||'');
-   if(key(chosen)===key(original)){
-    memo.value=String(active.originalRow[memo.dataset.k]||'');
-    return;
-   }
-   memo.value='';
-   if(!chosen){formAlert('Modalidad sin seleccionar. El memorando masivo quedará vacío al guardar.','info');return;}
-   try{
-    const r=await api('amplMemoRead');
-    if(registro!==active||modalidad.value!==chosen||!ui.contains(memo))return;
-    const memos=(r&&r.memorandos)||[];
-    const latest=memos.find(m=>key(m.modalidad)===key(chosen));
-    memo.value=latest?String(latest.numero||''):'';
-    formAlert(latest?'Memorando masivo de la nueva modalidad: '+memo.value+'. Se actualizará al guardar.':
-      'La nueva modalidad no tiene memorandos masivos vigentes. El campo de memorando quedará vacío al guardar.','info');
-   }catch(e){
-    if(registro===active)formAlert('No se pudo consultar el último memorando. El servidor verificará la modalidad al guardar: '+e.message,'info');
-   }
-  });
+  if(ay){ay.readOnly=true;ay.title='Memorando del expediente. Se actualiza desde la asignación de memorandos masivos.';}
  }
  if(stage===0||curso==='UIA'){docs('sol',editable);if(curso==='OM5')docs('res',editable);}
  if(isNewOM5Entry&&editable){

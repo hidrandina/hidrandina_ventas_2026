@@ -6025,7 +6025,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
   <div class="hd-ampl-preview-footer"><a id="hdAmplPreviewDownload" hidden>Descargar archivo</a></div>
  </div>
 </div>
-<script src="./ampliaciones-ui.js?v=REV267-918baeed8a8aa7"></script>
+<script src="./ampliaciones-ui.js?v=REV269-c3f35d0bcaee3a"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=REV217"></script>
 <script src="./emision-cartas-om5.js?v=TOP009"></script>
@@ -7080,22 +7080,22 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </style>
 
 <style id="hd-revision-rev85-estado">
-/* REV85: SOLO estado de expediente, etapa 2, sin afectar otras etapas */
+/* REV269. Modalidad y estado del expediente alineados en Revisión. */
 @media (min-width:851px) {
   #amplModal.hd-om5-consolidated.hd-om5-stage-1 #amplFormBody
-  > .hd-om5-ordered-section > .hd-om5-field-grid:has(> .hd-ampl-label [data-k="EstadoExpVentas"]) {
+  > .hd-om5-ordered-section > .hd-om5-field-grid.hd-om5-review-choice {
     grid-template-columns:minmax(0,25%)!important;justify-content:start!important;
   }
 }
 @media (min-width:601px) and (max-width:850px) {
   #amplModal.hd-om5-consolidated.hd-om5-stage-1 #amplFormBody
-  > .hd-om5-ordered-section > .hd-om5-field-grid:has(> .hd-ampl-label [data-k="EstadoExpVentas"]) {
+  > .hd-om5-ordered-section > .hd-om5-field-grid.hd-om5-review-choice {
     grid-template-columns:minmax(0,50%)!important;
   }
 }
 @media (max-width:600px) {
   #amplModal.hd-om5-consolidated.hd-om5-stage-1 #amplFormBody
-  > .hd-om5-ordered-section > .hd-om5-field-grid:has(> .hd-ampl-label [data-k="EstadoExpVentas"]) {
+  > .hd-om5-ordered-section > .hd-om5-field-grid.hd-om5-review-choice {
     grid-template-columns:minmax(0,1fr)!important;
   }
 }
@@ -7388,7 +7388,7 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
 
-<script src="./revision-om5.js?v=REV268-630ce9532195bc"></script>
+<script src="./revision-om5.js?v=REV269-f64315f81ae803"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
 <script src="./calculo-caida-tension.js?v=REV005"></script>
