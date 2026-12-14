@@ -373,6 +373,9 @@ function tipo254(r,k){
  const o=Ordenes.actual(r,data.hoy);
  return k==='review'?r.estado==='Por revisar':k==='timely'?o.atendida&&!o.tarde:k==='delayed'?o.atendida&&o.tarde:k==='all'||(k==='done'&&o.atendida)||(k==='pending'&&!o.atendida)||(k==='late'&&!o.atendida&&o.tarde);
 }
+// REV264. Mostrar el cierre histórico sin alterar el cómputo de la orden vigente.
+const etiquetaPlazoOM5=o=>o.cierrePorAmpliacion?'Cerrado por ampliación de plazo':o.estado;
+const condicionCierreOM5=o=>o.tarde?'Fuera de plazo':'Dentro de plazo';
 function fechasCompartidas(r){
  if(r.estado==='Anulado')return [esc(fmt(r.limite)),'—'];
  const fechas=[],plazos=[];
@@ -381,10 +384,11 @@ function fechasCompartidas(r){
    const contexto=leyenda+' desde el '+fmt(o.inicio)+' · '+nombre254(o.responsable);
    fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
    const ayuda='Ver cálculo de '+leyenda.toLowerCase()+' · '+sector(r);
+   const etiqueta=etiquetaPlazoOM5(o);
    const pista=o.atendida?'Entrega del '+fmt(o.presentacion):
-     o.cierrePorAmpliacion?'Al cierre del '+fmt(o.fin):'';
+     o.cierrePorAmpliacion?condicionCierreOM5(o)+' · '+fmt(o.fin):'';
    const clase=(o.cierrePorAmpliacion?'hd260-cierre ':'')+(o.tarde?'hdi-red':'');
-   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(o.estado+'. '+(pista?pista+'. ':'')+ayuda)+'">'+o.estado+'</button>'+(pista?'<small>'+pista+'</small>':'')+'</div>');
+   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(etiqueta+'. '+(pista?pista+'. ':'')+ayuda)+'">'+esc(etiqueta)+'</button>'+(pista?'<small>'+pista+'</small>':'')+'</div>');
  }
  return [fechas.join(''),plazos.join('')];
 }
@@ -396,6 +400,7 @@ function verCalculo(id,clave){
  const cual=o.numero?'Ampliación '+o.numero:'Asignación inicial';
  if(!o.atendida)campos.push(o.cierrePorAmpliacion?
    ['Cierre por ampliación',fechaHora257(o.cierrePorAmpliacion)]:['Fecha de consulta',fmt(o.comparar)]);
+ if(o.cierrePorAmpliacion)campos.push(['Condición al cierre',condicionCierreOM5(o)]);
  const texto=o.atendida?'Se compara la fecha de presentación del informe al supervisor con la fecha máxima de esta orden.':
    o.cierrePorAmpliacion?'Al otorgar la siguiente ampliación aún no se había presentado el informe. El plazo anterior quedó cerrado en esa fecha y ya no se cuenta como pendiente activo.':
    'Hasta que el técnico presente el informe al supervisor, se compara la fecha de consulta con la fecha máxima de esta orden.';
@@ -406,7 +411,7 @@ function verCalculo(id,clave){
  const avance=[['Checklist',o.datos.evaluados+'/16 evaluados · '+o.datos.conformes+' conformes · '+(o.datos.evaluados-o.datos.conformes)+' observados'],
    ['Metrado',o.datos.metrados?'Válido':'Pendiente o incompleto'],
    ['Última ficha válida',o.visita?fechaHora257(o.visita.fecha)+' · '+o.visita.numero:'Sin ficha de esta orden']];
- const resultado='<div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(o.estado,o.tarde)+'</div>';
+ const resultado='<div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(etiquetaPlazoOM5(o),o.tarde)+'</div>';
  dialogo254(cual+' · '+sector(r),cuadro(campos)+resultado+'<p>'+esc(texto)+'</p>'+
    (mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(vencida?'<p>El técnico puede continuar y presentar fuera de plazo.</p>':'')+
    '<details class="hdi-details"><summary>Avance de la inspección</summary>'+cuadro(avance)+'</details>');
