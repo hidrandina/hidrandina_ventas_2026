@@ -231,12 +231,17 @@ const Ordenes=(()=>{
       const visita=ultimaFicha(o,prox,datos.fichas,vinculos,hoy);
       const completa=datos.total===16&&datos.evaluados===16;
       const atendida=!!(completa&&datos.metrados&&visita);
-      const comparar=atendida?visita.fecha.slice(0,10):hoy;
+      // REV260. La siguiente ampliación detiene el cómputo de la orden sin atención.
+      // Solo la última orden sin atender compara contra hoy.
+      const cierrePorAmpliacion=prox&&!atendida?prox.fecha:'';
+      const comparar=atendida?visita.fecha.slice(0,10):fin;
       const limite=!prox?r.limite:o.limite;
       const tarde=comparar>limite;
       return {id:o.id,numero:o.numero,inicio,otorgada:o.fecha,limite,activa:!prox,fin,visita,estimada:!!prox&&(!prox.cierre||!!datos.estimada),completa,atendida,tarde,
-        responsable:prox?.responsableCierre||r.responsable,datos,comparar,
-        estado:atendida?(tarde?'Atendido fuera de plazo':'Atendido dentro de plazo'):(tarde?'Fuera de plazo':'Dentro de plazo')};
+        responsable:prox?.responsableCierre||r.responsable,datos,comparar,cierrePorAmpliacion,
+        estado:atendida?(tarde?'Atendido fuera de plazo':'Atendido dentro de plazo'):
+          cierrePorAmpliacion?(tarde?'Cerrado por ampliación fuera de plazo':'Cerrado por ampliación dentro de plazo'):
+          (tarde?'Fuera de plazo':'Dentro de plazo')};
     });
     cache.set(r,{v:r.version,hoy,ordenes,base:r.resumen254,plazos:r.plazosOM5});
     return ordenes;
@@ -367,8 +372,11 @@ function fechasCompartidas(r){
    const contexto=leyenda+' desde el '+fmt(o.inicio)+' · '+nombre254(o.responsable);
    fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
    const ayuda='Ver cálculo de '+leyenda.toLowerCase()+' · '+sector(r);
-   const pista=o.estimada?'Histórico estimado':o.atendida?'Ficha del '+fmt(o.visita.fecha.slice(0,10)):o.activa?(o.numero&&!o.visita?'Falta nueva ficha':'Plazo actual'):'Desde '+fmt(o.inicio);
-   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+(o.tarde?'hdi-red':'')+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(estadoPlazo257(o)+'. '+ayuda)+'">'+estadoPlazo257(o)+'</button><small>'+pista+'</small></div>');
+   const pista=o.cierrePorAmpliacion?'Cierre del '+fmt(o.fin):
+     o.estimada?'Histórico estimado':o.atendida?'Ficha del '+fmt(o.visita.fecha.slice(0,10)):
+     o.numero&&!o.visita?'Falta nueva ficha':'Plazo actual';
+   const clase=(o.cierrePorAmpliacion?'hd260-cierre ':'')+(o.tarde?'hdi-red':'');
+   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(estadoPlazo257(o)+'. '+ayuda)+'">'+estadoPlazo257(o)+'</button><small>'+pista+'</small></div>');
  }
  return [fechas.join(''),plazos.join('')];
 }
@@ -384,10 +392,13 @@ function verCalculo(id,clave){
  if(!o.datos.metrados)motivo.push('contar con un metrado válido');
  if(!o.visita)motivo.push(o.numero?'guardar una ficha nueva de esta ampliación':'registrar una ficha de esta orden');
  const cual=o.numero?'Ampliación '+o.numero:'Asignación inicial';
- const texto=o.atendida?'Se compara la fecha de la última ficha válida con la fecha máxima.':'Falta '+motivo.join(' y ')+'. Se compara la fecha actual con la fecha máxima.';
+ if(o.cierrePorAmpliacion)campos.push(['Cierre por ampliación',fechaHora257(o.cierrePorAmpliacion)]);
+ const texto=o.atendida?'Se compara la fecha de la última ficha válida con la fecha máxima.':
+   o.cierrePorAmpliacion?'El plazo se cerró al otorgar la siguiente ampliación. En ese momento faltaba '+motivo.join(' y ')+'.':
+   'Falta '+motivo.join(' y ')+'. Se compara la fecha actual con la fecha máxima.';
  const mensaje=(o.estimada?'Orden anterior a la actualización. Se reconstruye con los datos disponibles hasta la siguiente ampliación. ':!o.activa?'Se conserva el avance que había al otorgar la siguiente ampliación. ':'')+(o.numero?'Solo cuentan las fichas de esta ampliación guardadas desde el '+fechaHora257(o.otorgada)+'. Las fichas anteriores se conservan en el historial.':'');
  const bloqueado=o.activa&&Ordenes.vencida(r,data.hoy)&&!['Conforme','Por revisar','Anulado'].includes(r.estado);
- dialogo254(cual+' · '+sector(r),'<dl class="cuadro">'+campos.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl><div class="resultado">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(estadoPlazo257(o),o.tarde)+'</div><p>'+esc(texto)+'</p>'+(mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(bloqueado?'<p>Para continuar, solicita una ampliación al supervisor.</p>':''));
+ dialogo254(cual+' · '+sector(r),'<dl class="cuadro">'+campos.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl><div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(estadoPlazo257(o),o.tarde)+'</div><p>'+esc(texto)+'</p>'+(mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(bloqueado?'<p>Para continuar, solicita una ampliación al supervisor.</p>':''));
 }
 function detalleAsignado(r){
   if(!r||!Array.isArray(r.checklist))return '';
@@ -1070,6 +1081,9 @@ function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElem
 #hdiOpsBody.hd254 .hdi-table-fit .hd252-linea+.hd252-linea{border-top:1px solid #d5e3f4}
 #hdiOpsBody.hd254 .hdi-table-fit .hd252-linea:last-child b{font-weight:800}
 #hdiOpsBody.hd254 .hdi-table-fit .hd252-linea .ver-calculo.hdi-tag{border:none;font-family:inherit;max-width:100%;font-weight:750;font-size:11.5px;line-height:1.32;padding:4px 9px;text-align:left}
+#hdiOpsBody.hd254 .hdi-table-fit .hd252-linea .ver-calculo.hd260-cierre{white-space:normal;line-height:1.16;padding:3px 9px;border-radius:10px;text-wrap:balance}
+#hdiOpsBody.hd254 .hdi-table-fit .ver-calculo.hd260-cierre:not(.hdi-red),#hd254Resultado .hd260-cierre .hdi-tag:not(.hdi-red){background:#e6f0ff;color:#154e99}
+#hd254Resultado .hd260-cierre .hdi-tag{white-space:normal}
 #hdiOpsBody.hd254 .hdi-table-fit .ver-calculo:hover{box-shadow:inset 0 0 0 1px currentColor;text-decoration:underline}
 #hdiOpsBody.hd254 .hdi-table-fit .hd252-linea small,#hdiOpsBody.hd254 .cerrado small,#hdiOpsBody.hd254 .obsCampo{font-size:11px;font-weight:650;display:block}
 #hdiOpsBody.hd254 .cerrado small{color:#9f4046;margin-top:2px}#hdiOpsBody.hd254 .obsCampo{color:#945410}
