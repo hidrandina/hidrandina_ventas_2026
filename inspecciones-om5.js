@@ -222,9 +222,10 @@ const Ordenes=(()=>{
     const presentacion=fechaOk(entrega)?entrega:'';
     const atendida=!!presentacion,comparar=presentacion||fin,tarde=comparar>limite;
     const cierrePorAmpliacion=atendida?'':cierre;
+    // REV263. En el historial, fin es el día de la siguiente ampliación.
+    // Ese corte conserva la condición de entonces sin crear otra atención.
     const estado=atendida?(tarde?'Atendido fuera de plazo':'Atendido dentro de plazo'):
-      cierrePorAmpliacion?(tarde?'Cerrado por ampliación fuera de plazo':'Cerrado por ampliación dentro de plazo'):
-      (tarde?'Fuera de plazo':'Dentro de plazo');
+      (tarde?'Pendiente fuera de plazo':'Pendiente dentro de plazo');
     return {presentacion,atendida,comparar,tarde,cierrePorAmpliacion,estado};
   }
   function plazoVigente(r,hoy){
@@ -263,17 +264,15 @@ const Ordenes=(()=>{
 
 // Las dos bandejas comparten la misma evaluación. Las consultas externas y
 // el dashboard siguen recibiendo el contrato de datos original.
-function estadoPlazo257(o){
-  return o.activa&&!o.atendida?(o.tarde?'Pendiente fuera de plazo':'Pendiente dentro de plazo'):o.estado;
-}
 function fechaHora257(v){
   const s=String(v||'');
   return fmt(s.slice(0,10))+(s.length>10?' '+s.slice(11,19):'');
 }
 function tiempo254(r){
-  if(!r.plazosOM5||r.estado==='Anulado')return timing(r);
+  if(!r.plazosOM5)return timing(r);
+  if(r.estado==='Anulado')return {...timing(r),condition:'—'};
   const t=timing(r),o=Ordenes.actual(r,data.hoy),delta=dayDiff(o.limite,o.comparar);
-  return {...t,condition:estadoPlazo257(o),excess:Math.max(0,-delta),delta,
+  return {...t,condition:o.estado,excess:Math.max(0,-delta),delta,
     plazo:Math.max(0,dayDiff(o.limite,o.inicio)),elapsed:Math.max(0,dayDiff(o.comparar,o.inicio)),
     remaining:o.atendida?0:Math.max(0,delta),presented:o.atendida};
 }
@@ -281,6 +280,8 @@ function nombre254(id){
   return data.personal?.find(p=>p.usuario===id)?.nombre||data.asignaciones.find(x=>x.responsable===id)?.nombre||id||'—';
 }
 function dialogo254(titulo,contenido){
+  // El evento close puede llegar después de abrir el cálculo de otra orden.
+  $('hd254Calculo')?.remove();
   const d=document.createElement('dialog');d.id='hd254Calculo';
   d.innerHTML='<header><strong></strong><button type="button" aria-label="Cerrar">×</button></header><div id="hd254Resultado">'+contenido+'</div>';
   d.querySelector('strong').textContent=titulo;
@@ -373,37 +374,42 @@ function tipo254(r,k){
  return k==='review'?r.estado==='Por revisar':k==='timely'?o.atendida&&!o.tarde:k==='delayed'?o.atendida&&o.tarde:k==='all'||(k==='done'&&o.atendida)||(k==='pending'&&!o.atendida)||(k==='late'&&!o.atendida&&o.tarde);
 }
 function fechasCompartidas(r){
- if(r.estado==='Anulado')return [esc(fmt(r.limite)),badge('Anulado',false)];
+ if(r.estado==='Anulado')return [esc(fmt(r.limite)),'—'];
  const fechas=[],plazos=[];
  for(const o of Ordenes.evaluar(r,data.hoy)){
    const leyenda=o.numero?'Amp. '+o.numero:'Plazo original';
    const contexto=leyenda+' desde el '+fmt(o.inicio)+' · '+nombre254(o.responsable);
    fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
    const ayuda='Ver cálculo de '+leyenda.toLowerCase()+' · '+sector(r);
-   const pista=o.cierrePorAmpliacion?'Cierre del '+fmt(o.fin):
-     o.atendida?'Entrega del '+fmt(o.presentacion):
-     o.numero&&!o.visita?'Falta nueva ficha':'Falta presentar';
+   const pista=o.atendida?'Entrega del '+fmt(o.presentacion):
+     o.cierrePorAmpliacion?'Al cierre del '+fmt(o.fin):'';
    const clase=(o.cierrePorAmpliacion?'hd260-cierre ':'')+(o.tarde?'hdi-red':'');
-   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(estadoPlazo257(o)+'. '+ayuda)+'">'+estadoPlazo257(o)+'</button><small>'+pista+'</small></div>');
+   plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(o.estado+'. '+(pista?pista+'. ':'')+ayuda)+'">'+o.estado+'</button>'+(pista?'<small>'+pista+'</small>':'')+'</div>');
  }
  return [fechas.join(''),plazos.join('')];
 }
 function verCalculo(id,clave){
  const r=data.asignaciones.find(x=>x.id===id);if(!r)return;const o=Ordenes.evaluar(r,data.hoy).find(x=>x.id===clave);
  if(!o)return;
- const campos=[['Responsable',nombre254(o.responsable)],['Inicio de la orden',fechaHora257(o.otorgada)],['Fecha máxima',fmt(o.limite)],
-   ['Checklist',o.datos.evaluados+'/16 evaluados · '+o.datos.conformes+' conformes · '+(o.datos.evaluados-o.datos.conformes)+' observados'],
+ const campos=[['Responsable',nombre254(o.responsable)],['Inicio de la orden',fechaHora257(o.otorgada)],
+   ['Fecha máxima',fmt(o.limite)],['Presentación al supervisor',o.atendida?fmt(o.presentacion):'Sin presentación']];
+ const cual=o.numero?'Ampliación '+o.numero:'Asignación inicial';
+ if(!o.atendida)campos.push(o.cierrePorAmpliacion?
+   ['Cierre por ampliación',fechaHora257(o.cierrePorAmpliacion)]:['Fecha de consulta',fmt(o.comparar)]);
+ const texto=o.atendida?'Se compara la fecha de presentación del informe al supervisor con la fecha máxima de esta orden.':
+   o.cierrePorAmpliacion?'Al otorgar la siguiente ampliación aún no se había presentado el informe. El plazo anterior quedó cerrado en esa fecha y ya no se cuenta como pendiente activo.':
+   'Hasta que el técnico presente el informe al supervisor, se compara la fecha de consulta con la fecha máxima de esta orden.';
+ const mensaje=o.estimada?'El historial se reconstruyó con los datos disponibles hasta la siguiente ampliación.':'';
+ const vencida=o.activa&&!o.atendida&&o.tarde&&canEdit(r);
+ const cuadro=filas=>'<dl class="cuadro">'+filas.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl>';
+ // La evidencia de campo se consulta aparte y no interviene en la comparación.
+ const avance=[['Checklist',o.datos.evaluados+'/16 evaluados · '+o.datos.conformes+' conformes · '+(o.datos.evaluados-o.datos.conformes)+' observados'],
    ['Metrado',o.datos.metrados?'Válido':'Pendiente o incompleto'],
    ['Última ficha válida',o.visita?fechaHora257(o.visita.fecha)+' · '+o.visita.numero:'Sin ficha de esta orden']];
- const cual=o.numero?'Ampliación '+o.numero:'Asignación inicial';
- if(o.cierrePorAmpliacion)campos.push(['Cierre por ampliación',fechaHora257(o.cierrePorAmpliacion)]);
- campos.push(['Presentación al supervisor',o.atendida?fmt(o.presentacion):'Sin entrega vigente']);
- const texto=o.atendida?'Se compara la fecha de presentación al supervisor con la fecha máxima de esta orden.':
-   o.cierrePorAmpliacion?'La orden se cerró sin presentación al otorgar la siguiente ampliación.':
-   'Hasta presentar al supervisor, el plazo se calcula con la fecha actual. Guardar avances o fichas no detiene el cómputo.';
- const mensaje=(o.estimada?'Orden anterior a la actualización. Se reconstruye con los datos disponibles hasta la siguiente ampliación. ':!o.activa?'Se conserva el avance que había al otorgar la siguiente ampliación. ':'')+(o.numero?'Solo cuentan las fichas de esta ampliación guardadas desde el '+fechaHora257(o.otorgada)+'. Las fichas anteriores se conservan en el historial.':'');
- const vencida=o.activa&&!o.atendida&&o.tarde&&canEdit(r);
- dialogo254(cual+' · '+sector(r),'<dl class="cuadro">'+campos.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl><div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(estadoPlazo257(o),o.tarde)+'</div><p>'+esc(texto)+'</p>'+(mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(vencida?'<p>El técnico puede continuar y presentar fuera de plazo.</p>':''));
+ const resultado='<div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(o.estado,o.tarde)+'</div>';
+ dialogo254(cual+' · '+sector(r),cuadro(campos)+resultado+'<p>'+esc(texto)+'</p>'+
+   (mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(vencida?'<p>El técnico puede continuar y presentar fuera de plazo.</p>':'')+
+   '<details class="hdi-details"><summary>Avance de la inspección</summary>'+cuadro(avance)+'</details>');
 }
 function detalleAsignado(r){
   if(!r||!Array.isArray(r.checklist))return '';
