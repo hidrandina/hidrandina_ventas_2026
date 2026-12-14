@@ -108,12 +108,11 @@ function syncNavButtons(){document.querySelectorAll('#hdiOpsBody .hdi-tabs [data
 function navigation(){const processes=[['derive','Derivación'],['mine',data.admin?'Inspecciones asignadas':'Mis inspecciones'],['super','Seguimiento y supervisión']].filter(x=>x[0]==='mine'||data.supervisor);return `<div class="hdi-tabs">${processes.map(([k,l])=>{const loading=processLoading.has(k);return `<div class="hdi-process-group">${button('view',esc(l),view===k?'hdi-active':'hdi-outline',`data-view="${k}" ${navPending||processLoading.size?'disabled':''}`)}${button('refresh-process',loading?'<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Procesando...':'<i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar','hdi-outline',`aria-label="Actualizar ${esc(l)}" title="Actualizar únicamente ${esc(l)}" data-refresh-process="${k}" ${loading?'disabled aria-busy="true"':navPending||processLoading.size||view!==k?'disabled':''}`)}</div>`;}).join('')}</div>`;}
 function renderDerive(){const f=filters.derive,rs=currentList(),p=page(rs,f),people=staffOptions();return panel('01 · Resumen de expedientes',`<div class="hdi-metrics"><div><small>Disponibles</small><strong>${rs.length}</strong></div><div><small>Seleccionados</small><strong>${derivePick.size}</strong></div></div>`)+panel('02 · Expedientes disponibles',`<label class="hdi-check"><input type="checkbox" data-hdi-all="derive" ${rs.length&&rs.every(r=>derivePick.has(r.id))?'checked':''}> Seleccionar todos los resultados (${rs.length})</label>${tableFit(['Elegir','Ítem','Consulta','Solicitante','Sector','UUEE','Distrito','Clientes a captar'],p.rs.map((r,i)=>row([`<input type="checkbox" data-hdi-pick="derive" data-id="${esc(r.id)}" ${derivePick.has(r.id)?'checked':''}>`,esc(f.page*25+i+1),button('detail','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(r.id)}"`),esc(prop(r.expediente,'Solicitante')),esc(sector(r)),esc(unit(r)),esc(prop(r.expediente,'Distrito')),esc(prop(r.expediente,'ClientesCaptar'))])))}${p.foot}`)+panel('03 · Datos de derivación',`<div class="hdi-filters hdi168-assignment">${fld('Personal responsable',sel('hdiDerivePerson',[['','Seleccionar…'],...people],form.derivePerson))}${fld('Fecha de derivación',inp('hdiStart',data.hoy,'','date','disabled'))}${fld('Fecha máxima de atención',inp('hdiDue',form.due||data.hoy,'','date',`min="${esc(data.hoy)}"`))}</div>${fld('Instrucciones adicionales',`<textarea id="hdiInstructions" rows="2" maxlength="3000">${esc(form.instructions)}</textarea>`)}<div class="hdi-actions">${button('derive','<i class="fa-solid fa-paper-plane"></i> Derivar '+derivePick.size+' expediente(s)','',derivePick.size&&people.length?'':'disabled')}</div>`);}
 let form={derivePerson:'',due:'',instructions:'',reason:'',newPerson:'',newDue:''};
-// REV259. «Atendido» mide el plazo. Solo el estado de trabajo, la vigencia
-// y los permisos determinan el acceso desde el ojo, incluso en Atendidos.
+// REV262. El técnico puede terminar y presentar una orden vencida hasta enviarla a revisión.
 function canEdit(r){
  return !!(r&&r.plazosOM5&&!r.expedienteEliminado&&(data.admin||r.responsable===data.usuario)&&
    ['Asignado','En proceso','Observado','Subsanación documental'].includes(r.estado)&&
-   Ordenes.fechaOk(r.limite)&&data.hoy<=r.limite);
+   Ordenes.fechaOk(r.limite));
 }
 function makeDraft(r){return {record:r,checklist:Object.fromEntries(r.checklist.map(c=>[c.id,{resultado:c.resultado,observacion:c.observacion}])),metrado:{...r.metrado},fechaInspeccion:canEdit(r)?data.hoy:r.fechaInspeccion||'',observacionTecnica:r.observacionTecnica||'',uploads:[],deletes:[],photoUpdates:{}};}
 function draftComplete(){return !!draft&&draft.record.checklist.length>0&&draft.record.checklist.every(c=>draft.checklist[c.id].resultado==='Conforme');}
@@ -126,7 +125,7 @@ function motivoEntrega259(){
  const orden=Ordenes.actual(r,data.hoy);
  if(!orden.visita)return orden.numero?'Guarda una ficha nueva de la ampliación vigente.':'Guarda una ficha de inspección con fotografía.';
  if(!draftComplete()||orden.datos.conformes!==16)return 'Se requieren los 16 requisitos conformes para presentar.';
- if(!orden.datos.metrados||!orden.atendida)return 'Completa y guarda los metrados válidos.';
+ if(!orden.listaParaPresentar)return 'Completa y guarda los metrados válidos.';
  if(r.estado==='Observado')return 'Atiende la observación del supervisor y guarda la corrección.';
  return '';
 }
@@ -218,10 +217,25 @@ const Ordenes=(()=>{
     }
     return visita;
   }
+  // REV262. Guardar los requisitos habilita la entrega. Solo PRESENTAR detiene el plazo.
+  function resultado(entrega,limite,fin,cierre){
+    const presentacion=fechaOk(entrega)?entrega:'';
+    const atendida=!!presentacion,comparar=presentacion||fin,tarde=comparar>limite;
+    const cierrePorAmpliacion=atendida?'':cierre;
+    const estado=atendida?(tarde?'Atendido fuera de plazo':'Atendido dentro de plazo'):
+      cierrePorAmpliacion?(tarde?'Cerrado por ampliación fuera de plazo':'Cerrado por ampliación dentro de plazo'):
+      (tarde?'Fuera de plazo':'Dentro de plazo');
+    return {presentacion,atendida,comparar,tarde,cierrePorAmpliacion,estado};
+  }
+  function plazoVigente(r,hoy){
+    // Una observación devuelve la inspección al técnico hasta que vuelva a presentarla.
+    const entregada=r.estado==='Por revisar'||r.estado==='Conforme';
+    return resultado(entregada?String(r.presentacion||'').slice(0,10):'',r.limite,hoy,'');
+  }
   const cache=new WeakMap();
   function evaluar(r,hoy){
     const prev=cache.get(r);
-    if(prev&&prev.v===r.version&&prev.hoy===hoy&&prev.base===r.resumen254&&prev.plazos===r.plazosOM5)return prev.ordenes;
+    if(prev&&prev.v===r.version&&prev.estado===r.estado&&prev.presentacion===r.presentacion&&prev.limite===r.limite&&prev.hoy===hoy&&prev.base===r.resumen254&&prev.plazos===r.plazosOM5)return prev.ordenes;
     const lista=[{id:'inicio',numero:0,fecha:r.inicio,limite:r.limiteOriginal,asignado:r.origen},...r.plazosOM5.filas];
     const vinculos=new Map(r.plazosOM5.vinculosFicha||[]);
     const actual=r.resumen254||corte(r);
@@ -230,26 +244,20 @@ const Ordenes=(()=>{
       const fin=prox?prox.fecha.slice(0,10):hoy;
       const visita=ultimaFicha(o,prox,datos.fichas,vinculos,hoy);
       const completa=datos.total===16&&datos.evaluados===16;
-      const atendida=!!(completa&&datos.metrados&&visita);
-      // REV260. La siguiente ampliación detiene el cómputo de la orden sin atención.
-      // Solo la última orden sin atender compara contra hoy.
-      const cierrePorAmpliacion=prox&&!atendida?prox.fecha:'';
-      const comparar=atendida?visita.fecha.slice(0,10):fin;
-      const limite=!prox?r.limite:o.limite;
-      const tarde=comparar>limite;
-      return {id:o.id,numero:o.numero,inicio,otorgada:o.fecha,limite,activa:!prox,fin,visita,estimada:!!prox&&(!prox.cierre||!!datos.estimada),completa,atendida,tarde,
-        responsable:prox?.responsableCierre||r.responsable,datos,comparar,cierrePorAmpliacion,
-        estado:atendida?(tarde?'Atendido fuera de plazo':'Atendido dentro de plazo'):
-          cierrePorAmpliacion?(tarde?'Cerrado por ampliación fuera de plazo':'Cerrado por ampliación dentro de plazo'):
-          (tarde?'Fuera de plazo':'Dentro de plazo')};
+      const listaParaPresentar=!!(completa&&datos.conformes===16&&datos.metrados&&visita);
+      const limite=prox?o.limite:r.limite;
+      const plazo=prox?resultado(prox.presentacionPrevia,limite,fin,prox.fecha):plazoVigente(r,hoy);
+      return {id:o.id,numero:o.numero,inicio,otorgada:o.fecha,limite,activa:!prox,fin,visita,
+        estimada:!!prox&&(!prox.cierre||!!datos.estimada),completa,listaParaPresentar,
+        responsable:prox?.responsableCierre||r.responsable,datos,...plazo};
     });
-    cache.set(r,{v:r.version,hoy,ordenes,base:r.resumen254,plazos:r.plazosOM5});
+    cache.set(r,{v:r.version,estado:r.estado,presentacion:r.presentacion,limite:r.limite,hoy,ordenes,base:r.resumen254,plazos:r.plazosOM5});
     return ordenes;
   }
 
   function actual(r,hoy){const a=evaluar(r,hoy);return a[a.length-1];}
   function vencida(r,hoy){return hoy>actual(r,hoy).limite;}
-  return {metrado,ficha,corte,evaluar,actual,vencida,fechaOk};
+  return {metrado,ficha,corte,evaluar,actual,vencida,fechaOk,plazoVigente};
 })();
 
 
@@ -337,7 +345,7 @@ function aplicar254(res,op,origen){
       // Los cambios ligeros de supervisor devuelven los plazos sin repetir el checklist.
       if(nueva.estado==='Observado'&&nueva.plazosOM5?.avanceConforme258){
         const o=Ordenes.actual(nueva,data.hoy);
-        if(o.atendida&&o.datos.conformes===16){
+        if(o.listaParaPresentar){
           nueva.estado='En proceso';nueva.actividad='Presentación de inspección';
         }else nueva.actividad='Subsanación de observaciones';
       }
@@ -373,8 +381,8 @@ function fechasCompartidas(r){
    fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
    const ayuda='Ver cálculo de '+leyenda.toLowerCase()+' · '+sector(r);
    const pista=o.cierrePorAmpliacion?'Cierre del '+fmt(o.fin):
-     o.estimada?'Histórico estimado':o.atendida?'Ficha del '+fmt(o.visita.fecha.slice(0,10)):
-     o.numero&&!o.visita?'Falta nueva ficha':'Plazo actual';
+     o.atendida?'Entrega del '+fmt(o.presentacion):
+     o.numero&&!o.visita?'Falta nueva ficha':'Falta presentar';
    const clase=(o.cierrePorAmpliacion?'hd260-cierre ':'')+(o.tarde?'hdi-red':'');
    plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(estadoPlazo257(o)+'. '+ayuda)+'">'+estadoPlazo257(o)+'</button><small>'+pista+'</small></div>');
  }
@@ -387,26 +395,25 @@ function verCalculo(id,clave){
    ['Checklist',o.datos.evaluados+'/16 evaluados · '+o.datos.conformes+' conformes · '+(o.datos.evaluados-o.datos.conformes)+' observados'],
    ['Metrado',o.datos.metrados?'Válido':'Pendiente o incompleto'],
    ['Última ficha válida',o.visita?fechaHora257(o.visita.fecha)+' · '+o.visita.numero:'Sin ficha de esta orden']];
- const motivo=[];
- if(!o.completa)motivo.push('completar el checklist');
- if(!o.datos.metrados)motivo.push('contar con un metrado válido');
- if(!o.visita)motivo.push(o.numero?'guardar una ficha nueva de esta ampliación':'registrar una ficha de esta orden');
  const cual=o.numero?'Ampliación '+o.numero:'Asignación inicial';
  if(o.cierrePorAmpliacion)campos.push(['Cierre por ampliación',fechaHora257(o.cierrePorAmpliacion)]);
- const texto=o.atendida?'Se compara la fecha de la última ficha válida con la fecha máxima.':
-   o.cierrePorAmpliacion?'El plazo se cerró al otorgar la siguiente ampliación. En ese momento faltaba '+motivo.join(' y ')+'.':
-   'Falta '+motivo.join(' y ')+'. Se compara la fecha actual con la fecha máxima.';
+ campos.push(['Presentación al supervisor',o.atendida?fmt(o.presentacion):'Sin entrega vigente']);
+ const texto=o.atendida?'Se compara la fecha de presentación al supervisor con la fecha máxima de esta orden.':
+   o.cierrePorAmpliacion?'La orden se cerró sin presentación al otorgar la siguiente ampliación.':
+   'Hasta presentar al supervisor, el plazo se calcula con la fecha actual. Guardar avances o fichas no detiene el cómputo.';
  const mensaje=(o.estimada?'Orden anterior a la actualización. Se reconstruye con los datos disponibles hasta la siguiente ampliación. ':!o.activa?'Se conserva el avance que había al otorgar la siguiente ampliación. ':'')+(o.numero?'Solo cuentan las fichas de esta ampliación guardadas desde el '+fechaHora257(o.otorgada)+'. Las fichas anteriores se conservan en el historial.':'');
- const bloqueado=o.activa&&Ordenes.vencida(r,data.hoy)&&!['Conforme','Por revisar','Anulado'].includes(r.estado);
- dialogo254(cual+' · '+sector(r),'<dl class="cuadro">'+campos.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl><div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(estadoPlazo257(o),o.tarde)+'</div><p>'+esc(texto)+'</p>'+(mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(bloqueado?'<p>Para continuar, solicita una ampliación al supervisor.</p>':''));
+ const vencida=o.activa&&!o.atendida&&o.tarde&&canEdit(r);
+ dialogo254(cual+' · '+sector(r),'<dl class="cuadro">'+campos.map(([titulo,valor])=>'<div><dt>'+esc(titulo)+'</dt><dd>'+esc(valor)+'</dd></div>').join('')+'</dl><div class="resultado'+(o.cierrePorAmpliacion?' hd260-cierre':'')+'">'+fmt(o.comparar)+(o.tarde?' &gt; ':' ≤ ')+fmt(o.limite)+badge(estadoPlazo257(o),o.tarde)+'</div><p>'+esc(texto)+'</p>'+(mensaje?'<p class="nota">'+esc(mensaje)+'</p>':'')+(vencida?'<p>El técnico puede continuar y presentar fuera de plazo.</p>':''));
 }
 function detalleAsignado(r){
   if(!r||!Array.isArray(r.checklist))return '';
-  if(canEdit(r))return '<div id="hdiInspectionDetail">'+renderInspection(r)+'</div>';
+  if(canEdit(r)){
+    const aviso=Ordenes.vencida(r,data.hoy)?'<p class="hdi-info" role="status">Plazo vencido el '+fmt(r.limite)+'. Puedes guardar avances y presentar a supervisión. La entrega se registrará fuera de plazo.</p>':'';
+    return '<div id="hdiInspectionDetail">'+aviso+renderInspection(r)+'</div>';
+  }
   // Mostrar los datos persistidos sin inicializar el formulario ni restaurar borradores.
   const aviso=r.estado==='Por revisar'?'En revisión del supervisor.':
-    r.estado==='Conforme'?'Inspección finalizada.':
-    Ordenes.vencida(r,data.hoy)?'Plazo vencido.':'';
+    r.estado==='Conforme'?'Inspección finalizada.':'';
   return '<div id="hdiInspectionDetail" data-solo-consulta="true">'+
     '<div class="hdi-info" role="status"><strong>Solo consulta</strong>'+(aviso?'<span>'+esc(aviso)+'</span>':'')+'</div>'+
     readDetail(r,undefined,{readOnly:true,checklistPhotos:true,consultaAsignada:true})+
@@ -851,7 +858,7 @@ async function mutate(action,d,extra={},photo=false){if(busy)return false;setBus
      if(detailId===updated.id&&canEdit(updated)){
        draft=makeDraft(updated);draft.revisado259=true;
        const orden=Ordenes.actual(updated,data.hoy);
-       if(updated.estado!=='Observado'&&orden.atendida&&orden.datos.conformes===16)m.detail='Ya puedes pulsar «Presentar a supervisión» en este detalle.';
+       if(updated.estado!=='Observado'&&orden.listaParaPresentar)m.detail='Ya puedes pulsar «Presentar a supervisión» en este detalle.';
      }
      render();
      requestAnimationFrame(()=>{window.scrollTo(0,pageY);scrolls.forEach(([id,top])=>{const el=$(id);if(el)el.scrollTop=top;});});
