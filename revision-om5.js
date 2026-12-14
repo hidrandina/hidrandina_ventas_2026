@@ -75,7 +75,7 @@ function cardFor(x,i){
  const title=node('strong',String(i+1)+'. '+(x.sector||'Expediente OM5'));
  if(x.documentCount>0){
   const one=x.documentCount===1;
-  const tag=node('span',one?'Nuevo':'> 1 solicitud','hdr267-docs '+(one?'is-new':'is-many'));
+  const tag=node('span',one?'(1 solicitud)':'> 1 solicitud','hdr267-docs '+(one?'is-new':'is-many'));
   tag.title=x.documentCount+(one?' documento':' documentos')+' entre solicitudes y resoluciones';
   title.append(document.createTextNode(' '),tag);
  }
