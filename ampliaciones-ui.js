@@ -510,17 +510,17 @@ function hasUnsavedChanges_(){
    return String(v??'').trim()!==String(original??'').trim();
   })
  );
- return modified||Object.values(registro.pendingFiles||{}).some(a=>Array.isArray(a)&&a.length>0);
+ return registro.retired.size>0||modified||Object.values(registro.pendingFiles||{}).some(a=>Array.isArray(a)&&a.length>0);
 }
 function switchStage(next){
- if(!registro||registro.mod!=='OM5'||saving)return;
+ if(!registro||registro.mod!=='OM5'||saving||registro.postSaveLocked)return;
  if(!Number.isInteger(next)||next<0||next>=ETAPAS.length||next===registro.stage)return;
  const old=registro;
  captureStage();
  const scrollPanel=$('amplModal')?.querySelector('.hd-ampl-panel');
  // En el acceso desde Revisar, solo la etapa 2 (índice 1) conserva edición.
  // Las demás etapas se reconstruyen en consulta, sin perder los borradores de revisión.
- open(old.id,next,old.reviewMode?true:old.editable,old.drafts,old.pendingFiles,old.baselines,old.expandedDocs,old.postSaveNew,old.reviewMode);
+ open(old.id,next,old.reviewMode?true:old.editable,old.drafts,old.pendingFiles,old.baselines,old.expandedDocs,old.postSaveNew,old.reviewMode,old.retired);
  if(scrollPanel)scrollPanel.scrollTop=0;
 }
 function renderStageTabs(){
@@ -531,7 +531,7 @@ function renderStageTabs(){
 }
 
 /* REV08: formularios compactos según estructura real de Google Sheets. */
-function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,carriedBaselines=null,carriedExpandedDocs=null,carriedPostSaveNew=false,reviewMode=false){
+function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,carriedBaselines=null,carriedExpandedDocs=null,carriedPostSaveNew=false,reviewMode=false,retired=new Set()){
  // Modo Revisar: exclusivamente la etapa 2 (índice 1) es editable.
  // La bandera se conserva al navegar entre etapas y al volver a la etapa 2.
  if(reviewMode){
@@ -544,7 +544,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
  const drafts=carriedDrafts||{},pendingFiles=carriedFiles||{},baselines=carriedBaselines||{};
  const expandedDocs=carriedExpandedDocs||{};
  const displayRow={...(row||{}),...Object.assign({},...Object.values(drafts))};
- registro={id:rid||'',version:row?row.__HD_VERSION:0,editable:!!editable,stage,row:displayRow,originalRow:row||{},mod:curso,drafts,pendingFiles,baselines,expandedDocs,postSaveNew:!!carriedPostSaveNew,reviewMode};
+ registro={retired,id:rid||'',version:row?row.__HD_VERSION:0,editable:!!editable,stage,row:displayRow,originalRow:row||{},mod:curso,drafts,pendingFiles,baselines,expandedDocs,postSaveNew:!!carriedPostSaveNew,reviewMode};
  // REV213: conservar la sesión de edición y los borradores al navegar en consulta.
  if(montaje209()&&stage!==3)editable=false;
  const isNewOM5Entry=curso==='OM5'&&stage===0&&(!rid||!editable||registro.postSaveNew);
@@ -875,7 +875,8 @@ function compactNumberInput(fieldName,value,editable){return `<input data-k="${s
    La asociación se hace por el nombre REAL de columna (no por posición visual). */
 function attachmentsFor(fieldName){
  if(!registro?.id)return [];
- return attachmentIndexFor(registro.mod,registro.id).byField.get(key(fieldName))||[];
+ const list=attachmentIndexFor(registro.mod,registro.id).byField.get(key(fieldName))||[];
+ return registro.retired.size?list.filter(x=>!registro.retired.has(String(x.id))):list;
 }
 function isPhoneCamera(){
  const ua=navigator.userAgent||'';
@@ -912,7 +913,7 @@ function inlineUpload(fieldName,editable){
  // Si un campo tiene varios archivos, cada uno recibe su ojo y tacho, sin mostrar nombres.
  const editTrash=(isOM5Edit||isUIAEdit)?files.map(x=>'<button type="button" class="hd-ampl-edit-trash" title="Eliminar archivo adjunto" aria-label="Eliminar adjunto '+safe(x.nombre)+'" onclick="Ampliaciones.removeFile(\''+safe(x.id)+'\')"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>').join(''):'';
  const otherSaved=(isOM5Edit||isUIAEdit)?files.slice(1).map(x=>'<button type="button" class="hd-ampl-edit-extra-eye" title="Ver archivo adjunto" aria-label="Ver adjunto '+safe(x.nombre)+'" onclick="Ampliaciones.previewSaved(\''+safe(x.id)+'\')"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>').join(''):'';
- if(curso==='OM5'&&!registro.reviewMode&&!montaje209()){
+ if(curso==='OM5'&&!montaje209()){
   const trash='<button type="button" class="hd-ampl-edit-trash" data-om5-trash disabled aria-label="Eliminar archivo" title="Sin archivo"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>';
   const extras=files.slice(1).map(x=>'<button type="button" class="hd-ampl-edit-extra-eye" data-om5-eye="'+safe(x.id)+'" title="Ver '+safe(x.nombre)+'" aria-label="Ver '+safe(x.nombre)+'"><i class="fa-regular fa-eye"></i></button>'+trash.replace('data-om5-trash disabled','data-om5-trash="'+safe(x.id)+'"').replace(/Eliminar archivo|Sin archivo/g,()=> 'Eliminar '+safe(x.nombre))).join('');
   return '<div class="hd-ampl-inline-attachment hd-ampl-edit-compact" data-om5-files style="flex-wrap:wrap!important">'+editChooser+camera+button+trash+extras+'</div>';
@@ -928,7 +929,7 @@ function docs(kind,editable){
  // En edición se muestran las resoluciones ya existentes; no se pierden datos.
  // REV89: las resoluciones son opcionales SOLO antes de introducirlas.
  // Si hay valores en borradores, no deben volver a ocultarse al reconstruir el formulario.
- const populated=Math.max(0,...g.rows.filter(x=>x.v||x.f||x.obs||attachmentsFor(x.num).length).map(x=>x.i));
+ const populated=Math.max(0,...g.rows.filter(x=>x.v||x.f||x.obs||attachmentsFor(x.num).length||(curso==='OM5'&&registro.pendingFiles[registro.stage]?.some(t=>key(t.campo)===key(x.num)))).map(x=>x.i));
  const reviewExpanded=registro.reviewMode&&kind==='obsExp'?Number(registro.expandedDocs?.[kind]||0):0;
  const expanded=(curso==='OM5'&&!registro.id&&registro.stage===0)?Number(registro.expandedDocs?.[kind]||0):0;
  const optionalEmptyRes=kind==='res'&&curso==='OM5'&&!registro.id&&registro.stage===0&&!populated&&!expanded;
@@ -969,7 +970,7 @@ function addDoc(kind){
  const btn=next.parentElement.querySelector('.hd-ampl-add');if(btn)btn.disabled=!rows.some(e=>e.hidden);
  next.querySelector('input[data-k],textarea[data-k]')?.focus();
 }
-async function deleteDocField(campo){if(registro?.reviewMode||montaje209()||!registro?.id||!registro.editable)return;if(!await hdConfirm172_('¿Eliminar '+campo+' y enviar a la papelera TODOS sus adjuntos?'))return;try{let r=await api('amplDeleteDocument',{modulo:curso,expedienteId:registro.id,campo,confirmar:'ELIMINAR_DOCUMENTO'});let rid=registro.id,activeStage=registro.stage,reviewMode=registro.reviewMode;await refresh(curso,false);open(rid,activeStage,true,null,null,null,null,false,reviewMode);formAlert('Documento eliminado correctamente; '+r.adjuntos+' adjunto(s) enviados a papelera.','info');aviso171('Documento eliminado satisfactoriamente.','success',r.adjuntos+' adjunto(s) enviados a papelera.');}catch(e){formAlert('No se pudo eliminar el documento: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del documento.',e.respuestaServidor?'error':'uncertain',e.message)}}
+async function deleteDocField(campo){if(registro?.mod==='OM5'||curso==='OM5'||registro?.reviewMode||montaje209()||!registro?.id||!registro.editable)return;if(!await hdConfirm172_('¿Eliminar '+campo+' y enviar a la papelera TODOS sus adjuntos?'))return;try{let r=await api('amplDeleteDocument',{modulo:curso,expedienteId:registro.id,campo,confirmar:'ELIMINAR_DOCUMENTO'});let rid=registro.id,activeStage=registro.stage,reviewMode=registro.reviewMode;await refresh(curso,false);open(rid,activeStage,true,null,null,null,null,false,reviewMode);formAlert('Documento eliminado correctamente; '+r.adjuntos+' adjunto(s) enviados a papelera.','info');aviso171('Documento eliminado satisfactoriamente.','success',r.adjuntos+' adjunto(s) enviados a papelera.');}catch(e){formAlert('No se pudo eliminar el documento: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del documento.',e.respuestaServidor?'error':'uncertain',e.message)}}
 async function close(){
  if(saving){formAlert('El guardado todavía está en curso. No cierres el formulario.','info');return;}
  if((registro?.mod==='OM5'||registro?.mod==='UIA')&&registro.editable&&(!registro.id||registro.postSaveNew)){
@@ -1015,7 +1016,15 @@ async function save(){
      fileGroups.some(x=>x.stage!==1||!review.isMemo(x.campo))))
    throw Error('Solo puedes guardar los datos de Revisión de expediente.');
   // REV94: registrar adjuntos anteriores ANTES de subir los nuevos, solo en Editar OM5.
-  const replaceIds=((mod==='OM5'||mod==='UIA')&&!isNew&&!registro.postSaveNew)?new Map(fileGroups.map(({campo})=>[key(campo),attachmentsFor(campo).map(a=>String(a.id))])):new Map();
+  const replaceIds=new Map();
+  if(!isNew)for(const {campo} of fileGroups){
+   const visible=attachmentsFor(campo);
+   if(mod==='OM5'){
+    // Si ya se retiró un archivo de este campo, conservar los demás.
+    const removed=attachmentIndexFor(mod,registro.id).byField.get(key(campo))?.some(x=>registro.retired.has(String(x.id)));
+    if(!removed&&visible.length)replaceIds.set(key(campo),[String(visible[0].id)]);
+   }else if(!registro.postSaveNew)replaceIds.set(key(campo),visible.map(x=>String(x.id)));
+  }
   // Rechazar adjuntos inválidos antes de crear el expediente.
   for(const {file} of fileGroups){
    if(om5CompleteFlow&&(!file||!file.size))throw Error('Archivo vacío o no seleccionado.');
@@ -1033,12 +1042,13 @@ async function save(){
   if(newEntryFlow)registro.postSaveNew=true; // Conservar la procedencia de un registro nuevo si hay guardado parcial.
   // Actualizar el token de control de concurrencia antes de otra edición.
   registro.id=r.expedienteId;registro.version=r.version;
-  const failed=[],replaceWarnings=[],uploadedUIA=[];
+  const failed=[],replaceWarnings=[],uploadedUIA=[],unlink=new Set(registro.retired);
   const replacedFields=new Set();
   for(let i=0;i<fileGroups.length;i++){
    const {campo,file,stage}=fileGroups[i];update('Guardado confirmado. Subiendo archivo '+(i+1)+' de '+fileGroups.length+': '+file.name);
    try{
     const uploadedResult=await send('amplUpload',{modulo:mod,expedienteId:r.expedienteId,campo,nombre:file.name,base64:await fileToBase64(file)});
+    if(mod==='OM5'&&!uploadedResult?.id)throw Error('No se confirmó el archivo nuevo.');
     if(review){
      if(!uploadedResult?.id)throw Error('No se confirmó el adjunto de revisión.');
      review.data.adjuntos=review.data.adjuntos.concat({id:uploadedResult.id,expedienteId:review.id,campo,nombre:uploadedResult.nombre||file.name});
@@ -1048,6 +1058,7 @@ async function save(){
     if(!replacedFields.has(key(campo))){
      replacedFields.add(key(campo));
      for(const oldId of (replaceIds.get(key(campo))||[])){
+      if(mod==='OM5'){unlink.add(oldId);continue;}
       try{
        await send('amplDeleteAdj',{adjuntoId:oldId,confirmar:'SI'});
        if(review)review.data.adjuntos=review.data.adjuntos.filter(a=>String(a.id)!==oldId);
@@ -1056,6 +1067,20 @@ async function save(){
      }
     }
    }catch(e){failed.push({campo,file,stage,error:e.message});}
+  }
+  if(mod==='OM5'&&unlink.size){
+   if(failed.length){
+    registro.retired=unlink;
+    replaceWarnings.push('Falló una carga. Los retiros siguen pendientes en este formulario. Los vínculos anteriores continúan activos hasta guardar correctamente.');
+   }else try{
+    const ack=await send('amplUnlinkOM5',{modulo:mod,expedienteId:r.expedienteId,version:r.version,adjuntos:JSON.stringify([...unlink])});
+    if(ack?.desvinculados!==unlink.size)throw Error('No se confirmó el cambio.');
+    const data=formSheet267(mod);
+    data.adjuntos=data.adjuntos.filter(x=>!unlink.has(String(x.id)));
+    FICHA_CACHE.OM5.clear();
+    invalidateAttachmentIndex(mod);
+    registro.retired.clear();
+   }catch(err){replaceWarnings.push('Verifica los vínculos antes de reintentar. '+err.message);}
   }
   // Solo los adjuntos fallidos podrán reintentarse; no reenviar los confirmados.
   const unresolvedFiles={};
@@ -1098,7 +1123,7 @@ async function save(){
   }
   if(refreshed){
    curso=mod;
-   open(r.expedienteId,currentStage,true,null,om5CompleteFlow?unresolvedFiles:null,null,null,isNew||registro.postSaveNew,registro.reviewMode);
+   open(r.expedienteId,currentStage,true,null,om5CompleteFlow?unresolvedFiles:null,null,null,isNew||registro.postSaveNew,registro.reviewMode,failed.length&&mod==='OM5'?registro.retired:new Set());
   }else{
    // Mantener el editor activo y su versión; descartar los cambios ya guardados.
    if(review){
@@ -1110,6 +1135,7 @@ async function save(){
    }
    registro.row={...registro.row,...payload};registro.originalRow={...registro.row};registro.drafts={};
    registro.pendingFiles=om5CompleteFlow?unresolvedFiles:{};
+   if(mod==='OM5'&&!review&&unlink.size){registro.postSaveLocked=true;registro.retired.clear();replaceWarnings.push('Cierra el formulario y vuelve a consultar para verificar los adjuntos.');}
   }
   // REV113: Editar OM5 confirma y cierra únicamente cuando el servidor ha guardado
   // los datos, todos los adjuntos se procesaron y la nueva lectura se confirmó.
@@ -1183,7 +1209,7 @@ function renderAttachments(){
  if(!box||!registro)return;
  const attachments=registro.id?attachmentIndexFor(registro.mod,registro.id).all:[];
  const inline=inlineAttachmentFields(registro.mod);
- const other=attachments.filter(x=>!inline.has(key(x.campo)));
+ const other=attachments.filter(x=>!registro.retired.has(String(x.id))&&!inline.has(key(x.campo)));
  const otherHtml=other.length?'<h4>Otros archivos vinculados al expediente</h4>'+other.map(x=>
   '<div class="hd-ampl-attach"><span title="'+safe(x.nombre)+'">'+safe(x.nombre)+' ('+safe(x.campo)+')</span><button type="button" onclick="Ampliaciones.previewSaved(\''+safe(x.id)+'\')">Vista previa</button><button type="button" onclick="Ampliaciones.download(\''+safe(x.id)+'\')">Descargar</button>'+
   (registro.editable&&!registro.reviewMode&&!montaje209()?'<button type="button" onclick="Ampliaciones.removeFile(\''+safe(x.id)+'\')">'+(registro.mod==='OM5'?'<i class="fa-solid fa-trash-can" aria-hidden="true"></i> ':'')+'Eliminar</button>':'')+'</div>' 
@@ -1212,25 +1238,15 @@ function syncReview267(review){
  current.registros[index]={...data.registros[0]};
  if(!current.consultaLigera)current.adjuntos=(current.adjuntos||[]).filter(a=>String(a.expedienteId)!==review.id).concat(data.adjuntos);
 }
-async function removeReviewFile267(aid){
- const current=registro,review=current.reviewMode;
- if(saving||!current.editable||current.stage!==1||!review.valid()||
-    !review.data.adjuntos.some(a=>String(a.id)===String(aid)&&review.isMemo(a.campo)))return;
- if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?')||registro!==current||saving)return;
- try{
-  saving=true;
-  await review.request('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});
-  if(registro!==current)return;
-  captureStage();
-  review.data.adjuntos=review.data.adjuntos.filter(a=>String(a.id)!==String(aid));
-  syncReview267(review);
-  open(current.id,1,true,current.drafts,current.pendingFiles,current.baselines,current.expandedDocs,false,review);
-  aviso171('Archivo eliminado satisfactoriamente.','success');
- }catch(e){
-  formAlert('No se pudo eliminar el archivo: '+e.message,'error');
- }finally{saving=false;}
-}
-async function removeFile(aid){if(registro?.reviewMode)return removeReviewFile267(aid);if(montaje209()||!registro?.editable)return;if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?'))return;try{await api('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});captureStage();const activeStage=registro.stage,activeId=registro.id,canEdit=registro.editable,drafts=registro.drafts,pending=registro.pendingFiles,reviewMode=registro.reviewMode;await refresh(curso,false);FICHA_CACHE[curso].clear();open(activeId,activeStage,canEdit,drafts,pending,null,null,false,reviewMode);formAlert('Archivo adjunto eliminado correctamente.','info');aviso171('Archivo eliminado satisfactoriamente.','success')}catch(e){formAlert('No se pudo eliminar el archivo: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del archivo.',e.respuestaServidor?'error':'uncertain',e.message)}}
+async function removeFile(aid){
+ if(registro?.mod==='OM5'||curso==='OM5'){
+  if(registro?.mod!=='OM5'||saving||!registro.editable||registro.reviewMode||montaje209())return;
+  if(!attachmentIndexFor('OM5',registro.id).all.some(a=>String(a.id)===String(aid)))return;
+  registro.retired.add(String(aid));
+  renderAttachments();
+  return;
+ }
+ if(montaje209()||!registro?.editable)return;if(!await hdConfirm172_('¿Enviar este archivo a papelera de Google Drive?'))return;try{await api('amplDeleteAdj',{adjuntoId:aid,confirmar:'SI'});captureStage();const activeStage=registro.stage,activeId=registro.id,canEdit=registro.editable,drafts=registro.drafts,pending=registro.pendingFiles,reviewMode=registro.reviewMode;await refresh(curso,false);FICHA_CACHE[curso].clear();open(activeId,activeStage,canEdit,drafts,pending,null,null,false,reviewMode);formAlert('Archivo adjunto eliminado correctamente.','info');aviso171('Archivo eliminado satisfactoriamente.','success')}catch(e){formAlert('No se pudo eliminar el archivo: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del archivo.',e.respuestaServidor?'error':'uncertain',e.message)}}
 async function removeExp(){if(registro?.reviewMode||!edit())return update('Sin permiso para eliminar expedientes.');let mod=activeAmplModule()||curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod,false);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
 
 // REV13: Vista previa local y de Drive sin modificar ni subir archivos.
@@ -1345,7 +1361,7 @@ function syncInlinePreview(container){
   const saved=attachmentsFor(fieldName)[0];
   trash.disabled=!file&&!saved;
   trash.style.opacity=trash.disabled?'0.45':'1';
-  trash.title=file?'Quitar selección: '+file.name:saved?'Eliminar archivo: '+saved.nombre:'Sin archivo';
+  trash.title=file?'Quitar selección: '+file.name:saved?'Quitar al guardar: '+saved.nombre:'Sin archivo';
   trash.setAttribute('aria-label',trash.title);
   if(saved)button.setAttribute('data-hd-saved-id',savedId=saved.id);
  }
@@ -1379,7 +1395,7 @@ function renderPendingFilePreviews(input){
 document.addEventListener('click',async e=>{
  const btn=e.target.closest('[data-om5-trash],[data-om5-eye]');
  const box=btn?.closest('[data-om5-files]');
- if(!box||btn.disabled||saving||!registro?.editable||registro.mod!=='OM5'||registro.reviewMode||montaje209())return;
+ if(!box||btn.disabled||saving||registro?.postSaveLocked||!registro?.editable||registro.mod!=='OM5'||montaje209())return;
  if(btn.dataset.om5Eye)return previewSaved(btn.dataset.om5Eye);
  const current=registro,field=box.querySelector('[data-hd-view-field]').dataset.hdViewField;
  const extra=btn.dataset.om5Trash;
@@ -1392,34 +1408,15 @@ document.addEventListener('click',async e=>{
  }
  const files=attachmentsFor(field);
  const target=extra?files.find(x=>String(x.id)===extra):files[0];
- if(!target||!await hdConfirm172_('¿Enviar este archivo a la papelera de Google Drive? El cambio es inmediato.')||registro!==current||saving||!box.isConnected)return;
- const controls=[...box.querySelectorAll('button,input')].filter(x=>!x.disabled);
- try{
-  saving=true;
-  controls.forEach(x=>x.disabled=true);
-  btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';
-  const result=await api('amplDeleteAdj',{adjuntoId:target.id,confirmar:'SI'});
-  if(!result?.success)throw Error('El servidor no confirmó la eliminación.');
-  const data=sheet('OM5');
-  data.adjuntos=(data.adjuntos||[]).filter(x=>String(x.id)!==String(target.id));
-  invalidateAttachmentIndex('OM5');
-  FICHA_CACHE.OM5.clear();
-  if(registro!==current)return;
-  const local=selectedFileFor(field,box);
-  if(local){
-   const pending=current.pendingFiles;
-   pending[current.stage]=(pending[current.stage]||[]).filter(x=>key(x.campo)!==key(field)).concat({campo:field,file:local});
-  }
-  box.insertAdjacentHTML('afterend',inlineUpload(field,true));
-  syncInlinePreview(box.nextElementSibling);
-  box.remove();
-  aviso171('Archivo eliminado satisfactoriamente.','success');
- }catch(err){formAlert('No se pudo confirmar la eliminación: '+err.message,'error');}
- finally{
-  saving=false;
-  controls.forEach(x=>x.disabled=false);
-  btn.innerHTML='<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
- }
+ if(!target||!box.isConnected)return;
+ const review=current.reviewMode;
+ if(review&&(!review.valid()||current.stage!==1||!review.isMemo(field)))return;
+ current.retired.add(String(target.id));
+ // Conservar la selección de la primera posición al retirar un adjunto adicional.
+ if(extra){btn.previousElementSibling.remove();btn.remove();return;}
+ box.insertAdjacentHTML('afterend',inlineUpload(field,true));
+ syncInlinePreview(box.nextElementSibling);
+ box.remove();
 });
 function refreshInlinePreviews(){
  $('amplFormBody')?.querySelectorAll('.hd-ampl-inline-attachment').forEach(syncInlinePreview);
