@@ -912,6 +912,11 @@ function inlineUpload(fieldName,editable){
  // Si un campo tiene varios archivos, cada uno recibe su ojo y tacho, sin mostrar nombres.
  const editTrash=(isOM5Edit||isUIAEdit)?files.map(x=>'<button type="button" class="hd-ampl-edit-trash" title="Eliminar archivo adjunto" aria-label="Eliminar adjunto '+safe(x.nombre)+'" onclick="Ampliaciones.removeFile(\''+safe(x.id)+'\')"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>').join(''):'';
  const otherSaved=(isOM5Edit||isUIAEdit)?files.slice(1).map(x=>'<button type="button" class="hd-ampl-edit-extra-eye" title="Ver archivo adjunto" aria-label="Ver adjunto '+safe(x.nombre)+'" onclick="Ampliaciones.previewSaved(\''+safe(x.id)+'\')"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>').join(''):'';
+ if(curso==='OM5'&&!registro.reviewMode&&!montaje209()){
+  const trash='<button type="button" class="hd-ampl-edit-trash" data-om5-trash disabled aria-label="Eliminar archivo" title="Sin archivo"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>';
+  const extras=files.slice(1).map(x=>'<button type="button" class="hd-ampl-edit-extra-eye" data-om5-eye="'+safe(x.id)+'" title="Ver '+safe(x.nombre)+'" aria-label="Ver '+safe(x.nombre)+'"><i class="fa-regular fa-eye"></i></button>'+trash.replace('data-om5-trash disabled','data-om5-trash="'+safe(x.id)+'"').replace(/Eliminar archivo|Sin archivo/g,()=> 'Eliminar '+safe(x.nombre))).join('');
+  return '<div class="hd-ampl-inline-attachment hd-ampl-edit-compact" data-om5-files style="flex-wrap:wrap!important">'+editChooser+camera+button+trash+extras+'</div>';
+ }
  const shownName=isUIAPostSave&&files.length?'Archivo guardado':'Sin archivo';
  return '<div class="hd-ampl-inline-attachment'+((isOM5Edit||isUIAEdit)?' hd-ampl-edit-compact':'')+'">'+saved+editChooser+camera+button+otherSaved+editTrash+(isExec&&!isOM5Edit&&!isUIAEdit?'<span class="hd-ampl-local-name" aria-live="polite">'+shownName+'</span>':'')+((isOM5Edit||isUIAEdit)?'':pendingHtml)+'<span class="hd-ampl-local-actions" data-preview-files></span></div>';
 }
@@ -1181,7 +1186,7 @@ function renderAttachments(){
  const other=attachments.filter(x=>!inline.has(key(x.campo)));
  const otherHtml=other.length?'<h4>Otros archivos vinculados al expediente</h4>'+other.map(x=>
   '<div class="hd-ampl-attach"><span title="'+safe(x.nombre)+'">'+safe(x.nombre)+' ('+safe(x.campo)+')</span><button type="button" onclick="Ampliaciones.previewSaved(\''+safe(x.id)+'\')">Vista previa</button><button type="button" onclick="Ampliaciones.download(\''+safe(x.id)+'\')">Descargar</button>'+
-  (registro.editable&&!registro.reviewMode&&!montaje209()?'<button type="button" onclick="Ampliaciones.removeFile(\''+safe(x.id)+'\')">Eliminar</button>':'')+'</div>'
+  (registro.editable&&!registro.reviewMode&&!montaje209()?'<button type="button" onclick="Ampliaciones.removeFile(\''+safe(x.id)+'\')">'+(registro.mod==='OM5'?'<i class="fa-solid fa-trash-can" aria-hidden="true"></i> ':'')+'Eliminar</button>':'')+'</div>' 
  ).join(''):'';
  // No mostrar una segunda lista de Solicitudes, Resoluciones o Memorandos:
  // su consulta, descarga y eliminación ya están disponibles junto al campo.
@@ -1334,7 +1339,16 @@ function syncInlinePreview(container){
  const button=container.querySelector('.hd-ampl-view-selected');if(!button)return;
  const fieldName=button.getAttribute('data-hd-view-field');
  const file=selectedFileFor(fieldName,container);
- const savedId=button.getAttribute('data-hd-saved-id');
+ let savedId=button.getAttribute('data-hd-saved-id');
+ const trash=container.querySelector('[data-om5-trash]');
+ if(trash){
+  const saved=attachmentsFor(fieldName)[0];
+  trash.disabled=!file&&!saved;
+  trash.style.opacity=trash.disabled?'0.45':'1';
+  trash.title=file?'Quitar selección: '+file.name:saved?'Eliminar archivo: '+saved.nombre:'Sin archivo';
+  trash.setAttribute('aria-label',trash.title);
+  if(saved)button.setAttribute('data-hd-saved-id',savedId=saved.id);
+ }
  button.disabled=!file&&!savedId;
  if(!button.querySelector('i'))button.textContent='👁';
  button.setAttribute('aria-label',file?'Ver archivo seleccionado: '+file.name:savedId?'Ver archivo guardado':'Ver archivo seleccionado');
@@ -1344,7 +1358,12 @@ function syncInlinePreview(container){
 }
 function renderPendingFilePreviews(input){
  const parent=input.closest('.hd-ampl-inline-attachment');
- if(parent){syncInlinePreview(parent);return;}
+ if(parent){
+  if(parent.hasAttribute('data-om5-files')&&input.files.length){
+   for(const other of parent.querySelectorAll('[data-ampl-upload]'))if(other!==input)other.value='';
+  }
+  syncInlinePreview(parent);return;
+ }
  const target=input.id==='amplUploadInput'?$('amplExtraPreviews'):null;
  if(!target)return;
  target.replaceChildren();
@@ -1356,6 +1375,52 @@ function renderPendingFilePreviews(input){
   button.onclick=()=>localPreview(file);target.appendChild(button);
  }
 }
+// Gestión OM5. El primer par de botones actúa sobre la selección antes que sobre Drive.
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest('[data-om5-trash],[data-om5-eye]');
+ const box=btn?.closest('[data-om5-files]');
+ if(!box||btn.disabled||saving||!registro?.editable||registro.mod!=='OM5'||registro.reviewMode||montaje209())return;
+ if(btn.dataset.om5Eye)return previewSaved(btn.dataset.om5Eye);
+ const current=registro,field=box.querySelector('[data-hd-view-field]').dataset.hdViewField;
+ const extra=btn.dataset.om5Trash;
+ if(!extra&&selectedFileFor(field,box)){
+  for(const input of box.querySelectorAll('[data-ampl-upload]'))input.value='';
+  const pending=current.pendingFiles;
+  pending[current.stage]=(pending[current.stage]||[]).filter(x=>key(x.campo)!==key(field));
+  syncInlinePreview(box);
+  return;
+ }
+ const files=attachmentsFor(field);
+ const target=extra?files.find(x=>String(x.id)===extra):files[0];
+ if(!target||!await hdConfirm172_('¿Enviar este archivo a la papelera de Google Drive? El cambio es inmediato.')||registro!==current||saving||!box.isConnected)return;
+ const controls=[...box.querySelectorAll('button,input')].filter(x=>!x.disabled);
+ try{
+  saving=true;
+  controls.forEach(x=>x.disabled=true);
+  btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i>';
+  const result=await api('amplDeleteAdj',{adjuntoId:target.id,confirmar:'SI'});
+  if(!result?.success)throw Error('El servidor no confirmó la eliminación.');
+  const data=sheet('OM5');
+  data.adjuntos=(data.adjuntos||[]).filter(x=>String(x.id)!==String(target.id));
+  invalidateAttachmentIndex('OM5');
+  FICHA_CACHE.OM5.clear();
+  if(registro!==current)return;
+  const local=selectedFileFor(field,box);
+  if(local){
+   const pending=current.pendingFiles;
+   pending[current.stage]=(pending[current.stage]||[]).filter(x=>key(x.campo)!==key(field)).concat({campo:field,file:local});
+  }
+  box.insertAdjacentHTML('afterend',inlineUpload(field,true));
+  syncInlinePreview(box.nextElementSibling);
+  box.remove();
+  aviso171('Archivo eliminado satisfactoriamente.','success');
+ }catch(err){formAlert('No se pudo confirmar la eliminación: '+err.message,'error');}
+ finally{
+  saving=false;
+  controls.forEach(x=>x.disabled=false);
+  btn.innerHTML='<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+ }
+});
 function refreshInlinePreviews(){
  $('amplFormBody')?.querySelectorAll('.hd-ampl-inline-attachment').forEach(syncInlinePreview);
 }
