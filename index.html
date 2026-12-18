@@ -7499,9 +7499,20 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./firmas-personal.js?v=REV204"></script>
 <script src="./fichas-inspeccion-om5.js?v=REV241"></script>
 <script src="./informes-inspeccion-om5.js?v=REV250"></script>
-<script src="./inspecciones-om5.js?v=REV274"></script>
+<style id="hd-plano-electrico-275">
+[data-hdi-root] .hdp275{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
+[data-hdi-root] .hdp275-name{flex:1 1 200px;min-width:0;overflow-wrap:anywhere;color:#22416c}
+[data-hdi-root] .hdp275-name small{display:block;color:#556a86;margin-top:4px}
+[data-hdi-root] .hdp275-pick{position:relative;overflow:hidden;cursor:pointer}
+[data-hdi-root] .hdp275-pick:focus-within{outline:2px solid #154d92;outline-offset:2px}
+[data-hdi-root] .hdp275-pick input[type=file]{opacity:0;position:absolute;inset:0;cursor:pointer;width:100%;height:100%;margin:0;padding:0}
+[data-hdi-root] .hdp275 .hdi-btn:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:650px){[data-hdi-root] .hdp275-name{flex-basis:100%}[data-hdi-root] .hdp275 .hdi-btn{flex:1 1 auto}}
+</style>
+<script src="./plano-electrico-om5.js?v=REV275"></script>
+<script src="./inspecciones-om5.js?v=REV275"></script>
 <link rel="stylesheet" href="./campo-om5.css?v=REV222">
-<script src="./campo-om5.js?v=REV221" defer></script>
+<script src="./campo-om5.js?v=REV275" defer></script>
 <script>
 window.hdNotif191OpenRecord_=async function(n){
  const t=window.hidraSessionToken;if(!t)throw Error('Sesión requerida.');
