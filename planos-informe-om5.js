@@ -1,20 +1,19 @@
-/* SIGVEN · OM5 · REV276. Lectura bajo demanda para los tres formatos de informe. */
+/* SIGVEN · OM5 · REV277. Lectura bajo demanda para los tres formatos de informe. */
 window.HDPlanosInformeOM5 = (() => {
   'use strict';
   const maxBytes = 10 * 1024 * 1024;
   const longSide = 2200;
 
   function sources(record) {
-    const files = [];
-    for (const [field, title] of window.HDPlanosOM5.catalog) {
-      for (const file of record.documentos || []) {
-        if (file.campo === field) files.push({file, title, action:'amplPreview'});
-      }
-    }
-    if (record.planoElectrico) {
-      files.push({file:record.planoElectrico, title:'Plano eléctrico de la inspección', action:'amplInspPreview'});
-    }
-    return files;
+    // Mantener los cuatro apartados aunque falte el archivo. Solo se consultan adjuntos reales.
+    const slots = [...window.HDPlanosOM5.catalog, [null, 'Plano eléctrico']];
+    return slots.flatMap(([field, label], i) => {
+      const title = '6.' + (i + 1) + '. ' + label;
+      const matches = field ? (record.documentos || []).filter(f => f.campo === field)
+                            : [record.planoElectrico].filter(Boolean);
+      const action = field ? 'amplPreview' : 'amplInspPreview';
+      return matches.length ? matches.map(file => ({file, title, action})) : [{title}];
+    });
   }
 
   async function read({file, action}, check) {
@@ -123,7 +122,7 @@ window.HDPlanosInformeOM5 = (() => {
       if (stopped) throw Error('Generación interrumpida.');
       check();
     };
-    const jobs = photos.concat(model.planSources.map(source => () => load(source, guard)));
+    const jobs = photos.concat(model.planSources.map(source => () => source.file ? load(source, guard) : [{title:source.title, empty:true}]));
     const output = [];
     async function worker() {
       while (cursor < jobs.length && !stopped) {
