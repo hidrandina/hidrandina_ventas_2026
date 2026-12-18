@@ -445,8 +445,8 @@ function om5TieneAvance_(row,alta){
 }
 function om5PendienteInicial_(row,original,rid,pendingFiles){
  if(om5TieneAvance_(row,!rid)||om5TieneAvance_(original))return false;
- if((formSheet267('OM5').adjuntos||[]).some(a=>rid&&String(a.expedienteId)===String(rid)&&!om5RegistroCampo_(a.campo)))return false;
- return !Object.entries(pendingFiles||{}).some(([stage,files])=>(files||[]).some(a=>Number(stage)>0||!om5RegistroCampo_(a.campo)));
+ if((formSheet267('OM5').adjuntos||[]).some(a=>rid&&String(a.expedienteId)===String(rid)&&!window.HDPlanosOM5?.isPlan(a.campo)&&!om5RegistroCampo_(a.campo)))return false;
+ return !Object.entries(pendingFiles||{}).some(([stage,files])=>(files||[]).some(a=>!window.HDPlanosOM5?.isPlan(a.campo)&&(Number(stage)>0||!om5RegistroCampo_(a.campo))));
 }
 function captureStage(){
  if(!registro||!registro.editable||(montaje209()&&registro.stage!==3))return;
@@ -673,6 +673,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
   if(stage===1){
    // Observaciones GC 1-3 aparecen antes del estado de expediente.
    group('amplObsExp');
+   if(window.HDPlanosOM5)rendered.push(window.HDPlanosOM5.section(editable&&!montaje209(),inlineUpload,attachmentsFor));
    section('Modalidad','fa-tags',take('Modalidad'),1);
    section('Estado del expediente','fa-clipboard-check',take('EstadoExpVentas'),1);
   }else if(stage===2){
@@ -1014,7 +1015,7 @@ async function save(){
   const fileGroups=Object.entries(registro.pendingFiles).flatMap(([stage,arr])=>(arr||[]).map(item=>({...item,stage:Number(stage)})));
   if(review&&(!review.valid()||mod!=='OM5'||isNew||registro.stage!==1||
      Object.keys(payload).some(k=>!review.isField(k))||
-     fileGroups.some(x=>x.stage!==1||!review.isMemo(x.campo))))
+     fileGroups.some(x=>x.stage!==1||(!review.isMemo(x.campo)&&!window.HDPlanosOM5?.isPlan(x.campo)))))
    throw Error('Solo puedes guardar los datos de Revisión de expediente.');
   // REV94: registrar adjuntos anteriores ANTES de subir los nuevos, solo en Editar OM5.
   const replaceIds=new Map();
@@ -1035,7 +1036,7 @@ async function save(){
   }
   saving=true;if(button){button.disabled=true;button.textContent='Guardando…';}
   update('Guardando expediente. Permanece en este formulario.');
-  const r=await send('amplSave',{modulo:mod,expedienteId:registro.id,version:registro.version,datos:JSON.stringify(payload),...(mod==='OM5'?{om5AdjuntosEtapasPosteriores:fileGroups.some(a=>a.stage>0||!om5RegistroCampo_(a.campo))?'SI':'NO'}:{})});
+  const r=await send('amplSave',{modulo:mod,expedienteId:registro.id,version:registro.version,datos:JSON.stringify(payload),...(mod==='OM5'?{om5AdjuntosEtapasPosteriores:fileGroups.some(a=>!window.HDPlanosOM5?.isPlan(a.campo)&&(a.stage>0||!om5RegistroCampo_(a.campo)))?'SI':'NO'}:{})});
   if(mod==='OM5'&&r?.estadosOM5Automaticos){for(const [k,v] of Object.entries(r.estadosOM5Automaticos)){const actual=head(sheet(mod).headers,k);if(actual&&OM5_ESTADOS_INICIALES_.includes(key(actual)))payload[actual]=v;}}
   else if(mod==='OM5'&&r?.estadoExpedienteAutomatico){const k=head(sheet(mod).headers,'EstadoExpVentas');if(k)payload[k]=r.estadoExpedienteAutomatico;}
   if(!r||!r.expedienteId)throw Error('El servidor no confirmó el ID del expediente. Consulta la lista antes de reintentar.');
@@ -1192,6 +1193,7 @@ function inlineAttachmentFields(mod){
  const add=(prefix,count)=>{for(let i=1;i<=count;i++){const h=field(hs,prefix,i);if(h)names.add(key(h));}};
  add('NroSolicitud',MODS[mod].sol);
  if(mod==='OM5'){
+  for(const [field] of window.HDPlanosOM5?.catalog||[])names.add(key(field));
   add('NroResolución',2);
   add('MemoObsGC',3);
   add('MemoObsInspGC',3);
@@ -1363,6 +1365,9 @@ function syncInlinePreview(container){
  button.setAttribute('aria-label',file?'Ver archivo seleccionado: '+file.name:savedId?'Ver archivo guardado':'Ver archivo seleccionado');
  button.title=file?'Ver archivo seleccionado: '+file.name:savedId?'Ver archivo guardado':'Selecciona un PDF o imagen para visualizarlo';
  const name=container.querySelector('.hd-ampl-local-name');
+ if(registro?.mod==='OM5'&&window.HDPlanosOM5?.isPlan(fieldName)){
+  window.HDPlanosOM5.sync(container,file,attachmentsFor(fieldName)[0]);
+ }
  if(name){const existing=name.getAttribute('data-hd-existing-name')||name.textContent; if(!name.hasAttribute('data-hd-existing-name'))name.setAttribute('data-hd-existing-name',existing);name.textContent=file?file.name:existing;name.title=name.textContent;}
 }
 function renderPendingFilePreviews(input){
@@ -1403,7 +1408,7 @@ document.addEventListener('click',async e=>{
  const target=extra?files.find(x=>String(x.id)===extra):files[0];
  if(!target||!box.isConnected)return;
  const review=current.reviewMode;
- if(review&&(!review.valid()||current.stage!==1||!review.isMemo(field)))return;
+ if(review&&(!review.valid()||current.stage!==1||(!review.isMemo(field)&&!window.HDPlanosOM5?.isPlan(field))))return;
  current.retired.add(String(target.id));
  // Conservar la selección de la primera posición al retirar un adjunto adicional.
  if(extra){btn.previousElementSibling.remove();btn.remove();return;}
