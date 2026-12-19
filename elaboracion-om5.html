@@ -70,6 +70,13 @@ button.busy .spinner{color:white}fieldset:disabled .voltage button[aria-pressed=
 #imageBox{border:0;border-radius:12px}#imageBox::backdrop{background:#0b1d39b3}
 @media(max-width:650px){.answers,form.find{grid-template-columns:1fr 1fr}}
 @media print{main{padding:0}main>*:not(.paper){display:none!important}.paper .calc{table-layout:fixed;overflow-wrap:anywhere}}
+/* REV281 · Acceso de supervisión y alimentador compartido */
+.mode281{display:flex;align-items:center;gap:3px;background:#dee9f7;padding:4px;border-radius:10px}
+.mode281 button{border:0;color:#1c416c;background:transparent;min-height:36px;font-size:14px;padding:7px 13px;gap:7px}
+.mode281 button[aria-pressed=true]{background:#155bad;color:#fff}
+.mode281 .count{font-size:12px;font-weight:700;border-radius:12px;padding:1px 7px;color:#124989;background:white}
+#seds input[readonly]{background:#eaf1fb;color:#26496d}
+@media(max-width:550px){.mode281{width:100%}.mode281 button{flex:1;padding:6px;gap:4px;font-size:13px}}
 </style>
 <body><main></main><dialog id="imageBox"><button onclick="this.parentElement.close()">Cerrar</button><img id="photo" alt="Evidencia de campo" style="display:block;max-width:80vw;max-height:74vh"></dialog><!-- ISC License
 
@@ -130,13 +137,24 @@ function metrics(){{let t=+r.total,u=+r.used;$('#metrics').textContent=t>0&&u>=0
 function trashPoint(i,action){
  return '<button type="button" class="trashPoint" title="Quitar punto '+(i+1)+' del formulario" aria-label="Quitar punto '+(i+1)+'" onclick="'+action+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>'
 }
+function feeder281(i){
+ const canFill=i===0&&!x.amt&&!supervisor&&r===draft;
+ return '<label>Alimentador'+(canFill?' *':'')+'<input '+(canFill?'name="amt" required':'readonly data-feeder')+' value="'+esc(r.amt)+'"></label>'
+}
+function syncFeeder281(){
+ for(const node of document.querySelectorAll('#seds [data-feeder]'))node.value=r.amt;
+ if(kind)for(const cell of document.querySelectorAll('#loads td[data-col="Alimentador"]'))cell.textContent=r.amt||'—'
+}
 function sedRows(){
  if(r.mt){
-  $('#seds').innerHTML=r.structures.map((v,i)=>'<div class="point"><div class="choices"><label>Alimentador<input readonly value="'+esc(r.amt)+'"></label><label>N.º de estructura MT *<input required type="text" maxlength="40" placeholder="Ej. 00211447" value="'+esc(v)+'" oninput="r.structures['+i+']=this.value.trim()"></label></div>'+(r.structures.length>1?trashPoint(i,'dirty=true;r.structures.splice('+i+',1);r.mtLoads?.splice('+i+',1);sedRows()'):'')+'</div>').join('')
+  $('#seds').innerHTML=r.structures.map((v,i)=>'<div class="point"><div class="choices">'+feeder281(i)+'<label>N.º de estructura MT *<input required type="text" maxlength="40" placeholder="Ej. 00211447" value="'+esc(v)+'" oninput="r.structures['+i+']=this.value.trim()"></label></div>'+(r.structures.length>1?trashPoint(i,'dirty=true;r.structures.splice('+i+',1);r.mtLoads?.splice('+i+',1);sedRows()'):'')+'</div>').join('')
   if(kind){r.mtLoads??=[];while(r.mtLoads.length<r.structures.length)r.mtLoads.push(['','','','','','',false]);loadInputs()}
   return
  }
- $('#seds').innerHTML=r.seds.map((s,i)=>'<div class="point"><div class="grid">'+['Alimentador','SED','Circuito','N.º estructura'].map((label,j)=>'<label>'+label+' *<input required value="'+esc(j?s[j===3?4:j-1]:r.amt)+'" '+(j?(j===1?'data-station ':'')+'oninput="updatePoint('+i+','+(j===3?4:j-1)+',this.value)" ':'readonly')+'></label>').join('')+'</div>'+(r.seds.length>1?trashPoint(i,'removeStation('+i+')'):'')+'</div>').join('')
+ $('#seds').innerHTML=r.seds.map((s,i)=>'<div class="point"><div class="grid">'+feeder281(i)+['SED','Circuito','N.º estructura'].map((label,k)=>{
+  const j=[0,1,4][k];
+  return '<label>'+label+' *<input required value="'+esc(s[j])+'" '+(j===0?'data-station ':'')+'oninput="updatePoint('+i+','+j+',this.value)"></label>'
+ }).join('')+'</div>'+(r.seds.length>1?trashPoint(i,'removeStation('+i+')'):'')+'</div>').join('')
  if(!kind)return
  loadInputs()
 
@@ -315,7 +333,7 @@ function voltage(){
  }).join('')+'</div>'
 }
 function bind(){
- $('#data').oninput=e=>{dirty=true;if(e.target.name)r[e.target.name]=e.target.value;if(e.target.name==='amt')sedRows();if(kind&&['opcode','year'].includes(e.target.name))loadInputs();if(kind&&['length','kw','volts','cos','section','segments','loopK'].includes(e.target.name))updateTechnical();if(!kind&&$('#metrics'))metrics()}
+ $('#data').oninput=e=>{dirty=true;if(e.target.name)r[e.target.name]=e.target.value;if(e.target.name==='amt')syncFeeder281();if(kind&&['opcode','year'].includes(e.target.name))loadInputs();if(kind&&['length','kw','volts','cos','section','segments','loopK'].includes(e.target.name))updateTechnical();if(!kind&&$('#metrics'))metrics()}
 }
 function complete(){
  for(let e of document.querySelectorAll('#data input,#data textarea')){
@@ -355,7 +373,7 @@ const copy=x=>JSON.parse(JSON.stringify(x)),light=(text,key,method)=>btn(text,ke
 const badge=n=>'<span class="status s'+Number(n)+'">'+esc(states[n])+'</span>';
 const today=()=>new Date(Date.now()-18000000).toISOString().slice(0,10);
 const dimensions={3:[129,37]},pictures=new Map();
-let r,draft,x,state,kind=0,supervisor=false,busy=false,dirty=false,items=null,boss=false,query='',filter='',page=0,notice='';
+let r,draft,x,state,kind=0,supervisor=false,busy=false,dirty=false,items=null,boss=!!parent.HDInspecciones?.supervisor?.(),query='',filter='',page=0,notice='';
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
 window.puedeSalir279=()=>!busy&&(!dirty||confirm('¿Descartar los cambios sin guardar?'));
 async function request(op,params={}){
@@ -374,41 +392,63 @@ async function run(job){
  try{await job()}catch(e){alert(e.message||String(e))}
  finally{if(b){b.innerHTML=label;b.classList.remove('busy');b.removeAttribute('aria-busy')}main.inert=false;busy=false}
 }
-function shell(body){
- main.innerHTML='<div class="bar"><h1>Elaboración de informes</h1><small>Ampliaciones OM5</small></div>'+(notice?'<div class="note" role="status">'+esc(notice)+'</div>':'')+body;
+function roleBar281(view){
+ if(!boss||view==='preview')return '<small>Ampliaciones OM5</small>';
+ const count=items?.reduce((n,o)=>n+o.states.filter(s=>s===2).length,0)||0;
+ return '<div class="mode281" role="group" aria-label="Bandeja de informes">'+
+ [false,true].map(review=>'<button type="button" aria-pressed="'+(review===supervisor)+'" onclick="switchMode281('+review+','+(view==='file')+')">'+
+ ic(review?'ListChecks':'UserRound')+(review?'Supervisión':'Técnico')+(review&&count?'<span class="count" title="Informes en revisión">'+count+'</span>':'')+'</button>').join('')+'</div>'
+}
+function switchMode281(review,inFile){
+ if(!boss||busy||review===supervisor)return;
+ if(dirty)return alert('Guarda primero el borrador para cambiar de vista sin perder tus datos.');
+ supervisor=review;filter='';page=0;
+ if(inFile&&(review||x.edit)){
+  const pending=state.docs.findIndex(d=>d?.st===(review?2:3));
+  if(pending>=0)kind=pending;
+  start()
+ }else home()
+}
+function shell(body,view='home'){
+ main.innerHTML='<div class="bar"><h1>Elaboración de informes</h1>'+roleBar281(view)+'</div>'+(notice?'<div class="note" role="status">'+esc(notice)+'</div>':'')+body;
  notice='';window.scrollTo(0,0);
 }
 function home(){
  dirty=false;pictures.clear();images.length=4;
- shell('<div class="card"><form class="pad find" onsubmit="event.preventDefault();search()"><label>Expediente<input id="query" type="search" placeholder="Sector, solicitud, suministro o solicitante" value="'+esc(query)+'"></label><label>Estado<select id="filter"><option value="">Todos</option>'+states.map((s,i)=>'<option value="'+i+'" '+(String(i)===filter?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+btn('Consultar','Search','search()')+light('Limpiar','X','resetSearch()')+'</form><div id="list" class="list"></div></div>');
+ shell('<div class="card"><form class="pad find" onsubmit="event.preventDefault();search()"><label>Expediente<input id="query" type="search" placeholder="Sector, solicitud, suministro o solicitante" value="'+esc(query)+'"></label><label>Estado<select id="filter"><option value="">Todos</option>'+states.map((s,i)=>supervisor&&i<2?'':'<option value="'+i+'" '+(String(i)===filter?'selected':'')+'>'+s+'</option>').join('')+'</select></label>'+btn('Consultar','Search','search()')+light('Limpiar','X','resetSearch()')+'</form><div id="list" class="list"></div></div>');
  $('#query').oninput=()=>{query=$('#query').value;page=0;draw()};
  $('#filter').onchange=()=>{filter=$('#filter').value;page=0;draw()};draw();
 }
 function search(){return run(async()=>{
- const res=await request('list');items=res.rows;boss=res.boss;page=0;draw()
+ const res=await request('list');items=res.rows;boss=!!res.boss;
+ if(!boss)supervisor=false;
+ page=0;home()
 })}
 function resetSearch(){filter=query='';page=0;home()}
 function turnPage(n){page+=n;draw()}
 function draw(){
- if(!items){$('#list').innerHTML='<p class="pad">Pulsa Consultar para cargar los expedientes asignados.</p>';return}
+ if(!items){$('#list').innerHTML='<p class="pad">Pulsa Consultar para cargar '+(supervisor?'los informes enviados a supervisión':'los expedientes asignados')+'.</p>';return}
  const tokens=norm(query).trim().split(/\s+/),size=30;
  const matches=items.map((o,i)=>({o,i})).filter(({o})=>{
+  if(supervisor&&!o.states.some(s=>s>=2))return false;
   const text=norm([o.id,o.user,o.ref,o.district,o.sol,o.sector].join(' '));
   return (!filter||o.states.includes(Number(filter)))&&tokens.every(t=>text.includes(t))
  });
+ if(supervisor)matches.sort((a,b)=>Number(b.o.states.includes(2))-Number(a.o.states.includes(2)));
  page=Math.max(0,Math.min(page,Math.ceil(matches.length/size)-1));
  const rows=matches.slice(page*size,(page+1)*size).map(({o,i})=>{
-  const review=boss&&o.states.some(Boolean),button=o.edit?btn(o.states.some(Boolean)?'Abrir':'Empezar','ArrowRight','openFile('+i+',false)'):'';
-  return '<tr><td><b>'+esc(o.sector||o.user)+'</b><br><small>'+esc([o.sol,o.district].filter(Boolean).join(' · '))+'</small></td>'+o.states.map((s,j)=>'<td data-label="'+types[j]+'">'+badge(s)+'</td>').join('')+'<td><div class="row">'+button+(review||!o.edit?light(o.states.includes(2)?'Revisar':'Consultar','Eye','openFile('+i+',true)'):'')+'</div></td></tr>'
+  const review=supervisor||!o.edit||(boss&&o.states.includes(2)),button=!supervisor&&o.edit?btn(o.states.some(Boolean)?'Abrir':'Empezar','ArrowRight','openFile('+i+',false)'):'';
+  return '<tr><td><b>'+esc(o.sector||o.user)+'</b><br><small>'+esc([o.sol,o.district].filter(Boolean).join(' · '))+'</small></td>'+o.states.map((s,j)=>'<td data-label="'+types[j]+'">'+badge(s)+'</td>').join('')+'<td><div class="row">'+button+(review?light(o.states.includes(2)?'Revisar':'Consultar','Eye','openFile('+i+',true)'):'')+'</div></td></tr>'
  });
- $('#list').innerHTML='<table><thead><tr><th>Expediente ('+matches.length+')</th><th>Habitabilidad</th><th>Informe técnico</th><th>Acción</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+(rows.length?'':'<p class="pad">Sin coincidencias.</p>')+'<div class="row pad">'+(page?light('Anterior','ArrowLeft','turnPage(-1)'):'')+((page+1)*size<matches.length?light('Siguiente','ArrowRight','turnPage(1)'):'')+'</div>'
+ $('#list').innerHTML='<table><thead><tr><th>Expediente ('+matches.length+')</th><th>Habitabilidad</th><th>Informe técnico</th><th>Acción</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+(rows.length?'':'<p class="pad">'+(supervisor&&!filter&&!query?'Aún no hay informes enviados a supervisión. Los borradores se envían desde la vista Técnico.':'Sin coincidencias.')+'</p>')+'<div class="row pad">'+(page?light('Anterior','ArrowLeft','turnPage(-1)'):'')+((page+1)*size<matches.length?light('Siguiente','ArrowRight','turnPage(1)'):'')+'</div>'
 }
 function openFile(i,review){
  return run(async()=>{
   const res=await request('open',{id:items[i].id});
-  x=res.x;state=res.state;supervisor=review||!x.edit;boss=res.boss;
+  x=res.x;state=res.state;boss=!!res.boss;supervisor=boss&&(review||!x.edit);
   syncList();pictures.clear();
   kind=state.docs.findIndex(d=>d?.st===(supervisor?2:3));
+  if(kind<0&&supervisor)kind=state.docs.findIndex(d=>d&&d.st>=2&&(!filter||d.st===Number(filter)));
   if(kind<0)kind=Math.max(0,state.docs.findIndex(Boolean));
   start()
  })
@@ -478,20 +518,21 @@ async function selectDoc(j){
  renderSheet(j)
 }
 function renderSheet(j){
- kind=j;const doc=state.docs[j],editable=!supervisor&&(!doc||[1,3].includes(doc.st));
+ kind=j;const doc=state.docs[j],editable=x.edit&&!supervisor&&(!doc||[1,3].includes(doc.st));
  r=editable||!doc?draft:copy(doc.snap);
  const src=editable||!doc?x:r;
  const titleRow='<div class="bar titleBar">'+light('Bandeja','ArrowLeft','leave()')+'<div><h2>'+esc(x.sector)+'</h2><small>'+esc(x.sol)+' · '+esc(x.district)+'</small></div></div>';
  const tabs='<div class="switcher">'+types.map((type,i)=>'<button class="'+(i===kind?'chosen':'')+'" onclick="selectDoc('+i+')">'+ic(i?'PlugZap':'House')+type+badge(state.docs[i]?.st||0)+'</button>').join('')+'</div>';
- const common=(!x.amt?box('Alimentador',field('amt','Alimentador')):'')+box('Punto de entrega · Compartido por ambos informes','<div class="deliveryRow">'+voltage()+'<div id="seds"></div>'+(editable?'<button type="button" class="addPoint" title="Agregar punto de entrega" aria-label="Agregar punto de entrega" onclick="insertPoint()">'+ic('Plus')+'</button>':'')+'</div>');
+ const common=box('Punto de entrega · Compartido por ambos informes','<div class="deliveryRow">'+voltage()+'<div id="seds"></div>'+(editable?'<button type="button" class="addPoint" title="Agregar punto de entrega" aria-label="Agregar punto de entrega" onclick="insertPoint()">'+ic('Plus')+'</button>':'')+'</div>');
  const info=kind?technical():box('Datos de habitabilidad',grid(field('blocks','Manzanas verificadas'),field('total','Lotes totales','number'),field('used','Lotes habitados','number'),field('blockCount','N.º de manzanas','number'),field('plans','Estado de los planos','text',false))+'<div class="metrics" id="metrics"></div>');
  const end='<div class="card pad"><div class="bar">'+field('date'+j,'Fecha del informe','date')+(editable?light('Sugerir texto','FilePenLine','suggestText()'):'')+'</div><div class="writing">'+field('con'+j,'Conclusiones','area')+field('rec'+j,'Recomendaciones','area')+'</div></div>';
  const actions=(editable&&doc?.st===1?light('Retirar borrador','X','removeDraft()'):'')+(doc?light(supervisor&&doc.st===2?'Revisar y decidir':editable?'Ver guardado':'Ver informe','Eye','preview()'):'')+(editable?light('Guardar borrador','FileDown','save(false)')+btn(doc?.st===3?'Reenviar al supervisor':'Enviar al supervisor','ArrowRight','save(true)'):doc?'':'Sin informe guardado');
  const meters='<details class="card pad"><summary>04 · Metrado de campo · Solo lectura</summary><div class="data04">'+labels.map((v,i)=>'<div><small>'+v+'</small><b>'+esc(src.meter[i]||'—')+'</b></div>').join('')+'</div></details>';
+ const statusTip=supervisor&&(!doc||doc.st===1)?'<p class="note">'+(doc?'Este informe está en borrador.':'Este informe aún no se inició.')+' Para revisarlo, el técnico debe pulsar «Enviar al supervisor».</p>':'';
  const message=doc?.note?'<p class="note warn">Observación del supervisor · '+esc(doc.note)+'</p>':'';
  const changed=doc&&JSON.stringify(delivery(doc.snap,doc.snap.amt))!==JSON.stringify(delivery(draft,draft.amt));
  const tip=changed?'<p class="note warn">El punto de entrega de la última versión guardada de este informe difiere de la ficha actual.</p>':'';
- shell(titleRow+tabs+message+tip+'<fieldset id="data" '+(editable?'':'disabled')+'>'+common+(kind?calcForm()+loadTable():'')+(!x.visit?'<div class="card pad visit">'+field('visit','Fecha de inspección','date')+'</div>':'')+contextForm(src)+info+end+'</fieldset>'+meters+'<div class="bar footerActions"><b>'+types[kind]+'</b><div class="row">'+actions+'</div></div>');
+ shell(titleRow+tabs+statusTip+message+tip+'<fieldset id="data" '+(editable?'':'disabled')+'>'+common+(kind?calcForm()+loadTable():'')+(!x.visit?'<div class="card pad visit">'+field('visit','Fecha de inspección','date')+'</div>':'')+contextForm(src)+info+end+'</fieldset>'+meters+'<div class="bar footerActions"><b>'+types[kind]+'</b><div class="row">'+actions+'</div></div>','file');
  sedRows();if(kind)updateTechnical();else metrics();bind()
 }
 function updateTechnical(){updateCalc();$('#distance').textContent=distance({...r,meters:r===draft?x.meters:r.meters})}
@@ -512,6 +553,7 @@ function save(send){
  return write(send?'send':'draft',{payload:JSON.stringify(r)})
 }
 function decide(op){
+ if(!boss||!supervisor||state.docs[kind]?.st!==2)return;
  const note=$('#note')?.value.trim();
  if(op==='return'&&!note)return alert('Escribe la observación para el técnico.');
  if(op==='approve'&&!confirm('¿Dar conformidad y cerrar la revisión?'))return;
@@ -536,8 +578,8 @@ function preview(){
   snapshot.photos=loaded.map((img,i)=>{dimensions[4+i]=img.size;images[4+i]=img.src;return 4+i});
   r={...snapshot,date:snapshot['date'+kind],version:doc.version,status:states[doc.st]};
   dirty=false;
-  const controls=supervisor&&doc.st===2?'<div class="row">'+btn('Devolver al técnico','RotateCcw','askReturn()','danger')+(incomplete?'':btn('Dar conformidad','Check','decide(&quot;approve&quot;)','green'))+'</div><div id="returnBox" hidden><label>Observación para el técnico<textarea id="note"></textarea></label><div class="row">'+light('Cancelar','X','cancelReturn()')+btn('Confirmar devolución','RotateCcw','decide(&quot;return&quot;)','danger')+'</div></div>':'';
-  shell('<div class="bar">'+light('Volver a la ficha','ArrowLeft','start()')+badge(doc.st)+(incomplete?'':'<div class="row">'+light('PDF','Printer','printReport()')+btn('Word','FileDown','saveFile(0)')+btn('Excel','FileSpreadsheet','saveFile(1)','green')+'</div>')+'</div>'+controls);
+  const controls=boss&&supervisor&&doc.st===2?'<div class="row">'+btn('Devolver al técnico','RotateCcw','askReturn()','danger')+(incomplete?'':btn('Dar conformidad','Check','decide(&quot;approve&quot;)','green'))+'</div><div id="returnBox" hidden><label>Observación para el técnico<textarea id="note"></textarea></label><div class="row">'+light('Cancelar','X','cancelReturn()')+btn('Confirmar devolución','RotateCcw','decide(&quot;return&quot;)','danger')+'</div></div>':'';
+  shell('<div class="bar">'+light('Volver a la ficha','ArrowLeft','start()')+badge(doc.st)+(incomplete?'':'<div class="row">'+light('PDF','Printer','printReport()')+btn('Word','FileDown','saveFile(0)')+btn('Excel','FileSpreadsheet','saveFile(1)','green')+'</div>')+'</div>'+controls,'preview');
   paint();
   if($('#note'))$('#note').oninput=e=>{dirty=!!e.target.value.trim()}
  })
