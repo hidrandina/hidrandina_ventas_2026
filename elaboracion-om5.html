@@ -77,6 +77,52 @@ button.busy .spinner{color:white}fieldset:disabled .voltage button[aria-pressed=
 .mode281 .count{font-size:12px;font-weight:700;border-radius:12px;padding:1px 7px;color:#124989;background:white}
 #seds input[readonly]{background:#eaf1fb;color:#26496d}
 @media(max-width:550px){.mode281{width:100%}.mode281 button{flex:1;padding:6px;gap:4px;font-size:13px}}
+/* REV282. La bandeja conserva su propia cuadrícula. */
+#data .issue282,#data .pair282,#data .recipient282{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}
+#data .issue282{grid-template-columns:minmax(0,1fr) minmax(118px,18%) minmax(152px,19%)}
+#data .pair282 .wide,#data .issue282 .wide{grid-column:auto}
+#data .issue282 .wide textarea{min-height:38px;height:40px;line-height:20px}
+#data .head282 details{margin-top:7px}
+#data .head282 summary{font-size:13px;display:list-item;margin:0}
+#data .head282 details[open] .pair282{margin-top:9px}
+#data .recipient282{align-items:center}
+#data .facts,#data .recipient282{overflow-wrap:anywhere}
+#data .facts{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 16px}
+#data .facts b,#data .recipient282 b{display:block;font-size:13px;line-height:1.4}
+#data .block282 .band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+#data .block282 .band small{font-weight:500;color:#3e5f85;font-size:12px}
+#data .block282 .band button{padding:4px 10px;font-size:13px}
+#data .block282 .pair282 textarea{display:block;min-height:78px;resize:vertical;line-height:1.45}
+#data .block282[data-part=end] textarea{min-height:105px}
+#data .data04{padding:0;gap:7px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#data .data04 div{padding:7px 10px}
+#data .data04 b{font-size:16px}
+#data .visit282{color:#274b70;margin-bottom:9px}
+#data .visit282 label{max-width:182px}
+#data .visit282 b{margin-left:5px}
+#data .evidence282{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:7px;margin:8px 0}
+#data .evidence282 .row{background:#f6f9fe;padding:5px 9px;margin:0;border-radius:7px;display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:nowrap}
+#data .evidence282 label{display:flex;align-items:center;gap:7px;min-width:0;overflow-wrap:anywhere}
+#data .evidence282 input{margin:0;flex-shrink:0;height:17px;width:17px}
+#data .evidence282 button{font-size:12px;flex:none;padding:5px 8px}
+#data .evidence282 .order282:not(:empty){display:inline-block;background:#155bad;color:white;text-align:center;border-radius:12px;min-width:20px;padding:1px 5px;font-size:12px}
+#data .evidence282 .order282:empty{display:none}
+@media(max-width:780px){
+ #data .issue282,#data .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #data .issue282 .wide{grid-column:1/-1}
+ #data .recipient282{grid-template-columns:minmax(0,1fr);gap:4px}
+ #data .data04{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ #data .pair282,#data .facts,#data .issue282{grid-template-columns:minmax(0,1fr)}
+ #data .data04{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.paper p{line-height:1.4;margin:5px 0;orphans:2;widows:2}
+.paper h3:first-of-type{text-align:center;letter-spacing:.3px}
+.paper h3{font-size:1.1em;margin:13px 0 5px}
+.paper .calc tr:first-child td{background:#163f73;color:#fff;font-weight:700}
+.paper .calc{font-variant-numeric:tabular-nums}
+@media print{.paper .calc td{padding:5px 3px}.paper h3{break-after:avoid-page}.paper .scrollTable{margin:7px 0}.paper figure{margin:10px 0}}
 </style>
 <body><main></main><dialog id="imageBox"><button onclick="this.parentElement.close()">Cerrar</button><img id="photo" alt="Evidencia de campo" style="display:block;max-width:80vw;max-height:74vh"></dialog><!-- ISC License
 
@@ -127,7 +173,7 @@ SOFTWARE.
 const icons={"BriefcaseBusiness":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 12h.01\"/><path d=\"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2\"/><path d=\"M22 13a18.15 18.15 0 0 1-20 0\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/></svg>","LayoutDashboard":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\"/><rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/></svg>","Radio":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/></svg>","FileText":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M10 9H8\"/><path d=\"M16 13H8\"/><path d=\"M16 17H8\"/></svg>","ListChecks":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/></svg>","ClipboardCheck":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"m9 14 2 2 4-4\"/></svg>","History":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/></svg>","Mail":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\"/><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/></svg>","FilePenLine":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.364 13.634a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506l4.013-4.009a1 1 0 0 0-3.004-3.004z\"/><path d=\"M14.487 7.858A1 1 0 0 1 14 7V2\"/><path d=\"M20 19.645V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l2.516 2.516\"/><path d=\"M8 18h1\"/></svg>","Files":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 2h-4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8\"/><path d=\"M16.706 2.706A2.4 2.4 0 0 0 15 2v5a1 1 0 0 0 1 1h5a2.4 2.4 0 0 0-.706-1.706z\"/><path d=\"M5 7a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h8a2 2 0 0 0 1.732-1\"/></svg>","Search":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/></svg>","RotateCcw":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/></svg>","ArrowRight":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/></svg>","ArrowLeft":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/></svg>","Check":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\"/></svg>","CheckCircle2":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/></svg>","Database":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/></svg>","MapPin":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\"/><circle cx=\"12\" cy=\"10\" r=\"3\"/></svg>","House":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>","PlugZap":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z\"/><path d=\"m2 22 3-3\"/><path d=\"M7.5 13.5 10 11\"/><path d=\"M10.5 16.5 13 14\"/><path d=\"m18 3-4 4h6l-4 4\"/></svg>","CalendarDays":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"M8 14h.01\"/><path d=\"M12 14h.01\"/><path d=\"M16 14h.01\"/><path d=\"M8 18h.01\"/><path d=\"M12 18h.01\"/><path d=\"M16 18h.01\"/></svg>","Eye":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>","Download":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/></svg>","FileSpreadsheet":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M8 13h2\"/><path d=\"M14 13h2\"/><path d=\"M8 17h2\"/><path d=\"M14 17h2\"/></svg>","Printer":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\"/><path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\"/><rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\"/></svg>","FileDown":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"M12 18v-6\"/><path d=\"m9 15 3 3 3-3\"/></svg>","ChevronDown":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg>","Plus":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg>","X":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg>","Building2":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 12h4\"/><path d=\"M10 8h4\"/><path d=\"M14 21v-3a2 2 0 0 0-4 0v3\"/><path d=\"M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2\"/><path d=\"M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16\"/></svg>","Camera":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z\"/><circle cx=\"12\" cy=\"13\" r=\"3\"/></svg>","CircleAlert":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg>","Settings":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>","PanelLeft":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/></svg>","UserRound":"<svg aria-hidden=\"true\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"8\" r=\"5\"/><path d=\"M20 21a8 8 0 0 0-16 0\"/></svg>"},images=[null, null, null, "data:image/png;base64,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"];
 const $=s=>document.querySelector(s),ic=k=>icons[k]||'',esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),btn=(t,k,a,c='')=>'<button type="button" class="'+c+'" onclick="'+a+'">'+ic(k)+t+'</button>'
 const types=['Habitabilidad','Informe técnico'],steps=['Expediente','Informes','Completar','Vista previa'],fmt=x=>x?.split('-').reverse().join('/')||'',pct=x=>Number(x).toFixed(2).replace('.',',')+' %',norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-const box=(t,body)=>'<div class="card"><div class="band">'+t+'</div><div class="pad">'+body+'</div></div>',facts=a=>'<div class="facts">'+a.filter(x=>x[1]).map(([t,v])=>'<div><small>'+t+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>'
+const facts=a=>'<div class="facts">'+a.filter(x=>x[1]).map(([t,v])=>'<div><small>'+t+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>'
 function field(k,t,type='text',req=true){
  let v=esc(r[k]),area=type==='area'
  return '<label class="'+(area?'wide':'')+'">'+t+(req?' *':'')+(area?'<textarea':'<input type="'+type+'" value="'+v+'" '+(type==='number'?'min="0" step="'+(['total','used','clientsInput','year','blockCount'].includes(k)?'1':'any')+'"':''))+' name="'+k+'" '+(req?'required':'')+'>'+ (area?v+'</textarea>':'')+'</label>'
@@ -195,7 +241,7 @@ function calcForm(){
  const pick=(key,label,options)=>'<label>'+label+'<select onchange="setSupply(&quot;'+key+'&quot;,this.value)">'+options.map(([v,t])=>'<option value="'+v+'" '+(r[key]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
  const settings='<div class="supply">'+pick('phase','Suministro',[['tri','Trifásico'],['mono','Monofásico']])+pick('net','Conexión de red',[['star','Estrella con neutro corrido'],['delta','Delta (Δ)']])+(mono(r)?field('loopK','k del circuito (V/A/km)','number'):'')+'</div><p class="help">'+(mono(r)?'Usa el k de ida y retorno para la sección elegida. ':'Carga equilibrada. ')+(lineN(r)?'Ingresa la tensión entre fase y neutro.':'Ingresa la tensión entre fases.')+'</p>'
 
- return box('Cálculo de caída de tensión',settings+grid(field('cos','Factor de potencia · cos φ','number'),field('kw','Potencia P (kW)','number'),field('volts',lineN(r)?'V fase-neutro (V)':'V entre fases (V)','number'),field('length','Longitud evaluada L (m)','number'),'<label>Sección CAAI-S (mm²) *<select required name="section" onchange="r.section=this.value;if(mono(r)){r.loopK=this.closest(&quot;fieldset&quot;).querySelector(&quot;[name=loopK]&quot;).value=&quot;&quot;}updateCalc()"><option value="">Seleccionar</option>'+Object.keys(ceper).map(k=>'<option '+(k==r.section?'selected':'')+' value="'+k+'">'+k+'</option>').join('')+'</select></label>')+'<div id="result"></div>'+field('assessment','Evaluación del técnico y sustento','area',false))
+ return settings+grid(field('cos','Factor de potencia · cos φ','number'),field('kw','Potencia P (kW)','number'),field('volts',lineN(r)?'V fase-neutro (V)':'V entre fases (V)','number'),field('length','Longitud evaluada L (m)','number'),'<label>Sección CAAI-S (mm²) *<select required name="section" onchange="r.section=this.value;if(mono(r)){r.loopK=this.closest(&quot;fieldset&quot;).querySelector(&quot;[name=loopK]&quot;).value=&quot;&quot;}updateCalc()"><option value="">Seleccionar</option>'+Object.keys(ceper).map(k=>'<option '+(k==r.section?'selected':'')+' value="'+k+'">'+k+'</option>').join('')+'</select></label>')+'<div id="result"></div>'+field('assessment','Evaluación del técnico y sustento','area',false)
 }
 const loadRows=f=>f.mt?(f.mtLoads||[]):f.seds
 function stations(f,only=false){
@@ -253,62 +299,131 @@ function loadInputs(){
  $('#loads').innerHTML='<div class="stationWrap"><table class="stations"><thead><tr>'+['Evaluar','Alimentador','Opcodigo_<wbr>AMT','SED','Circuito','PI_SED<br>(kVA)','Máxima demanda<br>'+esc(r.year)+' (kVA)','Máxima demanda<br>'+esc(r.year)+' (kW)','FU','Cargabilidad'].map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="help">'+(r.mt?'Marca Evaluar para registrar una SED por punto MT. Si es nueva y no tiene demanda registrada, deja la fila sin marcar.':'Marca las SED que evaluarás y completa las columnas blancas.')+'</p>'
  groups.forEach(g=>loadPct(g.i))
 }
-function contextForm(x){
-
- return '<details class="card pad"><summary>Cabecera, solicitud y ubicación</summary>'+facts([['Para',x.to],['De',x.from],['Solicitud',x.sol],['Fecha de solicitud',x.requested],['Suministro de referencia',x.ref],['Usuario / área',x.user],['Sector',x.sector],['Distrito',x.district],['Provincia / departamento',[x.province,x.region].filter(Boolean).join(' · ')],['Clientes a captar',x.clients],['Fecha de visita',fmt(x.visit)]])+grid(field('roleTo','Cargo del destinatario'),field('roleFrom','Cargo del responsable'),field('city','Ciudad del informe'),field('subject'+kind,'Asunto','area'))+'</details>'+
- box('Objetivo y datos de inspección','<div class="writing">'+field('objective'+kind,'Objetivo','area')+field('inspection'+kind,'Descripción de la inspección','area')+'</div>')+
- attachments(x)
-}
-function loadTable(){
- return (box('Cargabilidad por SED', '<div class="shared">'+field('opcode','Código operativo AMT','text',!r.mt)+field('year','Año de demanda','number',!r.mt)+'<b id="selectedCount"></b></div><div id="loads"></div>'))}
-function technical(){return box('Actividades y recorrido',grid(field('wire','Tipo de conductor'),field('term','Plazo de ejecución'),field('segments','Tramos del croquis (m separados por +)','text',false),field('activities','Actividades a realizar','area'),field('route','Descripción del recorrido','area',false))+'<p id="distance"></p>')
-}
-function distance(v){
- let a=String(v.segments||'').split('+').map(x=>Number(x.trim().replace(',','.')))
- return (a.every(n=>n>0)?'Tramos del croquis: '+dec(a.reduce((x,y)=>x+y,0))+' m · ':'')+'Red BT del metrado: '+(v.meters||'—')+' m · Recorrido eléctrico evaluado: '+(v.length||'—')+' m.'
-}
+// Una sola secuencia para la ficha, la impresión y los dos formatos de Office.
 const title=()=>kind?'Informe técnico de inspección de campo':'Informe de verificación de habitabilidad'
+function outline282(){
+ return [
+  ['record','Expediente y ubicación'],
+  ['visit','Objetivo e inspección'],
+  ['points','Punto de entrega'],
+  ['meters','Metrado de campo'],
+  ...(kind?[
+   ['works','Actividades y recorrido'],
+   ['voltage','Cálculo de caída de tensión'],
+   ['loads','Cargabilidad por SED'],
+   ['images','Croquis y registro fotográfico']
+  ]:[
+   ['lots','Verificación de habitabilidad'],
+   ['images','Ubicación y registro fotográfico']
+  ]),
+  ['end','Conclusiones y recomendaciones']
+ ].map(([id,label],i)=>({id,heading:(i+1)+'. '+label}))
+}
+function record282(v){
+ const dates=String(v.requested||'').split(', ').map(t=>/^\d{4}-\d\d-\d\d$/.test(t)?fmt(t):t).join(', ');
+ return [['Sector',v.sector],['Solicitante',v.user],['Ubicación',[v.district,v.province,v.region].filter(Boolean).join(', ')],['Solicitud',v.sol],['Fecha de solicitud',dates],['Suministro de referencia',v.ref],['Clientes a captar',v.clients]].filter(a=>a[1]!==''&&a[1]!=null)
+}
+const metrado282=v=>labels.map((name,i)=>[name,String(v.meter?.[i]??'').trim()||'—']);
+function header282(src){
+ const person=(label,name,key,role)=>'<div class="recipient282"><div><small>'+label+'</small><b>'+esc(name)+'</b></div>'+field(key,role)+'</div>';
+ return '<div class="card pad head282"><div class="issue282">'+field('subject'+kind,'Asunto','area')+field('city','Ciudad')+field('date'+kind,'Fecha del informe','date')+'</div>'+
+ '<details '+(!r.roleTo||!r.roleFrom?'open':'')+'><summary>Destinatario y responsable</summary><div class="pair282">'+person('Para',src.to,'roleTo','Cargo del destinatario')+person('De',src.from,'roleFrom','Cargo del responsable')+'</div></details></div>'
+}
+function form282(src,editable){
+ const text=(key,label,required=true)=>field(key,label,'area',required);
+ const pair=(left,right)=>'<div class="pair282">'+left+right+'</div>';
+ const blocks={
+  record:()=>facts(record282(src)),
+  visit:()=>'<div class="visit282">'+(src.visit?'<span>Fecha de inspección <b>'+esc(fmt(src.visit))+'</b></span>':field('visit','Fecha de inspección','date'))+'</div>'+
+   pair(text('objective'+kind,'Objetivo'),text('inspection'+kind,'Descripción de la inspección')),
+  points:()=>'<div class="deliveryRow">'+voltage()+'<div id="seds"></div>'+(editable?'<button type="button" class="addPoint" title="Agregar punto de entrega" aria-label="Agregar punto de entrega" onclick="insertPoint()">'+ic('Plus')+'</button>':'')+'</div>',
+  meters:()=>'<div class="data04">'+metrado282(src).map(([k,v])=>'<div><small>'+k+'</small><b>'+esc(v)+'</b></div>').join('')+'</div>',
+  lots:()=>grid(field('blocks','Manzanas verificadas'),field('blockCount','N.º de manzanas','number'),field('total','Lotes totales','number'),field('used','Lotes habitados','number'),field('plans','Estado de los planos','text',false))+'<div id="metrics" class="metrics" aria-live="polite"></div>',
+  works:()=>pair(text('activities','Actividades a realizar'),text('route','Descripción del recorrido',false)),
+  voltage:()=>calcForm(),
+  loads:()=>'<div class="shared">'+field('opcode','Código operativo AMT','text',!r.mt)+field('year','Año de demanda','number',!r.mt)+'<b id="selectedCount"></b></div><div id="loads"></div>',
+  images:()=>attachments(src),
+  end:()=>pair(text('con'+kind,'Conclusiones'),text('rec'+kind,'Recomendaciones'))
+ };
+ const hints={points:'Compartido por ambos informes',meters:'Solo lectura'};
+ return header282(src)+outline282().map(({id,heading})=>{
+  const side=hints[id]?'<small>'+hints[id]+'</small>':id==='end'&&editable?light('Sugerir texto','FilePenLine','suggestText()'):'';
+  return '<section class="card block282" data-part="'+id+'"><div class="band"><span>'+heading+'</span>'+side+'</div><div class="pad">'+blocks[id]()+'</div></section>'
+ }).join('')
+}
 function report(){
- let place=[r.sector,r.district,r.province,r.region].filter(Boolean).join(', '),n=r.clients||'—'
- let a=[['h',title().toUpperCase()],['p','F12-01-06   ·   Versión 01/19-03-07'],['p','Para: '+r.to+' · '+r.roleTo],['p','De: '+r.from+' · '+r.roleFrom],['p','Asunto: '+r['subject'+kind]+(r.sol?' · '+'Solicitud '+r.sol:'')],['p','Fecha: '+r.city+', '+fmt(r.date)]]
- let h=t=>a.push(['h',t]),p=t=>a.push(['p',t]),pic=(id,t)=>a.push(['i',id,t])
- h('1. Objetivo');p(r['objective'+kind])
- h('2. Datos de la inspección');p(r.user+' · '+place+'.');p('Visita de campo del '+fmt(r.visit)+(r.ref?' · Suministro de referencia '+r.ref:'')+(r.requested?' · Solicitud del '+r.requested:''));p(r['inspection'+kind])
- h('Punto de entrega · '+(r.mt?'Media tensión (MT)':'Baja tensión (BT)'))
- delivery(r,r.amt).forEach(t=>p(t))
- p('Metrado de campo · 04 · '+labels.map((t,i)=>t+' '+(r.meter[i]||'—')).join(' · '));p('Ficha v'+r.version+' · '+r.status); let result,rec
- if(!kind){
- if(+r.total>0&&r.used!==''&&+r.used<=+r.total){ result='De '+r.total+' lotes, '+r.used+' están habitados y '+(r.total-r.used)+' no están habitados. La habitabilidad es del '+pct(100*r.used/r.total)+'.'}else result='Falta completar los datos de habitabilidad.'
- rec='Validar la documentación y el resultado de la visita antes de emitir el pronunciamiento sobre la electrificación del sector.'
- h('3. Verificación de habitabilidad');p('Manzanas evaluadas: '+r.blocks);p(result);p('Número de manzanas: '+r.blockCount);if(r.plans)p(r.plans)
- h('4. Ubicación y vistas del sector')
- }else{
- h('3. Actividades a realizar');p(r.activities);p(n+' suministros · '+(r.meters||'—')+' m de red BT · '+r.wire)
- h('Periodo o plazo de ejecución');p(r.term)
- h('4. Croquis del recorrido propuesto');if(r.route)p(r.route)
-
- if(r.segments)p('Tramos (m): '+r.segments)
- p(distance(r))
- result='Para atender '+n+' suministros se ha considerado una ampliación de '+(r.meters||'—')+' m de red de baja tensión en '+r.sector+'.'
- rec='Verificar en campo la tensión, la corriente y la capacidad disponible de las subestaciones antes de aprobar la alternativa propuesta.'
- }
- if(r.photos.length)pic(r.photos[0],r.photoNames[0])
- if(kind){
- h('5. Cálculo de caída de tensión');p('Conductor '+r.wire+' · Sección de cálculo CAAI-S '+r.section+' mm² · '+supplyText(r)+(mono(r)?' · k de ida y retorno ingresado.':' · Referencia CEPER del modelo.'))
- if(calc(r))a.push(['t',electrical(r)]);else p('Cálculo pendiente de completar.')
- p('P = potencia, V = tensión, I = corriente, L = longitud en km, k = coeficiente. I = 1000 P / ('+(mono(r)?'':'√3 × ')+'V × cos φ). ΔV = I × L × k. Caída (%) = 100 × ΔV / V.')
- if(r.assessment)p(r.assessment)
- if(stations(r,true).length){
- h('Cargabilidad de las subestaciones · '+r.year)
- a.push(['t',[['Alimentador','Opcodigo_AMT','SED / Circuito','PI_SED (kVA)','Demanda máx. (kVA)','Demanda máx. (kW)','FU','Cargabilidad %'],...stations(r,true).map(({items,values:s})=>[r.amt,r.opcode,s[0]+' / '+[...new Set(items.map(j=>loadRows(r)[j][1]||'—'))].join(', '),s[2],s[3],s[5],...(s[2]>0&&s[3]!==''?[dec(s[3]/s[2],4),pct(100*s[3]/s[2])]:['—','—'])])]])
- p('FU calculado = demanda máxima en kVA / potencia instalada en kVA. Cargabilidad = FU × 100.')
-
- }else{h('Cargabilidad de las subestaciones');p('Sin SED seleccionada para evaluación.')}
-
- }
- if(kind)h('6. Registro fotográfico');if(r['caption'+kind])p(r['caption'+kind]);if(!r.photos.length)p('Sin imágenes registradas.');r.photos.slice(1).forEach((id,i)=>pic(id,r.photoNames[i+1]))
- h((kind?7:5)+'. Conclusiones');p(r['con'+kind]?.trim()||result);h((kind?8:6)+'. Recomendaciones');p(r['rec'+kind]?.trim()||rec)
- p(r.from+' · '+r.roleFrom+' · Sin firma incorporada');return a
+ const out=[],h=t=>out.push(['h',t]),p=t=>out.push(['p',String(t??'').trim()||'—']),table=rows=>out.push(['t',rows]);
+ const value=t=>String(t??'').trim()||'—';
+ h(title().toUpperCase());
+ p('Versión '+r.version+'  ·  '+r.status);
+ p('Asunto: '+value(r['subject'+kind]));
+ p([r.city,fmt(r.date)].filter(Boolean).join(', '));
+ p('Para: '+[r.to,r.roleTo].filter(Boolean).join(' · '));
+ p('De: '+[r.from,r.roleFrom].filter(Boolean).join(' · '));
+ const parts={
+  record(){
+   const rows=record282(r);
+   rows.slice(0,3).forEach(([k,v])=>p(k+': '+v));
+   const rest=rows.slice(3);
+   for(let n=0;n<rest.length;n+=2)p(rest.slice(n,n+2).map(([k,v])=>k+': '+v).join('   ·   '))
+  },
+  visit(){
+   p('Fecha de inspección: '+value(fmt(r.visit)));
+   p('Objetivo: '+value(r['objective'+kind]));
+   p('Descripción de la inspección: '+value(r['inspection'+kind]))
+  },
+  points(){
+   p(r.mt?'Media tensión (MT)':'Baja tensión (BT)');
+   delivery(r,r.amt).forEach((t,i)=>p((i+1)+') '+t))
+  },
+  meters(){table([labels,metrado282(r).map(row=>row[1])])},
+  lots(){
+   p('Manzanas verificadas: '+value(r.blocks)+'   ·   N.º de manzanas: '+value(r.blockCount));
+   const ok=+r.total>0&&r.used!==''&&+r.used>=0&&+r.used<=+r.total;
+   table([['Lotes totales','Habitados','No habitados','Habitabilidad'],[value(r.total),value(r.used),ok?+r.total-r.used:'—',ok?pct(100*r.used/r.total):'—']]);
+   if(r.plans)p('Estado de los planos: '+r.plans)
+  },
+  works(){
+   p('Actividades a realizar: '+value(r.activities));
+   if(r.route)p('Descripción del recorrido: '+r.route)
+  },
+  voltage(){
+   p(supplyText(r));
+   if(r.section)p('Sección CAAI-S de cálculo: '+r.section+' mm² · '+(mono(r)?'Coeficiente de ida y retorno ingresado':'Coeficiente de referencia CEPER'));
+   const z=calc(r);
+   if(z){
+    p('Caída de tensión: '+dec(z.dv)+' V ('+pct(z.drop)+')');
+    table(electrical(r));
+    p('I = 1000 P / ('+(mono(r)?'':'√3 × ')+'V × cos φ). ΔV = I × L × k. Caída (%) = 100 × ΔV / V.');
+    p('P en kW, V en voltios, I en amperios, L en kilómetros y k en V/A/km.')
+   }else p('Cálculo pendiente de completar.');
+   if(r.assessment)p('Evaluación del técnico y sustento: '+r.assessment)
+  },
+  loads(){
+   const chosen=stations(r,true);
+   if(!chosen.length){p('Sin SED seleccionada para evaluación.');return}
+   p('Código operativo AMT: '+value(r.opcode)+'   ·   Año de demanda: '+value(r.year));
+   const rows=chosen.map(({items,values:s})=>{
+    const ckts=[...new Set(items.map(j=>loadRows(r)[j][1]||'—'))].join(', ');
+    const valid=s[2]>0&&s[3]!==''&&+s[3]>=0;
+    return [value(r.amt),value(s[0])+' / '+ckts,value(s[2]),value(s[3]),value(s[5]),valid?dec(s[3]/s[2],4):'—',valid?pct(100*s[3]/s[2]):'—']
+   });
+   table([['Alimentador','SED / Circuito','PI_SED (kVA)','Demanda máx. (kVA)','Demanda máx. (kW)','FU','Cargabilidad %'],...rows]);
+   p('FU = demanda máxima en kVA / potencia instalada en kVA. Cargabilidad = FU × 100.')
+  },
+  images(){
+   if(!r.photos.length)p('Sin imágenes seleccionadas.');
+   r.photos.forEach((id,i)=>out.push(['i',id,'Figura '+(i+1)+' · '+(r.photoNames[i]||'Evidencia de campo')]));
+   if(r['caption'+kind])p(r['caption'+kind])
+  },
+  end(){
+   p('Conclusiones: '+value(r['con'+kind]));
+   p('Recomendaciones: '+value(r['rec'+kind]))
+  }
+ };
+ for(const {id,heading} of outline282()){h(heading);parts[id]()}
+ p(r.from+' · '+r.roleFrom+' · Sin firma incorporada');
+ return out
 }
 const labels=['Redes MT (m)','Postes MT','SED (und.)','Postes BT','Redes BT (m)']
 function delivery(f,amt){
@@ -333,12 +448,12 @@ function voltage(){
  }).join('')+'</div>'
 }
 function bind(){
- $('#data').oninput=e=>{dirty=true;if(e.target.name)r[e.target.name]=e.target.value;if(e.target.name==='amt')syncFeeder281();if(kind&&['opcode','year'].includes(e.target.name))loadInputs();if(kind&&['length','kw','volts','cos','section','segments','loopK'].includes(e.target.name))updateTechnical();if(!kind&&$('#metrics'))metrics()}
+ $('#data').oninput=e=>{dirty=true;if(e.target.name)r[e.target.name]=e.target.value;if(e.target.name==='amt')syncFeeder281();if(kind&&['opcode','year'].includes(e.target.name))loadInputs();if(kind&&['length','kw','volts','cos','section','loopK'].includes(e.target.name))updateTechnical();if(!kind&&$('#metrics'))metrics()}
 }
 function complete(){
  for(let e of document.querySelectorAll('#data input,#data textarea')){
  if(e.disabled)continue; if(!e.validity.valid){const parent=e.closest('details');if(parent)parent.open=true;e.reportValidity();return false}
- if(e.required&&!e.value.trim()){e.focus();alert('Completa el campo obligatorio.');return false}
+ if(e.required&&!e.value.trim()){const panel=e.closest('details');if(panel)panel.open=true;e.focus();alert('Completa el campo obligatorio.');return false}
  }
  return true
 }
@@ -356,7 +471,6 @@ function validateSend(){ if(!complete())return false;
  const points=r.mt?r.structures:r.seds.map(s=>s[0].trim()&&s[1].trim()?s[0]+' '+s[1]+' '+s[4]:'')
  if(!points.length||points.some(t=>!t.trim())||new Set(points.map(norm)).size!==points.length)return alert('Completa el punto de entrega y evita duplicados.')
  if(!kind&&(+r.total<=0||+r.used>+r.total))return alert('Verifica los lotes habitados y el total.')
- if(kind&&r.segments?.trim()&&!r.segments.split('+').every(v=>Number(v.trim().replace(',','.'))>0))return alert('Revisa los tramos del croquis. Ejemplo: 15 + 32 + 30.')
  if(kind&&!calc(r))return alert('Revisa los datos del cálculo de caída de tensión. El factor de potencia debe estar entre 0 y 1, sin incluir cero.')
  if(kind&&!r.mt&&!stations(r,true).length)return alert('Marca al menos una SED para evaluar.')
  if(kind&&stations(r,true).some(({values:s})=>+s[5]>+s[3]))return alert('Verifica la demanda en kW y kVA.')
@@ -461,7 +575,7 @@ function start(){
  if(dirty&&!window.puedeSalir279())return;
  dirty=false;
  const h=state.docs[0]?.snap||{},t=state.docs[1]?.snap||{},shared=state.shared||{mt:+x.meter[2]>0};
- draft={h:true,phase:'tri',net:'star',...copy(t),...copy(shared),amt:x.amt||shared.amt||'',visit:x.visit||shared.visit||'',photos0:h.photos0||[],photos1:t.photos1||[]};
+ draft={phase:'tri',net:'star',...copy(t),...copy(shared),amt:x.amt||shared.amt||'',visit:x.visit||shared.visit||'',photos0:h.photos0||[],photos1:t.photos1||[]};
  for(const k of ['blocks','total','used','blockCount','plans'])draft[k]=h[k]??'';
  for(const k of ['city','roleFrom','roleTo'])draft[k]=shared[k]||h[k]||t[k]||({city:x.province,roleFrom:'Técnico de inspección',roleTo:'Supervisor OM5'})[k];
  for(let j=0;j<2;j++){
@@ -471,6 +585,8 @@ function start(){
   draft['objective'+j]||=j?'Evaluar la ampliación de las redes eléctricas del sector.':'Verificar el porcentaje de habitabilidad del sector.';
   draft['date'+j]||=today()
  }
+ // Los campos de versiones anteriores no se mandan al servidor.
+ for(const k of ['wire','term','segments'])delete draft[k];
  const bt=shared.seds||t.seds||[['','','','','']];
  draft.seds=bt.map((s,i)=>{
   const prior=t.seds?.find(v=>v[0]&&norm(v[0])===norm(s[0]))||(!s[0]&&!t.seds?.[i]?.[0]?t.seds?.[i]:null);
@@ -484,9 +600,13 @@ function attachments(source){
  const key='photos'+kind,list=source.assets||x.assets;
  const selected=r[key]||[];
  const missing=selected.filter(id=>!list.some(f=>f.id===id));
- const rows=list.map((f,i)=>'<div class="row"><label><input type="checkbox" style="width:auto" '+(r[key]?.includes(f.id)?'checked':'')+' onchange="togglePhoto('+i+',this.checked)"> '+esc(f.label)+'</label>'+light('Ver','Eye','inspectPhoto('+i+')')+'</div>');
+ const rows=list.map((f,i)=>{
+  const pos=selected.indexOf(f.id);
+  return '<div class="row"><label><input type="checkbox" '+(pos>=0?'checked':'')+' onchange="togglePhoto('+i+',this.checked)"><span class="order282" data-order="'+i+'">'+(pos<0?'':pos+1)+'</span><span>'+esc(f.label)+'</span></label>'+light('Ver','Eye','inspectPhoto('+i+')')+'</div>'
+ });
  const warning=missing.length?'<p class="note warn">Hay '+missing.length+' imágenes que ya no están disponibles en la inspección.</p>'+light('Desvincular del borrador','X','detachMissing()'):'';
- return '<details class="card pad" '+(missing.length?'open':'')+'><summary>Croquis y fotografías ('+list.length+')</summary>'+warning+'<p>Marca las imágenes en orden. La primera se usará en el apartado 4.</p><div class="row">'+rows.join('')+'</div>'+field('caption'+kind,'Descripción de las fotografías','text',false)+'</details>'
+ const help=list.length?'Selecciona las imágenes en el orden en que deben aparecer en el informe.':'No hay imágenes disponibles en el expediente.';
+ return warning+'<small>'+help+'</small><div class="evidence282">'+rows.join('')+'</div>'+field('caption'+kind,'Descripción de las fotografías','text',false)
 }
 function detachMissing(){
  if(supervisor||r!==draft)return;
@@ -495,7 +615,9 @@ function detachMissing(){
 }
 function togglePhoto(i,on){
  const k='photos'+kind,id=x.assets[i].id;
- r[k]=r[k].filter(v=>v!==id);if(on)r[k].push(id);dirty=true
+ r[k]=r[k].filter(v=>v!==id);if(on)r[k].push(id);dirty=true;
+ const order=new Map(r[k].map((id,n)=>[id,n+1]));
+ for(const node of document.querySelectorAll('#data [data-order]'))node.textContent=order.get(x.assets[+node.dataset.order].id)||''
 }
 async function readPhoto(id){
  if(pictures.has(id))return pictures.get(id);
@@ -523,19 +645,15 @@ function renderSheet(j){
  const src=editable||!doc?x:r;
  const titleRow='<div class="bar titleBar">'+light('Bandeja','ArrowLeft','leave()')+'<div><h2>'+esc(x.sector)+'</h2><small>'+esc(x.sol)+' · '+esc(x.district)+'</small></div></div>';
  const tabs='<div class="switcher">'+types.map((type,i)=>'<button class="'+(i===kind?'chosen':'')+'" onclick="selectDoc('+i+')">'+ic(i?'PlugZap':'House')+type+badge(state.docs[i]?.st||0)+'</button>').join('')+'</div>';
- const common=box('Punto de entrega · Compartido por ambos informes','<div class="deliveryRow">'+voltage()+'<div id="seds"></div>'+(editable?'<button type="button" class="addPoint" title="Agregar punto de entrega" aria-label="Agregar punto de entrega" onclick="insertPoint()">'+ic('Plus')+'</button>':'')+'</div>');
- const info=kind?technical():box('Datos de habitabilidad',grid(field('blocks','Manzanas verificadas'),field('total','Lotes totales','number'),field('used','Lotes habitados','number'),field('blockCount','N.º de manzanas','number'),field('plans','Estado de los planos','text',false))+'<div class="metrics" id="metrics"></div>');
- const end='<div class="card pad"><div class="bar">'+field('date'+j,'Fecha del informe','date')+(editable?light('Sugerir texto','FilePenLine','suggestText()'):'')+'</div><div class="writing">'+field('con'+j,'Conclusiones','area')+field('rec'+j,'Recomendaciones','area')+'</div></div>';
  const actions=(editable&&doc?.st===1?light('Retirar borrador','X','removeDraft()'):'')+(doc?light(supervisor&&doc.st===2?'Revisar y decidir':editable?'Ver guardado':'Ver informe','Eye','preview()'):'')+(editable?light('Guardar borrador','FileDown','save(false)')+btn(doc?.st===3?'Reenviar al supervisor':'Enviar al supervisor','ArrowRight','save(true)'):doc?'':'Sin informe guardado');
- const meters='<details class="card pad"><summary>04 · Metrado de campo · Solo lectura</summary><div class="data04">'+labels.map((v,i)=>'<div><small>'+v+'</small><b>'+esc(src.meter[i]||'—')+'</b></div>').join('')+'</div></details>';
  const statusTip=supervisor&&(!doc||doc.st===1)?'<p class="note">'+(doc?'Este informe está en borrador.':'Este informe aún no se inició.')+' Para revisarlo, el técnico debe pulsar «Enviar al supervisor».</p>':'';
  const message=doc?.note?'<p class="note warn">Observación del supervisor · '+esc(doc.note)+'</p>':'';
  const changed=doc&&JSON.stringify(delivery(doc.snap,doc.snap.amt))!==JSON.stringify(delivery(draft,draft.amt));
  const tip=changed?'<p class="note warn">El punto de entrega de la última versión guardada de este informe difiere de la ficha actual.</p>':'';
- shell(titleRow+tabs+statusTip+message+tip+'<fieldset id="data" '+(editable?'':'disabled')+'>'+common+(kind?calcForm()+loadTable():'')+(!x.visit?'<div class="card pad visit">'+field('visit','Fecha de inspección','date')+'</div>':'')+contextForm(src)+info+end+'</fieldset>'+meters+'<div class="bar footerActions"><b>'+types[kind]+'</b><div class="row">'+actions+'</div></div>','file');
+ shell(titleRow+tabs+statusTip+message+tip+'<fieldset id="data" '+(editable?'':'disabled')+'>'+form282(src,editable)+'</fieldset>'+'<div class="bar footerActions"><b>'+types[kind]+'</b><div class="row">'+actions+'</div></div>','file');
  sedRows();if(kind)updateTechnical();else metrics();bind()
 }
-function updateTechnical(){updateCalc();$('#distance').textContent=distance({...r,meters:r===draft?x.meters:r.meters})}
+function updateTechnical(){updateCalc()}
 function write(op,params={}){
  return run(async()=>{
   const res=await request(op,{id:x.id,assignment:x.assignment,version:x.version,kind,rev:state.rev,...params});
@@ -608,9 +726,15 @@ function makeOffice(x){
  type(root,x?'spreadsheetml.sheet.main':'wordprocessingml.document.main')
  f['_rels/.rels']=rels(link(1,'officeDocument',root))
  const line=(s,b=false,ht=0)=>{
+  s=String(s??'').replace(/\r\n?/g,'\n');
+  if(x&&!ht&&s.length>1250){
+   const lines=s.match(/[\s\S]{1,1150}/g);
+   lines.forEach(t=>line(t,b,Math.min(409,Math.max(42,Math.ceil(t.length/62)*20+12))));
+   return
+  }
   row++;if(x)merges.push('<mergeCell ref="A'+row+':H'+row+'"/>')
   if(x)body+='<row r="'+row+'" ht="'+(ht||Math.min(409,Math.max(29,String(s).split(String.fromCharCode(10)).reduce((n,t)=>n+Math.max(1,Math.ceil(t.length/72)),0)*19+14)))+'" customHeight="1"><c r="A'+row+'" s="'+(+b)+'" t="inlineStr"><is><t>'+esc(s)+'</t></is></c></row>'
-  else body+='<w:p><w:pPr>'+(b?'<w:keepNext/>':'')+'<w:spacing w:before="100" w:after="80"/></w:pPr><w:r><w:rPr>'+(b?'<w:b/>':'')+'<w:color w:val="'+(b?'153F77':'192D44')+'"/><w:sz w:val="'+(b?25:21)+'"/></w:rPr><w:t>'+esc(s)+'</w:t></w:r></w:p>'
+  else body+='<w:p><w:pPr>'+(b?'<w:keepNext/>':'')+'<w:spacing w:before="100" w:after="80"/></w:pPr><w:r><w:rPr>'+(b?'<w:b/>':'')+'<w:color w:val="'+(b?'153F77':'192D44')+'"/><w:sz w:val="'+(b?25:21)+'"/></w:rPr><w:t xml:space="preserve">'+esc(s).split('\n').join('</w:t><w:br/><w:t xml:space="preserve">')+'</w:t></w:r></w:p>'
  }
  function picture(i){
   let [w,h]=dimensions[i],scale=Math.min(1,600/w,475/h),cx=Math.round(w*scale*9525),cy=Math.round(h*scale*9525)
@@ -624,16 +748,19 @@ function makeOffice(x){
    line('',false,Math.ceil(cy/12700)+10)
   }else body+='<w:p><w:pPr><w:keepNext/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent'+sz+'<wp:docPr id="'+id+'" name="'+name+'"/><a:graphic><a:graphicData uri="'+draw+'picture">'+pic+'</a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>'
  }
- picture(3);line('HIDRANDINA S.A.  ·  VENTAS Y CLIENTES MENORES',true)
+ picture(3);line('HIDRANDINA S.A.  ·  VENTAS Y CLIENTES MENORES',true);line('F12-01-06   ·   Versión 01/19-03-07')
  function matrix(rows){
   if(x){
    rows.forEach((values,i)=>{
     row++
-    body+='<row r="'+row+'" ht="39" customHeight="1">'+values.map((s,j)=>{
-     const ref=String.fromCharCode(65+j)+row
+    body+='<row r="'+row+'" ht="46" customHeight="1">'+values.map((s,j)=>{
+     const layout={4:[0,2,4,6],5:[0,1,3,4,6],7:[0,1,3,4,5,6,7]}[values.length];
+     const start=layout?layout[j]:j,end=layout?(layout[j+1]??8)-1:j;
+     const ref=String.fromCharCode(65+start)+row;
+     if(end>start)merges.push('<mergeCell ref="'+ref+':'+String.fromCharCode(65+end)+row+'"/>')
      const col=String(rows[0][j]),candidate=String(s).replace(',','.').replace(' %','');
-     const numeric=i>0&&['Valor','k · CEPER','k · circuito','PI_SED (kVA)','Demanda máx. (kVA)','Demanda máx. (kW)','FU','Cargabilidad %'].includes(col)&&candidate.trim()!==''&&Number.isFinite(+candidate);
-     const ratio=numeric&&col==='Cargabilidad %';
+     const numeric=i>0&&['Redes MT (m)','Postes MT','SED (und.)','Postes BT','Redes BT (m)','Lotes totales','Habitados','No habitados','Habitabilidad','Valor','k · CEPER','k · circuito','PI_SED (kVA)','Demanda máx. (kVA)','Demanda máx. (kW)','FU','Cargabilidad %'].includes(col)&&candidate.trim()!==''&&Number.isFinite(+candidate);
+     const ratio=numeric&&['Cargabilidad %','Habitabilidad'].includes(col);
      if(numeric)s=ratio?Number(candidate)/100:Number(candidate)
      return '<c r="'+ref+'" s="'+(ratio?2:i?0:1)+'" '+(numeric?'t="n"><v>'+s+'</v>':'t="inlineStr"><is><t>'+esc(s)+'</t></is>')+'</c>'
     }).join('')+'</row>'
