@@ -1,0 +1,43 @@
+// REV279. Sin llamadas al servidor al arrancar. La vista se crea solo al abrirla.
+(()=>{
+  'use strict';
+  const byId=id=>document.getElementById(id);
+  const button=byId('tab-btn-informes279'),area=byId('tab-informes279');
+  let frame=null,session='',seq=0;
+  function clear(){
+    seq++;frame=null;session='';area.replaceChildren();button.disabled=false;
+  }
+  function sync(){
+    const ok=!!window.hidraSessionToken&&!!window.HDMenu214?.canTab('inspecciones-om5')&&!!window.HDInspecciones?.allowed();
+    button.hidden=!ok;
+    if(session&&(!ok||session!==window.hidraSessionToken))clear();
+  }
+  const observer=new MutationObserver(sync);
+  for(const n of [document.body,byId('tab-btn-inspecciones-om5'),byId('hdCartasOM5Launch')])if(n)observer.observe(n,{attributes:true,attributeFilter:['class','hidden','data-hd-auth-state','data-hd214-denied','style']});
+  sync();
+  window.hdSalirInformes279=()=>{
+    if(area.classList.contains('hidden'))return true;
+    if(frame?.contentWindow?.puedeSalir279&&!frame.contentWindow.puedeSalir279())return false;
+    clear();return true;
+  };
+  button.onclick=async()=>{
+    sync();
+    if(button.hidden||button.disabled)return;
+    await window.switchTab('informes279');
+    if(frame||button.disabled||area.classList.contains('hidden'))return;
+    const ticket=++seq;session=window.hidraSessionToken;
+    button.disabled=true;area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
+    try{
+      const res=await fetch('./elaboracion-om5.html?v=REV279');
+      if(!res.ok)throw Error();
+      const page=await res.text();
+      if(seq!==ticket||session!==window.hidraSessionToken)return;
+      if(!page.includes('puedeSalir279'))throw Error();
+      frame=document.createElement('iframe');frame.title='Elaboración de informes OM5';
+      frame.style.cssText='display:block;border:0;width:100%;height:calc(100dvh - 146px);min-height:480px';
+      frame.srcdoc=page;area.replaceChildren(frame);
+    }catch(_){
+      if(ticket===seq){frame=null;area.textContent='No se pudo cargar el formulario. Comprueba la publicación de elaboracion-om5.html y vuelve a abrir el módulo.'}
+    }finally{if(ticket===seq)button.disabled=false}
+  };
+})();

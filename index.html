@@ -1842,6 +1842,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
       <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden style="margin-left:19px!important;width:calc(100% - 19px)!important;padding-left:24px!important" title="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
+      <button type="button" id="tab-btn-informes279" class="hd-side-item" hidden style="margin-left:19px!important;width:calc(100% - 19px)!important;padding-left:24px!important" title="Elaboración de informes"><i class="fa-solid fa-copy"></i><span>Elaboración de informes</span></button>
       <button id="tab-btn-uia" class="tab-btn hd-side-item" onclick="switchTab('uia')"><i class="fa-solid fa-network-wired"></i><span>Ampliaciones UIA</span></button>
       <button id="tab-btn-ocr" class="tab-btn hd-side-item" onclick="switchTab('ocr')"><i class="fa-solid fa-camera"></i><span>Búsqueda inteligente</span></button>
       <div class="hd-side-heading">ANÁLISIS</div>
@@ -1890,6 +1891,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         <!-- NUEVA INTERFAZ OM5 / UIA — aislada de Gestión de Documentos -->
         <section id="tab-om5" class="hidden hd-ampl-section"></section>
+        <section id="tab-informes279" class="hidden" aria-label="Elaboración de informes"></section>
         <section id="tab-cartas-om5" class="hidden hd-ampl-section hd-cartas-overlay" aria-label="Emisión de Cartas"><div class="hd-cartas-panel"><div id="hdCartasMount"></div></div></section>
         <section id="tab-uia" class="hidden hd-ampl-section"></section>
         <section id="tab-ocr" class="hidden hd-ampl-section hd-smart-search">
@@ -5794,6 +5796,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         let hdTabSwitchSeq_ = 0;
         async function switchTab(tabId) {
             const navSeq = ++hdTabSwitchSeq_;
+            if(tabId==='informes279'){
+                if(!window.hidraSessionToken||!window.HDMenu214?.canTab('inspecciones-om5')||!window.HDInspecciones?.allowed())return;
+            }else
             if(window.HDMenu214 && !window.HDMenu214.canTab(tabId))return;
             if(currentUser && hdEsSoloOM5_(currentUser.tipo) && ['documentos','dashboard','catalogos'].includes(tabId))return;
             const targetSection = document.getElementById('tab-'+tabId);
@@ -5813,6 +5818,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
             if (navSeq !== hdTabSwitchSeq_) return;
 
+            if(tabId!=='informes279'&&window.hdSalirInformes279&&!window.hdSalirInformes279())return;
             if(tabId!=='dash-ampl'&&!document.getElementById('tab-dash-ampl')?.classList.contains('hidden'))window.hdDaLeave?.();
             // Cambiar primero la vista y el estado visual del menú. La lectura
             // general pendiente se realiza después, sin bloquear la navegación.
@@ -6089,6 +6095,13 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 <script src="./ampliaciones-ui.js?v=REV274"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=REV217"></script>
+<style>
+body #hdExecutiveSidebar #tab-btn-informes279{position:relative!important;background:#18365f!important;border-left:0!important;border-radius:0 10px 10px 0!important}
+body #hdExecutiveSidebar #tab-btn-informes279:before{content:"";position:absolute;left:-6px;top:0;bottom:0;width:3px;background:#4b78aa}
+body #hdExecutiveSidebar #tab-btn-informes279.hd-side-active{background:#1761b4!important}
+#hdExecutiveSidebar.hd197-collapsed #tab-btn-informes279,#hdExecutiveSidebar #tab-btn-informes279[hidden]{display:none!important}
+</style>
+<script defer src="./entrada-informes-om5.js?v=REV279"></script>
 <script src="./emision-cartas-om5.js?v=TOP009"></script>
 <script>
 
