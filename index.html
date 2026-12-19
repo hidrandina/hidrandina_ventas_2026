@@ -5818,7 +5818,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
             if (navSeq !== hdTabSwitchSeq_) return;
 
-            if(tabId!=='informes279'&&window.hdSalirInformes279&&!window.hdSalirInformes279())return;
+            if(tabId!=='informes279'&&window.hdSalirInformes279&&!document.getElementById('tab-informes279')?.classList.contains('hidden')){
+                if(!(await window.hdSalirInformes279(()=>navSeq===hdTabSwitchSeq_))||navSeq!==hdTabSwitchSeq_)return;
+            }
             if(tabId!=='dash-ampl'&&!document.getElementById('tab-dash-ampl')?.classList.contains('hidden'))window.hdDaLeave?.();
             // Cambiar primero la vista y el estado visual del menú. La lectura
             // general pendiente se realiza después, sin bloquear la navegación.
@@ -6101,7 +6103,7 @@ body #hdExecutiveSidebar #tab-btn-informes279:before{content:"";position:absolut
 body #hdExecutiveSidebar #tab-btn-informes279.hd-side-active{background:#1761b4!important}
 #hdExecutiveSidebar.hd197-collapsed #tab-btn-informes279,#hdExecutiveSidebar #tab-btn-informes279[hidden]{display:none!important}
 </style>
-<script defer src="./entrada-informes-om5.js?v=REV283"></script>
+<script defer src="./entrada-informes-om5.js?v=REV284"></script>
 <script src="./emision-cartas-om5.js?v=TOP009"></script>
 <script>
 

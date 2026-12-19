@@ -1,4 +1,4 @@
-// REV283. Sin llamadas al servidor al arrancar. La vista se crea solo al abrirla.
+// REV284. Sin llamadas al servidor al arrancar. La vista se crea solo al abrirla.
 (()=>{
   'use strict';
   const byId=id=>document.getElementById(id);
@@ -15,9 +15,11 @@
   const observer=new MutationObserver(sync);
   for(const n of [document.body,byId('tab-btn-inspecciones-om5'),byId('hdCartasOM5Launch')])if(n)observer.observe(n,{attributes:true,attributeFilter:['class','hidden','data-hd-auth-state','data-hd214-denied','style']});
   sync();
-  window.hdSalirInformes279=()=>{
+  window.hdSalirInformes279=async(vigente=()=>true)=>{
     if(area.classList.contains('hidden'))return true;
-    if(frame?.contentWindow?.puedeSalir279&&!frame.contentWindow.puedeSalir279())return false;
+    const actual=frame;
+    if(actual?.contentWindow?.puedeSalir279&&!(await actual.contentWindow.puedeSalir279()))return false;
+    if(!vigente()||actual!==frame)return false;
     clear();return true;
   };
   button.onclick=async()=>{
@@ -28,8 +30,8 @@
     const ticket=++seq;session=window.hidraSessionToken;
     button.disabled=true;area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
     try{
-      const route='./elaboracion-om5.html?v=REV283';
-      const marker='<meta name="duke-informes" content="REV283">';
+      const route='./elaboracion-om5.html?v=REV284';
+      const marker='<meta name="duke-informes" content="REV284">';
       let page='';
       // Un service worker anterior puede conservar HTML aun con cache: no-store.
       // Solo si la publicación está incompleta, realizar un segundo intento.
@@ -40,7 +42,7 @@
         if(seq!==ticket||session!==window.hidraSessionToken)return;
         if(page.includes(marker)&&page.includes('puedeSalir279'))break;
         if(attempt===1){
-          area.textContent='El sitio aún no entrega el formulario REV283. Comprueba que los tres archivos web estén publicados juntos y vuelve a abrir Elaboración de informes.';
+          area.textContent='El sitio aún no entrega el formulario REV284. Comprueba que los tres archivos web estén publicados juntos y vuelve a abrir Elaboración de informes.';
           return;
         }
       }
