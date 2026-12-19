@@ -818,6 +818,14 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
  if(curso==='OM5'&&stage===2&&rid&&window.HDInspecciones?.allowed()){
   const link=document.createElement('button');link.type='button';link.className='hd-ampl-add';link.style.cssText='margin:8px 0;padding:10px;background:#17396f;color:white;border-radius:8px';link.textContent='Consultar inspección de campo vinculada';
   link.onclick=async()=>{try{if(!await window.HDInspecciones.canLeave())return;await window.HDInspecciones.consultExpediente(String(rid),String(displayRow.NombreSector||'Expediente OM5'));}catch(e){formAlert(e.message,'error');}};ui.prepend(link);
+  if(window.HDInspecciones.mostrarReferencia292){
+   const box=document.createElement('section'),heading=document.createElement('h4'),note=document.createElement('div');
+   box.className='hd-ampl-doc-group';
+   heading.textContent='Suministro de referencia y punto de entrega';
+   note.style.padding='10px 14px';
+   box.append(heading,note);link.after(box);
+   window.HDInspecciones.mostrarReferencia292(note,rid);
+  }
  }
 
  // Los archivos de cada solicitud/resolución/memorando se muestran junto a su campo.
