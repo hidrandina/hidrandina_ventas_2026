@@ -1,4 +1,4 @@
-// REV292. Sin llamadas al servidor al arrancar. La vista se crea solo al abrirla.
+// REV294. Sin llamadas al servidor al arrancar. La vista se crea solo al abrirla.
 (()=>{
   'use strict';
   const byId=id=>document.getElementById(id);
@@ -35,8 +35,8 @@
     const ticket=++seq;session=window.hidraSessionToken;
     loading291(true);area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
     try{
-      const route='./elaboracion-om5.html?v=REV292';
-      const marker='<meta name="duke-informes" content="REV292">';
+      const route='./elaboracion-om5.html?v=REV294';
+      const marker='<meta name="duke-informes" content="REV294">';
       let page='';
       // Un service worker anterior puede conservar HTML aun con cache: no-store.
       // Solo si la publicación está incompleta, realizar un segundo intento.
@@ -47,7 +47,7 @@
         if(seq!==ticket||session!==window.hidraSessionToken)return;
         if(page.includes(marker)&&page.includes('puedeSalir279'))break;
         if(attempt===1){
-          area.textContent='El sitio aún no entrega el formulario REV292. Comprueba que los archivos web de la actualización estén publicados juntos y vuelve a abrir Elaboración de informes.';
+          area.textContent='El sitio aún no entrega el formulario REV294. Comprueba que los archivos web de la actualización estén publicados juntos y vuelve a abrir Elaboración de informes.';
           return;
         }
       }
