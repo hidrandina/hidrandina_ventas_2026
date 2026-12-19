@@ -1,11 +1,16 @@
-// REV290. Sin llamadas al servidor al arrancar. La vista se crea solo al abrirla.
+// REV291. Sin llamadas al servidor al arrancar. La vista se crea solo al abrirla.
 (()=>{
   'use strict';
   const byId=id=>document.getElementById(id);
   const button=byId('tab-btn-informes279'),area=byId('tab-informes279');
   let frame=null,session='',seq=0;
+  function loading291(active){
+    button.disabled=active;
+    if(active)button.setAttribute?.('aria-busy','true');
+    else button.removeAttribute?.('aria-busy')
+  }
   function clear(){
-    seq++;frame=null;session='';area.replaceChildren();button.disabled=false;
+    seq++;frame=null;session='';area.replaceChildren();loading291(false);
   }
   function sync(){
     const ok=!!window.hidraSessionToken&&!!window.HDMenu214?.canTab('inspecciones-om5')&&!!window.HDInspecciones?.allowed();
@@ -28,10 +33,10 @@
     await window.switchTab('informes279');
     if(frame||button.disabled||area.classList.contains('hidden'))return;
     const ticket=++seq;session=window.hidraSessionToken;
-    button.disabled=true;area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
+    loading291(true);area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
     try{
-      const route='./elaboracion-om5.html?v=REV290';
-      const marker='<meta name="duke-informes" content="REV290">';
+      const route='./elaboracion-om5.html?v=REV291';
+      const marker='<meta name="duke-informes" content="REV291">';
       let page='';
       // Un service worker anterior puede conservar HTML aun con cache: no-store.
       // Solo si la publicación está incompleta, realizar un segundo intento.
@@ -42,7 +47,7 @@
         if(seq!==ticket||session!==window.hidraSessionToken)return;
         if(page.includes(marker)&&page.includes('puedeSalir279'))break;
         if(attempt===1){
-          area.textContent='El sitio aún no entrega el formulario REV290. Comprueba que los tres archivos web estén publicados juntos y vuelve a abrir Elaboración de informes.';
+          area.textContent='El sitio aún no entrega el formulario REV291. Comprueba que los tres archivos web estén publicados juntos y vuelve a abrir Elaboración de informes.';
           return;
         }
       }
@@ -51,6 +56,6 @@
       frame.srcdoc=page;area.replaceChildren(frame);
     }catch(_){
       if(ticket===seq){frame=null;area.textContent='No se pudo cargar el formulario. Comprueba la publicación de elaboracion-om5.html y vuelve a abrir el módulo.'}
-    }finally{if(ticket===seq)button.disabled=false}
+    }finally{if(ticket===seq)loading291(false)}
   };
 })();
