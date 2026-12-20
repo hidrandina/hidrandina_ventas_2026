@@ -8,15 +8,15 @@ window.DukeTimeline=(()=>{
  const date=v=>String(v||'').replace(/^(\d{4})-(\d\d)-(\d\d)/,'$3/$2/$1').replace('T',' ');
  const color=s=>/observ|subsan/.test(norm(s))?'#b34320':/conforme|finalizada/.test(norm(s))?'#087358':/anulad/.test(norm(s))?'#64748b':'#155baa';
  const badge=s=>'<span class="dg-state" style="color:'+color(s)+'">'+esc(s||'Sin estado')+'</span>';
- let owner='',seq=0,mapRev=0,busy=false,rows=[],selected=-1,all=null,map,group,resize,leaflet;
- const markers=new Map(),cache=new Map();
+ let owner='',seq=0,mapRev=0,busy=false,rows=[],selected=-1,all=null,map,marker,resize,leaflet;
+ const cache=new Map();
  const allowed=()=>window.hidraSessionToken&&window.HDMenu214?.canTab('geo-om5')&&window.HDInspecciones?.allowed();
  const current=t=>t===seq&&owner&&owner===window.hidraSessionToken&&allowed()&&!root.classList.contains('hidden');
  function clear(){
-   ++seq;++mapRev;owner='';busy=false;all=null;rows=[];selected=-1;cache.clear();markers.clear();
+   ++seq;++mapRev;owner='';busy=false;all=null;rows=[];selected=-1;cache.clear();
    const dialog=$('wide');
    if(dialog?.open)dialog.close();
-   resize?.disconnect();resize=null;map?.remove();map=group=null;root.replaceChildren();
+   resize?.disconnect();resize=null;map?.remove();map=marker=null;root.replaceChildren();
  }
  new MutationObserver(()=>{if(owner&&!current(seq))clear()}).observe(root,{attributes:true,attributeFilter:['class']});
  new MutationObserver(()=>{if(owner&&!current(seq))clear()}).observe(document.body,{attributes:true,attributeFilter:['data-hd-auth-state']});
@@ -37,17 +37,17 @@ window.DukeTimeline=(()=>{
    </form>
    <div class="dg-summary">
     <p data-dg="status" role="status">Pulse Consultar para ver los expedientes disponibles.</p>
-    <button data-dg="overview" type="button" hidden><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Vista general</button>
+    <button data-dg="overview" type="button" hidden><i class="fa-solid fa-list" aria-hidden="true"></i> Volver a la lista</button>
    </div>
-   <dialog data-dg="wide" aria-label="Mapa de expedientes ampliado"></dialog>
+   <dialog data-dg="wide" aria-label="Mapa ampliado del sector seleccionado"></dialog>
    <div class="dg-layout" data-dg="layout" hidden>
     <div data-dg="dock">
     <div class="dg-card dg-map" data-dg="mapPanel" role="region" aria-label="Sectores de la consulta">
      <div data-dg="actions" hidden>
-      <button type="button" data-dg="fit" disabled>Ver todos</button>
+      <button type="button" data-dg="fit" disabled>Centrar</button>
       <button type="button" data-dg="expand" aria-label="Ampliar mapa" aria-expanded="false" aria-haspopup="dialog"><i class="fa-solid fa-expand" aria-hidden="true"></i> Ampliar</button>
      </div>
-     <div data-dg="canvas" aria-label="Mapa de sectores"></div>
+     <div data-dg="canvas" aria-label="Mapa del sector seleccionado"></div>
      <p data-dg="notice" role="status"></p>
      <div data-dg="list" aria-label="Sectores"></div>
     </div>
@@ -60,7 +60,9 @@ window.DukeTimeline=(()=>{
   $('fit').onclick=fit;
   $('overview').onclick=()=>{
    if(busy||!current(seq)||selected<0)return;
-   selected=-1;empty();renderList();draw(seq);
+   const previous=selected;
+   selected=-1;hideMap();$('notice').textContent='';empty();renderList();
+   $('list').querySelector('[data-index="'+previous+'"]')?.focus({preventScroll:true});
   };
   const wide=$('wide'),expand=$('expand');
   expand.onclick=()=>setWide(!wide.open);
@@ -73,7 +75,7 @@ window.DukeTimeline=(()=>{
   const wide=$('wide'), card=$('mapPanel'), btn=$('expand'), dock=$('dock');
   if(on===wide.open||!map||!current(seq))return;
   if(on){
-   if(!markers.size)return;
+   if(!marker)return;
    dock.style.height=card.offsetHeight+'px';
    wide.append(card);
    try{wide.showModal()}catch(e){
@@ -105,11 +107,11 @@ window.DukeTimeline=(()=>{
   $('canvas').style.display='none';
   $('layout').dataset.view='list';
   resize?.disconnect();resize=null;
-  markers.clear();group?.clearLayers();map?.remove();map=group=null;
+  map?.remove();map=marker=null;
   $('canvas').replaceChildren();
  }
  function empty(){
-  $('detail').innerHTML='<div class="dg-intro"><h3>Línea de tiempo</h3><p>Seleccione un expediente para consultar sus fechas, responsables y cambios de estado.</p></div>';
+  $('detail').innerHTML='<div class="dg-intro"><h3>Línea de tiempo</h3><p>Seleccione un sector de la lista para consultar su historial. Si tiene GPS registrado, también verá su ubicación en el mapa.</p></div>';
  }
  function lock(v){
   busy=v;
@@ -139,14 +141,14 @@ window.DukeTimeline=(()=>{
     if(!Array.from($('state').options).some(opt=>opt.value===s))$('state').add(new Option(s,s));
    }
    rows=all.filter(r=>(!state||r.estado===state)&&norm([r.solicitud,r.sector,r.solicitante,r.distrito].join(' ')).includes(query));
+   // Consultar nunca selecciona un sector, incluso si hay una única coincidencia.
    renderList();
-   if(rows.length>1)draw(t);
+   $('list').scrollTop=0;
   }catch(e){if(current(t))$('status').textContent=e.message}
   finally{if(current(t))lock(false)}
-  if(current(t)&&rows.length===1)select(0,false);
  }
  function updateOverview(){
-   $('overview').hidden=selected<0||rows.length<2;
+   $('overview').hidden=selected<0;
  }
  function renderList(){
    const count=rows.filter(r=>DukeGeo.valid(r.geoSector)).length;
@@ -184,7 +186,7 @@ window.DukeTimeline=(()=>{
   return leaflet;
  }
  function fit(){
-  if(map&&markers.size)map.fitBounds(Array.from(markers.values(),m=>m.getLatLng()),{paddingTopLeft:[36,68],paddingBottomRight:[36,36],maxZoom:16,animate:false});
+  if(map&&marker&&selected>=0)map.setView(marker.getLatLng(),16,{animate:false});
  }
  function revealSelection(){
   if($('wide').open)return;
@@ -193,16 +195,15 @@ window.DukeTimeline=(()=>{
    dock.scrollIntoView({block:bounds.top<0?'start':'nearest',behavior:'instant'});
   }
  }
- // La vista general abarca los puntos de la consulta y la individual solo su propia fila.
- async function draw(t,focus=false){
-  if(!current(t))return;
-  const rev=++mapRev,index=selected;
+ // Solo una selección explícita de la lista puede iniciar la carga del mapa.
+ async function draw(t){
+  if(!current(t)||selected<0||!rows[selected])return;
+  const rev=++mapRev,index=selected,r=rows[index],p=r.geoSector;
   const currentMap=()=>current(t)&&rev===mapRev&&index===selected;
-  const targets=(index<0?rows.map((_,i)=>i):[index]).filter(i=>DukeGeo.valid(rows[i]?.geoSector));
-  if(!targets.length){
+  if(!DukeGeo.valid(p)){
    hideMap();
-   $('notice').textContent=index<0?'Los sectores consultados no tienen coordenadas registradas.':'El sector seleccionado no tiene coordenadas registradas.';
-   if(focus)revealSelection();
+   $('notice').textContent='El sector seleccionado no tiene coordenadas registradas.';
+   revealSelection();
    return;
   }
   const node=$('canvas');
@@ -217,23 +218,17 @@ window.DukeTimeline=(()=>{
     map=L.map(node,{scrollWheelZoom:false,maxZoom:19,minZoom:2,zoomAnimation:false,fadeAnimation:false});
     const active=map;
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})
-     .on('tileerror',()=>{if(map===active&&markers.size&&current(t))$('notice').textContent='Cartografía incompleta. Consulte la lista o el enlace a Google Maps.'}).addTo(map);
-    group=L.layerGroup().addTo(map);
+     .on('tileerror',()=>{if(map===active&&marker&&current(t))$('notice').textContent='Cartografía incompleta. Consulte la lista o el enlace a Google Maps.'}).addTo(map);
     if(window.ResizeObserver){resize=new ResizeObserver(()=>{if(map===active&&node.clientWidth)map.invalidateSize({animate:false})});resize.observe(node)}
    }
-   map.invalidateSize({animate:false});group.clearLayers();markers.clear();
-   targets.forEach(i=>{
-    const r=rows[i],p=r.geoSector;
-    const icon=L.divIcon({className:index===i?'dg-pin dg-active':'dg-pin',iconSize:[32,32],iconAnchor:[16,16],html:'<span style="background:'+color(r.estado)+'">'+(i+1)+'</span>'});
-    const m=L.marker([p.lat,p.lon],{icon,title:r.sector,keyboard:true}).on('click',()=>currentMap()&&select(i)).addTo(group);
-    m.bindTooltip(esc(r.sector)+' · '+esc(r.estado),{direction:'top',offset:[0,-15]});
-    markers.set(i,m);
-   });
-   $('fit').disabled=false;$('expand').disabled=false;$('fit').textContent=markers.size===1?'Centrar':'Ver todos';
+   map.invalidateSize({animate:false});
+   marker?.remove();
+   const icon=L.divIcon({className:'dg-pin dg-active',iconSize:[32,32],iconAnchor:[16,16],html:'<span style="background:'+color(r.estado)+'">'+(index+1)+'</span>'});
+   marker=L.marker([p.lat,p.lon],{icon,title:r.sector,keyboard:true}).addTo(map);
+   marker.bindTooltip(esc(r.sector)+' · '+esc(r.estado),{direction:'top',offset:[0,-15]});
+   $('fit').disabled=false;$('expand').disabled=false;
    $('notice').textContent='';$('actions').hidden=false;
-   if(index<0)fit();
-   else map.setView(markers.get(index).getLatLng(),16,{animate:false});
-   if(focus)revealSelection();
+   fit();revealSelection();
   }catch(e){
    if(currentMap()){
     hideMap();
@@ -269,10 +264,10 @@ window.DukeTimeline=(()=>{
    (events.length?'<button type="button" data-dg="toggle">Ver detalles</button>':'')+'</div>'+
    '<div class="dg-events">'+(entries||'<p>Sin movimientos registrados para este expediente.</p>')+'</div>';
  }
- async function select(i,focus=true){
+ async function select(i){
    if(busy||!current(seq)||!rows[i])return;
    const t=seq,r=rows[i],panel=$('detail');
-   selected=i;updateOverview();draw(t,focus);
+   selected=i;updateOverview();draw(t);
    panel.scrollTop=0;
    $('list').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',i===k?'true':'false'));
    const line=$('list').querySelector('[data-index="'+i+'"]');
@@ -286,7 +281,7 @@ window.DukeTimeline=(()=>{
     const redraw=DukeGeo.text(d.expediente.geoSector)!==DukeGeo.text(r.geoSector)||d.expediente.estado!==r.estado;
     if(redraw||['sector','solicitud','distrito'].some(k=>d.expediente[k]!==r[k])){
      rows[i]=d.expediente;renderList();
-     if(redraw||d.expediente.sector!==r.sector)draw(t,focus);
+     if(redraw||d.expediente.sector!==r.sector)draw(t);
     }
     cache.set(r.id,d);
     panel.innerHTML=heading(d.expediente)+timeline(d.eventos);
