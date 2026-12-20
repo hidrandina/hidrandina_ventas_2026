@@ -14,6 +14,8 @@ window.DukeTimeline=(()=>{
  const current=t=>t===seq&&owner&&owner===window.hidraSessionToken&&allowed()&&!root.classList.contains('hidden');
  function clear(){
    ++seq;owner='';busy=false;all=null;rows=[];selected=-1;cache.clear();markers.clear();
+   const dialog=$('wide');
+   if(dialog?.open)dialog.close();
    resize?.disconnect();resize=null;map?.remove();map=group=null;root.replaceChildren();
  }
  new MutationObserver(()=>{if(owner&&!current(seq))clear()}).observe(root,{attributes:true,attributeFilter:['class']});
@@ -23,25 +25,70 @@ window.DukeTimeline=(()=>{
   if(!allowed())return;
   if(current(seq))return;
   clear();owner=window.hidraSessionToken;
-  root.innerHTML=`<div class="dg-heading"><div><small>AMPLIACIONES OM5</small><h2>Línea de tiempo y georreferenciación</h2></div><span>Solo consulta</span></div>
+  root.innerHTML=`<div class="dg-heading"><h2>Línea de tiempo y georreferenciación</h2><span>Solo consulta</span></div>
    <form data-dg="form" class="dg-tools">
     <label>Expediente<input data-dg="q" type="search" placeholder="Sector, distrito, solicitante o solicitud"></label>
     <label>Estado del expediente<select data-dg="state"><option value="">Todos los estados</option></select></label>
     <button class="dg-blue" data-dg="search"><i class="fa-solid fa-magnifying-glass"></i> Consultar</button>
     <button type="button" data-dg="reset">Limpiar</button></form>
    <p data-dg="status" role="status">Pulse Consultar para cargar los expedientes a los que tiene acceso.</p>
+   <dialog data-dg="wide" aria-label="Mapa de expedientes ampliado"></dialog>
    <div class="dg-layout">
-    <div class="dg-card"><div class="dg-bar"><h3>Mapa de expedientes</h3><button data-dg="fit" disabled>Ver todos</button></div>
-    <div data-dg="canvas"></div><p data-dg="notice" role="status">El mapa mostrará los sectores con ubicación registrada.</p>
-    <div data-dg="list"></div></div>
+    <div data-dg="dock">
+    <div class="dg-card dg-map" data-dg="mapPanel" role="region" aria-label="Mapa de expedientes">
+     <div data-dg="actions" hidden>
+      <button type="button" data-dg="fit" disabled>Ver todos</button>
+      <button type="button" data-dg="expand" aria-label="Ampliar mapa" aria-expanded="false" aria-haspopup="dialog"><i class="fa-solid fa-expand" aria-hidden="true"></i> Ampliar</button>
+     </div>
+     <div data-dg="canvas" aria-label="Mapa de sectores"></div>
+     <p data-dg="notice" role="status">El mapa mostrará los sectores con ubicación registrada.</p>
+     <div data-dg="list" aria-label="Sectores"></div>
+    </div>
+    </div>
     <div class="dg-card dg-right" data-dg="detail" tabindex="-1" aria-live="polite"></div>
    </div>`;
   $('state').insertAdjacentHTML('beforeend',['Registrado','Pendiente','Asignado','En proceso','Por revisar','Conforme','Observado','Subsanación documental'].map(s=>'<option>'+s+'</option>').join(''));
   $('form').onsubmit=e=>{e.preventDefault();query()};
   $('reset').onclick=()=>{if(!busy){clear();open()}};
   $('fit').onclick=fit;
+  const wide=$('wide'),expand=$('expand');
+  expand.onclick=()=>setWide(!wide.open);
+  wide.oncancel=e=>{e.preventDefault();setWide(false)};
   $('list').onclick=e=>{const b=e.target.closest('[data-index]');if(b)select(+b.dataset.index)};
   empty();
+ }
+ // Mantener una única instancia de Leaflet y la selección al cambiar de tamaño.
+ function setWide(on){
+  const wide=$('wide'), card=$('mapPanel'), btn=$('expand'), dock=$('dock');
+  if(on===wide.open||!map||!current(seq))return;
+  if(on){
+   if(!markers.size)return;
+   dock.style.height=card.offsetHeight+'px';
+   wide.append(card);
+   try{wide.showModal()}catch(e){
+    dock.append(card);dock.style.height='';
+    $('notice').textContent='Este navegador no pudo ampliar el mapa.';
+    return;
+   }
+  }else{
+   wide.close();
+   dock.append(card);dock.style.height='';
+  }
+  btn.setAttribute('aria-expanded',String(on));
+  btn.setAttribute('aria-label',on?'Volver a la línea de tiempo':'Ampliar mapa');
+  btn.innerHTML=on?'<i class="fa-solid fa-compress" aria-hidden="true"></i> Volver':'<i class="fa-solid fa-expand" aria-hidden="true"></i> Ampliar';
+  btn.focus({preventScroll:true});
+  const active=map;
+  requestAnimationFrame(()=>{
+   if(map!==active||!current(seq))return;
+   active.invalidateSize({animate:false});
+   const line=$('list').querySelector('[aria-pressed="true"]');
+   if(line)$('list').scrollTop=line.offsetTop;
+  });
+ }
+ function hideMap(){
+  if($('wide').open)setWide(false);
+  $('actions').hidden=true;$('fit').disabled=true;$('canvas').style.display='none';
  }
  function empty(){
   $('detail').innerHTML='<h3>Línea de tiempo</h3><p>Seleccione un marcador o una fila de la lista para consultar las fechas, los responsables y los cambios de estado.</p>';
@@ -63,8 +110,8 @@ window.DukeTimeline=(()=>{
   if(!current(seq)||busy)return;
   const t=++seq,query=norm($('q').value),state=$('state').value;
   lock(true);$('status').textContent='Consultando expedientes…';
-  selected=-1;rows=[];all=null;cache.clear();markers.clear();group?.clearLayers();$('fit').disabled=true;
-  $('list').replaceChildren();empty();$('canvas').style.display='none';$('notice').textContent='';
+  selected=-1;rows=[];all=null;cache.clear();markers.clear();group?.clearLayers();hideMap();
+  $('list').replaceChildren();empty();$('notice').textContent='';
   try{
    const res=await fetchData('',t);
    if(!current(t))return;
@@ -82,9 +129,12 @@ window.DukeTimeline=(()=>{
  function renderList(){
    const count=rows.filter(r=>DukeGeo.valid(r.geoSector)).length;
    $('status').textContent=rows.length+' de '+all.length+' expedientes · '+count+' con ubicación · '+(rows.length-count)+' sin ubicación';
-   $('list').innerHTML=rows.map((r,i)=>`<button type="button" data-index="${i}" aria-pressed="${selected===i}">
-    <span class="dg-number" style="background:${color(r.estado)}">${i+1}</span>
-    <span><b>${esc(r.sector||'Sector sin nombre')}</b><small>${esc([r.distrito,r.solicitud].filter(Boolean).join(' · '))}${DukeGeo.valid(r.geoSector)?'':' · Sin ubicación'}</small></span>${badge(r.estado)}</button>`).join('')||'<p>Sin coincidencias. Revise los filtros.</p>';
+   $('list').innerHTML=rows.map((r,i)=>{
+     const title=[r.distrito,r.solicitud,r.estado,DukeGeo.valid(r.geoSector)?'':'Sin ubicación'].filter(Boolean).join(' · ');
+     const name=esc(r.sector||'Sector sin nombre');
+     return `<button type="button" data-index="${i}" aria-pressed="${selected===i}" title="${esc(title)}" aria-label="${i+1}. ${name} · ${esc(title)}">
+       <span class="dg-number" style="background:${color(r.estado)}">${i+1}</span><b>${name}</b></button>`;
+   }).join('')||'<p>Sin coincidencias. Revise los filtros.</p>';
  }
  // Leaflet solo se descarga con ubicaciones para representar. Integridad fijada a 1.9.4.
  function library(){
@@ -104,7 +154,7 @@ window.DukeTimeline=(()=>{
   return leaflet;
  }
  function fit(){
-  if(map&&markers.size)map.fitBounds(Array.from(markers.values(),m=>m.getLatLng()),{padding:[32,32],maxZoom:16,animate:false});
+  if(map&&markers.size)map.fitBounds(Array.from(markers.values(),m=>m.getLatLng()),{paddingTopLeft:[36,68],paddingBottomRight:[36,36],maxZoom:16,animate:false});
  }
  function highlight(i,center){
   for(const [n,m] of markers){
@@ -116,21 +166,22 @@ window.DukeTimeline=(()=>{
  }
  async function draw(t){
   if(!rows.some(r=>DukeGeo.valid(r.geoSector))){
-    markers.clear();group?.clearLayers();$('fit').disabled=true;$('canvas').style.display='none';
+    markers.clear();group?.clearLayers();hideMap();
     $('notice').textContent=rows.length?'Estos expedientes aún no tienen coordenadas. Puede consultar su línea de tiempo desde la lista.':'Sin puntos para mostrar.';return;
   }
   $('notice').textContent='Cargando cartografía…';
   try{
    const L=await library();
    if(!current(t))return;
+   if(!rows.some(r=>DukeGeo.valid(r.geoSector)))return;
    const node=$('canvas');node.style.display='block';
    if(!map){
     map=L.map(node,{scrollWheelZoom:false,maxZoom:19,minZoom:2});
     const active=map;
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'})
-     .on('tileerror',()=>{if(map===active)$('notice').textContent='Cartografía incompleta. Consulte la lista o el enlace a Google Maps.'}).addTo(map);
+     .on('tileerror',()=>{if(map===active&&markers.size)$('notice').textContent='Cartografía incompleta. Consulte la lista o el enlace a Google Maps.'}).addTo(map);
     group=L.layerGroup().addTo(map);
-    if(window.ResizeObserver){resize=new ResizeObserver(()=>{if(map===active)map.invalidateSize()});resize.observe(node)}
+    if(window.ResizeObserver){resize=new ResizeObserver(()=>{if(map===active&&node.clientWidth)map.invalidateSize({animate:false})});resize.observe(node)}
    }
    map.invalidateSize();group.clearLayers();markers.clear();
    rows.forEach((r,i)=>{
@@ -140,15 +191,16 @@ window.DukeTimeline=(()=>{
     m.bindTooltip(esc(r.sector)+' · '+esc(r.estado),{direction:'top',offset:[0,-15]});
     markers.set(i,m);
    });
-   $('fit').disabled=false;$('notice').textContent='Los números corresponden a la lista. Use la lista si varios sectores coinciden en un punto.';
+   $('fit').disabled=false;$('fit').textContent=markers.size===1?'Centrar':'Ver todos';
+   $('notice').textContent='';$('actions').hidden=false;
    fit();highlight(selected,selected>=0);
   }catch(e){
-   if(current(t)){$('canvas').style.display='none';$('notice').textContent='Mapa no disponible. Seleccione una fila para ver sus coordenadas y su línea de tiempo.'}
+   if(current(t)){hideMap();$('notice').textContent='Mapa no disponible. Seleccione una fila para ver sus coordenadas y su línea de tiempo.'}
   }
  }
  function heading(r){
   return `<div class="dg-bar"><small>SOLICITUD · ${esc(r.solicitud||'Sin número')}</small>${badge(r.estado)}</div>
-   <h3>${esc(r.sector)}</h3><p>${esc([r.distrito,r.etapa].filter(Boolean).join(' · '))}</p>
+   <p>${esc([r.distrito,r.etapa].filter(Boolean).join(' · '))}</p>
    <div class="dg-location"><b>GPS del sector</b><br>${DukeGeo.text(r.geoSector)} ${DukeGeo.link(r.geoSector)}</div>`;
  }
  async function select(i,focus=true){
@@ -157,16 +209,18 @@ window.DukeTimeline=(()=>{
    selected=i;highlight(i,focus);
    $('list').querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-pressed',i===k?'true':'false'));
    const line=$('list').querySelector('[data-index="'+i+'"]');
-   if(line)$('list').scrollTop=line.offsetTop-$('list').offsetTop;
+   if(line)$('list').scrollTop=line.offsetTop;
    panel.innerHTML=heading(r)+'<p role="status"><i class="fa-solid fa-circle-notch fa-spin"></i> Consultando recorrido…</p>';
-   if(focus&&window.innerWidth<960)panel.scrollIntoView({block:'start'});
+   if(focus&&!$('wide').open&&window.innerWidth<960)$('list').scrollIntoView({block:'start'});
    lock(true);
    try{
     const d=cache.get(r.id)||await fetchData(r.id,t);
     if(!current(t))return;
     if(String(d.expediente?.id)!==String(r.id)||!Array.isArray(d.eventos))throw Error('No se recibió el detalle del expediente seleccionado.');
-    if(DukeGeo.text(d.expediente.geoSector)!==DukeGeo.text(r.geoSector)||d.expediente.estado!==r.estado){
-     rows[i]=d.expediente;renderList();draw(t);
+    const redraw=DukeGeo.text(d.expediente.geoSector)!==DukeGeo.text(r.geoSector)||d.expediente.estado!==r.estado;
+    if(redraw||['sector','solicitud','distrito'].some(k=>d.expediente[k]!==r[k])){
+     rows[i]=d.expediente;renderList();
+     if(redraw||d.expediente.sector!==r.sector)draw(t);
     }
     cache.set(r.id,d);
     const events=d.eventos;
