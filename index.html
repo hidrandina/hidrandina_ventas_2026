@@ -6107,7 +6107,7 @@ body #hdExecutiveSidebar #tab-btn-informes279[aria-busy="true"]{background:#155b
 @keyframes hdSpin291{to{transform:rotate(360deg)}}
 #hdExecutiveSidebar.hd197-collapsed #tab-btn-informes279,#hdExecutiveSidebar #tab-btn-informes279[hidden]{display:none!important}
 </style>
-<script defer src="./entrada-informes-om5.js?v=REV299"></script>
+<script defer src="./entrada-informes-om5.js?v=REV300"></script>
 <script src="./emision-cartas-om5.js?v=TOP009"></script>
 <script>
 
@@ -6188,7 +6188,7 @@ async function search(){
     buttons[1].addEventListener('click',()=>shareResult(idx,mod));
     buttons[2].addEventListener('click',()=>downloadAttachments(idx,mod,buttons[2]));
     if(mod==='OM5'){
-     const report=document.createElement('button');report.type='button';report.className='hd-smart-report-btn';report.title='Generar informe de inspección';report.setAttribute('aria-label','Generar informe de inspección');report.innerHTML='<i class="fa-solid fa-file-lines"></i><span>Informe</span>';
+     const report=document.createElement('button');report.type='button';report.className='hd-smart-report-btn';report.title='Consultar informes aprobados';report.setAttribute('aria-label','Consultar informes aprobados');report.innerHTML='<i class="fa-solid fa-file-lines"></i><span>Informe</span>';
      report.addEventListener('click',()=>openReportFormat(idx,mod,report));
      buttons[2].after(report);
     }
@@ -6284,21 +6284,14 @@ function summaryText(row,data,mod,displayItem){
 /* WhatsApp solo abre su URL; nunca se redirige ni cierra una pestaña existente.
    WhatsApp Web puede gestionar sus propias sesiones y advertencias, algo que
    no puede controlar una web de otro origen. */
-function closeReportFormat(){const modal=$('hdSmartReportModal');if(modal)modal.remove();}
-function openReportFormat(i,mod,trigger){
+async function openReportFormat(i,mod,trigger){
  if(mod!=='OM5'||smartBusyButton)return;
- closeReportFormat();const selected=resultRows[i];if(!selected?.row?.__HD_ID){status('No se identificó el expediente para generar el informe.',true);return;}
- const modal=document.createElement('div');modal.id='hdSmartReportModal';modal.className='hd-smart-report-overlay';modal.innerHTML=`<section class="hd-smart-report-dialog" role="dialog" aria-modal="true" aria-labelledby="hdSmartReportTitle"><header><strong id="hdSmartReportTitle">Generar informe de inspección</strong><button type="button" data-report-close aria-label="Cerrar">×</button></header><div class="hd-smart-report-content"><p>Seleccione el formato del documento:</p><label><input type="radio" name="hdSmartReportFormat" value="pdf" checked> PDF</label><label><input type="radio" name="hdSmartReportFormat" value="docx"> Word</label><label><input type="radio" name="hdSmartReportFormat" value="xlsx"> Excel</label><p class="hd-smart-report-hint">La información y las fotografías se consultarán únicamente al generar el informe.</p><p class="hd-smart-report-status" role="status"></p><footer><button type="button" data-report-cancel>Cancelar</button><button type="button" data-report-generate>Generar informe</button></footer></div></section>`;
- document.body.appendChild(modal);const close=()=>{closeReportFormat();trigger?.focus();};modal.querySelectorAll('[data-report-close],[data-report-cancel]').forEach(b=>b.addEventListener('click',close));modal.addEventListener('click',e=>{if(e.target===modal)close();});
- modal.querySelector('[data-report-generate]').addEventListener('click',async e=>{
-  const btn=e.currentTarget,st=modal.querySelector('.hd-smart-report-status'),format=modal.querySelector('input[name="hdSmartReportFormat"]:checked')?.value||'pdf';let popup=null;
-  if(smartBusyButton)return;
-  if(format==='pdf'){popup=window.open('about:blank','_blank');if(!popup){st.textContent='Permite las ventanas emergentes para generar el PDF.';return;}popup.document.title='Preparando informe';popup.document.body.textContent='Preparando informe y fotografías…';}
-  const finish=smartStartButton(btn);if(!finish)return;modal.querySelector('[data-report-cancel]').disabled=true;st.textContent='Consultando la inspección y preparando el informe…';status('Generando informe '+format.toUpperCase()+'…');
-  try{await window.HDInspecciones.generateReportFromSearch(String(selected.row.__HD_ID),format,popup);st.textContent='Informe generado.';status('Informe '+format.toUpperCase()+' generado correctamente.');setTimeout(close,500);}
-  catch(err){if(popup&&!popup.closed)popup.close();st.textContent=err.message||String(err);status('No se pudo generar el informe: '+(err.message||err),true);modal.querySelector('[data-report-cancel]').disabled=false;}finally{finish();}
- });
- modal.querySelector('input[name="hdSmartReportFormat"]').focus();
+ const id=resultRows[i]?.row?.__HD_ID;
+ if(!id||!window.HDConsulta300){status('No se pudo abrir el selector. Actualice la página e intente nuevamente.',true);return}
+ const finish=smartStartButton(trigger);
+ try{await window.HDConsulta300(String(id),trigger,status,smartStartButton)}
+ catch(e){status(e.message,true);window.HDMensajes?.show?.(e.message,'error')}
+ finally{finish?.()}
 }
 function shareResult(i,mod){
  const selected=resultRows[i];if(!selected)return;
@@ -7530,7 +7523,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:650px){[data-hdi-root] .hdp275-name{flex-basis:100%}[data-hdi-root] .hdp275 .hdi-btn{flex:1 1 auto}}
 </style>
 <script src="./plano-electrico-om5.js?v=REV275"></script>
-<script src="./inspecciones-om5.js?v=REV292"></script>
+<script src="./inspecciones-om5.js?v=REV300"></script>
+<script defer src="./consulta-informes-om5.js?v=REV300"></script>
 <link rel="stylesheet" href="./campo-om5.css?v=REV222">
 <script src="./campo-om5.js?v=REV292" defer></script>
 <script>

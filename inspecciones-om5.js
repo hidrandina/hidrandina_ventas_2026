@@ -1360,7 +1360,7 @@ function bind(){document.addEventListener('click',clic254);if(!$('hdiBusyButtonS
 b.innerHTML='<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>'+(!ojoBandeja&&(approvedVisualOM5(b)||navControl||b.dataset.hdiAct==='dash-filter')?' Procesando...':'');
 act(b).catch(err=>{if($('hdi145Error'))$('hdi145Error').textContent=err.message;else {message(err.message,true);if(mutationButtons.has(b.dataset.hdiAct)||b.dataset.hdiAct==='export')operationNotice('No se pudo completar la operación.',err.message,true);}}).finally(()=>{if(b.isConnected){b.disabled=false;b.removeAttribute('aria-busy');b.classList.remove('hdi-is-busy');b.innerHTML=oldLabel;b.style.minWidth='';if(b.dataset.hdiAct==='submit')actualizarEntrega259();}if(navControl&&navPending===navTicket){navPending=null;syncNavButtons();}});});document.addEventListener('input',onInput);document.addEventListener('change',onChange);document.addEventListener('keydown',e=>{if(document.getElementById('hd171Notice')?.open)return;if(e.key==='Enter'&&e.target.id==='hdiQuery'){e.preventDefault();root()?.querySelector('[data-hdi-act="filter"]')?.click();}if(e.key==='Escape'&&!$('hdiPreview')?.hidden){closePreview();$('hdi145Consult')?.querySelector('button')?.focus();return;}if(e.key==='Escape'&&$('hdi145Consult')){e.preventDefault();closeConsult();return;}if(e.key==='Tab'&&$('hdi145Consult')){const scope=!$('hdiPreview')?.hidden?$('hdiPreview'):$('hdi145Consult'),els=[...scope.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(x=>x.getClientRects().length);if(els.length&&(!scope.contains(document.activeElement)||e.shiftKey&&document.activeElement===els[0]||!e.shiftKey&&document.activeElement===els[els.length-1])){e.preventDefault();(e.shiftKey?els[els.length-1]:els[0]).focus();}}});window.addEventListener('beforeunload',e=>{if(hayCambios275()){e.preventDefault();e.returnValue='';}});syncPermissions();}
 function leaveModule(){dashRequest=dashResult=null;$('hdiDashBody')?.removeAttribute('aria-busy');$('hd254Calculo')?.remove();navPending=null;generation++;loading=false;setBusy(false);processLoading.clear();}
-async function generateReportFromSearch(expedienteId,format,popup){
+async function generateReportFromSearch(expedienteId,format,popup,assignment300){
  if(!allowed()||!token())throw Error('No tienes permiso para generar informes de inspección OM5.');
  if(!expedienteId)throw Error('No se identificó el expediente OM5.');
  const t=token(),g=generation;
@@ -1373,9 +1373,8 @@ async function generateReportFromSearch(expedienteId,format,popup){
    const result=await request('amplInspConsult',{}, {expedienteId:String(expedienteId)});
    check();
    if(!result?.success||!Array.isArray(result.asignaciones))throw Error('No se pudo recuperar la inspección para el informe.');
-   const records=result.asignaciones.slice().sort((a,b)=>txt(b.inicio).localeCompare(txt(a.inicio))||txt(b.ultimaOperacion).localeCompare(txt(a.ultimaOperacion)));
-   const current=records[0];
-   if(!current)throw Error('No existen inspecciones disponibles para este expediente con tus permisos actuales.');
+   const current=result.asignaciones.find(v=>String(v.id)===String(assignment300));
+   if(!current||current.estado!=='Conforme')throw Error('La inspección ya no está finalizada y aprobada. Vuelva a consultar el expediente.');
    const signed=await request('hdFirma188Report',{}, {id:current.id,version:current.version,formato:String(f||format||'pdf')});
    check();
    if(!signed?.success||!signed.record||JSON.stringify(current)!==JSON.stringify(signed.record))throw Error('Los datos de la inspección cambiaron. Vuelve a ejecutar el informe.');
