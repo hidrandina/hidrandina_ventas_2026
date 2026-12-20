@@ -35,8 +35,8 @@
     const ticket=++seq;session=window.hidraSessionToken;
     loading291(true);area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
     try{
-      const route='./elaboracion-om5.html?v=REV303';
-      const marker='<meta name="duke-informes" content="REV303">';
+      const route='./elaboracion-om5.html?v=GEO304';
+      const marker='<meta name="duke-informes" content="GEO304">';
       let page='';
       // Un service worker anterior puede conservar HTML aun con cache: no-store.
       // Solo si la publicación está incompleta, realizar un segundo intento.
@@ -47,7 +47,7 @@
         if(seq!==ticket||session!==window.hidraSessionToken)return;
         if(page.includes(marker)&&page.includes('puedeSalir279'))break;
         if(attempt===1){
-          area.textContent='El sitio aún no entrega el formulario REV303. Comprueba que los archivos web de la actualización estén publicados juntos y vuelve a abrir Elaboración de informes.';
+          area.textContent='El sitio aún no entrega el formulario de informes con georreferenciación. Comprueba que los archivos web de la actualización estén publicados juntos y vuelve a abrir Elaboración de informes.';
           return;
         }
       }

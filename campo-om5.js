@@ -24,6 +24,8 @@ function snapshot(form){
  const payload={id,version:Number(version),checklist,modoCampo:true,campoMeta:metaFor(id,false)};
  const ref=form.closest('#hdiInspectionDetail')?.querySelector('#hdiReferenciaCampo');
  if(ref&&!ref.disabled)payload.referenciaCampo=ref.value;
+ const geo=form.closest('#hdiInspectionDetail')?.querySelector('[data-geo-sector]');
+ if(geo&&geo.querySelector('[data-hdi-act="geo-edit"]'))payload.geoSector=JSON.parse(decodeURIComponent(geo.dataset.value));
  if(complete){payload.metrado=metrado;payload.fechaInspeccion=$('#hdiInspectionDate',form)?.value||'';payload.observacionTecnica=$('#hdiTechnicalNote',form)?.value||'';}
  return {id,version:Number(version),payload,complete,form};
 }
@@ -59,7 +61,7 @@ async function queueCurrent(withFile=false,submit=false){const form=rootForm();i
  await put(item);const n=await count();setStatus(form,'Guardado en este dispositivo · '+n+' pendiente(s) de sincronización.','ok');const cam=$('#hdiEvidenceCamera',form),fi=$('#hdiEvidenceFile',form);if(withFile){if(cam)cam.value='';if(fi)fi.value='';}if(navigator.onLine)syncAll().catch(e=>setStatus(form,'Guardado localmente. Sincronización pendiente: '+e.message,'warning'));
 }
 async function syncAll(){if(syncing||!navigator.onLine||!allowed())return;syncing=true;const form=rootForm();try{const queue=await getAll();for(const item of queue){const latest=await window.postGateway({action:'amplInspReadProcess',datos:JSON.stringify({process:'mine'})},120000);if(!latest?.success)throw Error(latest?.message||'No se pudo validar la inspección.');const current=latest.asignaciones.find(x=>String(x.id)===String(item.id));if(!current)throw Error('La inspección '+item.id+' ya no está disponible.');const expected=item.syncVersion==null?item.baseVersion:item.syncVersion;if(Number(current.version)!==Number(expected)){const same=Object.entries(item.payload.checklist||{}).every(([req,v])=>{const live=(current.checklist||[]).find(c=>String(c.id)===String(req));return !!live&&String(live.resultado||'')===String(v.resultado||'')&&String(live.observacion||'')===String(v.observacion||'');});if(same&&(item.payload.referenciaCampo===undefined||String(current.referenciaCampo||'')===item.payload.referenciaCampo.trim())){item.syncVersion=Number(current.version);await put(item);}else{setStatus(form,'Conflicto de versión en '+item.id+'. No se sobrescribieron datos; actualiza y revisa con supervisión.','error');continue;}}
- const p0={id:item.id,version:Number(current.version),checklist:item.payload.checklist,referenciaCampo:item.payload.referenciaCampo,modoCampo:true,campoMeta:item.payload.campoMeta};
+ const p0={id:item.id,version:Number(current.version),checklist:item.payload.checklist,referenciaCampo:item.payload.referenciaCampo,geoSector:item.payload.geoSector,modoCampo:true,campoMeta:item.payload.campoMeta};
  const saved=await window.postGateway({action:'amplInspSave',datos:JSON.stringify(p0)},120000);if(!saved?.success)throw Error(saved?.message||'No se pudo guardar el checklist pendiente.');item.syncVersion=Number(saved.version);await put(item);
  for(const f of item.files.slice()){
   const b64=await readBlobBase64(f.blob);const d={id:item.id,version:item.syncVersion,requisito:f.requisito};

@@ -4,9 +4,9 @@
 const titles={campo:'Informe de campo',habitabilidad:'Informe de habitabilidad',tecnico:'Informe técnico'};
 const formats={pdf:'PDF',docx:'Word',xlsx:'Excel'};
 async function exportar(id,assignment,key,format,token){
- const res=await fetch('./elaboracion-om5.html?v=REV303',{cache:'no-store'});
+ const res=await fetch('./elaboracion-om5.html?v=GEO304',{cache:'no-store'});
  const html=res.ok?await res.text():'';
- if(!html.includes('content="REV303"')||!html.includes('exportarAprobado300'))throw Error('El generador de informes no está disponible. Actualice la página.');
+ if(!html.includes('content="GEO304"')||!html.includes('exportarAprobado300'))throw Error('El generador de informes no está disponible. Actualice la página.');
  if(token!==window.hidraSessionToken)throw Error('La sesión cambió.');
  const frame=document.createElement('iframe');
  frame.name='consultaOM5300';frame.setAttribute('aria-hidden','true');frame.tabIndex=-1;

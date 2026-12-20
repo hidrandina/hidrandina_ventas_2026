@@ -1842,6 +1842,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-revision-om5" class="tab-btn hd-side-item" onclick="switchTab('revision-om5')" hidden><i class="fa-solid fa-file-circle-check"></i><span>Revisión de expedientes</span></button>
       <button id="tab-btn-inspecciones-om5" class="tab-btn hd-side-item" onclick="switchTab('inspecciones-om5')" hidden><i class="fa-solid fa-clipboard-check"></i><span>Gestión de inspecciones</span></button>
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
+      <button type="button" id="tab-btn-geo-om5" class="hd-side-item hd-ui222-child" onclick="switchTab('geo-om5')"><i class="fa-solid fa-map-location-dot"></i><span>Línea de tiempo y georreferenciación</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
       <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden style="margin-left:19px!important;width:calc(100% - 19px)!important;padding-left:24px!important" title="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
       <button type="button" id="tab-btn-informes279" class="hd-side-item" hidden style="margin-left:19px!important;width:calc(100% - 19px)!important;padding-left:24px!important" title="Elaboración de informes"><i class="fa-solid fa-copy"></i><span>Elaboración de informes</span></button>
@@ -1893,6 +1894,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         <!-- NUEVA INTERFAZ OM5 / UIA — aislada de Gestión de Documentos -->
         <section id="tab-om5" class="hidden hd-ampl-section"></section>
+        <section id="tab-geo-om5" class="hidden" aria-label="Línea de tiempo y georreferenciación"></section>
         <section id="tab-informes279" class="hidden" aria-label="Elaboración de informes"></section>
         <section id="tab-cartas-om5" class="hidden hd-ampl-section hd-cartas-overlay" aria-label="Emisión de Cartas"><div class="hd-cartas-panel"><div id="hdCartasMount"></div></div></section>
         <section id="tab-uia" class="hidden hd-ampl-section"></section>
@@ -3364,6 +3366,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             window.hdExecInitialShown=false;
             hdDatosSesionToken_=null;hdCargaDocumental_=null;hdTotalInicial_=null;
             hdDocCatalogosToken_=null;hdDocCatalogosJob_=null;hdDocResumenJob_=null;
+            window.DukeTimeline?.clear();
             window.HDMenu214?.clear();
             om5.seq++; om5.hojas=[];om5.data=[];om5.filtered=[];om5.gid=null;om5.loaded=false;
             if(window.Ampliaciones?.reset)Ampliaciones.reset();
@@ -5878,6 +5881,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (tabId === 'catalogos' || tabId === 'personal') renderCatalogsManagement();
             if (tabId === 'catalogos' && !window.hdAmplCatReady) hdAmplCatCargar();
             if (tabId === 'dash-ampl') hdMostrarDashboardAmpl();
+            if (tabId === 'geo-om5') window.DukeTimeline?.open();
             if (tabId === 'revision-om5') window.HDRevisionOM5?.load();
             if (tabId === 'inspecciones-om5') window.HDInspecciones?.enter('ops');
             if (tabId === 'dash-insp-om5') window.HDInspecciones?.enter('dash');
@@ -6109,7 +6113,7 @@ body #hdExecutiveSidebar #tab-btn-informes279[aria-busy="true"]{background:#155b
 @keyframes hdSpin291{to{transform:rotate(360deg)}}
 #hdExecutiveSidebar.hd197-collapsed #tab-btn-informes279,#hdExecutiveSidebar #tab-btn-informes279[hidden]{display:none!important}
 </style>
-<script defer src="./entrada-informes-om5.js?v=REV303"></script>
+<script defer src="./entrada-informes-om5.js?v=GEO304"></script>
 <script src="./emision-cartas-om5.js?v=TOP009"></script>
 <script>
 
@@ -7513,7 +7517,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="./firmas-personal.js?v=REV204"></script>
 <script src="./fichas-inspeccion-om5.js?v=REV241"></script>
 <script src="./planos-informe-om5.js?v=REV277"></script>
-<script src="./informes-inspeccion-om5.js?v=campoOrden04"></script>
+<link rel="stylesheet" href="./geo-om5.css?v=GEO304">
+<script src="./geo-sector-om5.js?v=GEO304"></script>
+<script defer src="./linea-tiempo-om5.js?v=GEO304"></script>
+<script src="./informes-inspeccion-om5.js?v=GEO304"></script>
 <style id="hd-plano-electrico-275">
 [data-hdi-root] .hdp275{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
 [data-hdi-root] .hdp275-name{flex:1 1 200px;min-width:0;overflow-wrap:anywhere;color:#22416c}
@@ -7525,10 +7532,10 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 @media(max-width:650px){[data-hdi-root] .hdp275-name{flex-basis:100%}[data-hdi-root] .hdp275 .hdi-btn{flex:1 1 auto}}
 </style>
 <script src="./plano-electrico-om5.js?v=REV275"></script>
-<script src="./inspecciones-om5.js?v=REV300"></script>
-<script defer src="./consulta-informes-om5.js?v=REV303"></script>
+<script src="./inspecciones-om5.js?v=GEO304"></script>
+<script defer src="./consulta-informes-om5.js?v=GEO304"></script>
 <link rel="stylesheet" href="./campo-om5.css?v=REV222">
-<script src="./campo-om5.js?v=REV292" defer></script>
+<script src="./campo-om5.js?v=GEO304" defer></script>
 <script>
 window.hdNotif191OpenRecord_=async function(n){
  const t=window.hidraSessionToken;if(!t)throw Error('Sesión requerida.');
@@ -7541,9 +7548,9 @@ window.hdNotif191OpenRecord_=async function(n){
 };
 </script>
 <script src="./notificaciones-ui.js?v=REV221"></script>
-<script src="./observaciones-om5.js?v=solicitudes01"></script>
+<script src="./observaciones-om5.js?v=GEO304"></script>
 <script src="./bandeja-trabajo.js?v=REV261-1226fbc8d179c2"></script>
-<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#hdMemoLaunch,#hdCartasOM5Launch){display:none!important}</style>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#tab-btn-geo-om5,#hdMemoLaunch,#hdCartasOM5Launch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=REV215"></script>
 
@@ -7593,7 +7600,7 @@ window.hdNotif191OpenRecord_=async function(n){
 html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
 html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
-<script src="permisos-menu.js?v=REV222"></script>
+<script src="permisos-menu.js?v=GEO304"></script>
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
 
