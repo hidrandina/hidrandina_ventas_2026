@@ -40,7 +40,7 @@ const config={
   options:[['Pendiente','Observado','Conforme'],['Pendiente','En proceso','Observado','Conforme'],std,std],
   example:'Listos para agrupar',preset:[['Conforme'],['Conforme'],['Pendiente'],[]],
   jump:{0:'Identificación',7:'Suministro',11:'Ubicación',17:'Revisión documental',20:'Inspección y metrados',29:'Derivación y modalidad',32:'Ejecución UMD',37:'Gestión del cliente'},
-  note:'Cada expediente se cuenta una vez en cada etapa. La clasificación respeta la modalidad registrada en la base.'
+  note:'Cada expediente se cuenta una vez en cada etapa. Los campos vacíos de Meta y Captados cuentan como cero. El avance se calcula sobre la meta total. Si ambas cifras son cero, se muestra 0 %.'
  },
  UIA:{
   title:'Resumen gerencial de ampliaciones UIA',period:'solicitud',filters:{mode:'Tipo de OM',...geo},
@@ -105,6 +105,10 @@ function documentRow(get,att,now){
  return {date,month:date.slice(0,7)||'Sin fecha',term,owner:text(get('Responsable'))||'Sin responsable',
   origin:text(get('Origen_Tipo'))||'Sin origen',status,done,mask,states:[status,term,files[3-mask]],cells};
 }
+// La sustitución de vacíos es exclusiva de la presentación y los cálculos de OM5.
+function clientNumber(m,value){
+ return m==='OM5'&&!text(value)?0:number(value);
+}
 function expansionRow(m,get,raw){
  const om=m==='OM5',mode=text(get(om?'Modalidad':'Tipo de OM'))||missing,options=config[m].options;
  // Mismo criterio de período de los reportes originales. Una solicitud inicial por expediente.
@@ -114,7 +118,7 @@ function expansionRow(m,get,raw){
  const states=(om?[get('EstadoExpVentas'),get('EstadoInspeccionVentas'),get('EstadoUMD'),get('EstadoCaptacionClientes')]:
  [get('Estado Actual'),term,get('Estado Captación Clientes')]).map((v,i)=>state(v,options[i]));
  return {raw,date,mode,term,states,dep:text(get('Departamento'))||missing,prov:text(get('Provincia'))||missing,dist:text(get('Distrito'))||missing,
-  goal:number(get(om?'ClientesCaptar':'N° Clientes','NroClientes')),won:number(get('ClientesCaptados','Clentes Captados'))};
+  goal:clientNumber(m,get(om?'ClientesCaptar':'N° Clientes','NroClientes')),won:clientNumber(m,get('ClientesCaptados','Clentes Captados'))};
 }
 function parse(m,response){
  const doc=m==='Documentos',raw=doc?response.Registros:response.registros,headers=response.headers;
@@ -162,7 +166,7 @@ function summary(m,list,options,group){
    options.forEach((opts,i)=>opts.forEach(s=>count(r=>r.states[i]===s,['Atendido','Terminado','Conforme'].includes(s)?'good':['Vencido','Observado'].includes(s)?'bad':'')));
    const {goal,won,left,rate}=clientStats(rs);
    value(goal,rs);value(won,won===null?rs:rs.filter(r=>r.won>0),'good');
-   value(left,left===null?rs:rs.filter(r=>r.goal>r.won));value(rate,rs,'',true);
+   value(left,left===null?rs:rs.filter(r=>r.goal>r.won));value(m==='OM5'&&goal===0&&won===0?0:rate,rs,'',true);
   }
   return {title,cells,total};
  }
@@ -180,6 +184,7 @@ function detailRows(m,headers,records){
  return result.map((row,i)=>converter.headers.map((key,j)=>{
   if(!j)return i+1;
   const v=row[key]??'';
+  if(m==='OM5'&&(j===16||j===37))return clientNumber(m,v)??v;
   if(numeric.includes(j))return number(v)??v;
   return /^fecha/i.test(key)?String(v).split('\n').map(dateLabel).join('\n'):v;
  }));
@@ -325,7 +330,7 @@ function draw(p){
   '<div class="rg-tools">'+btn('mail','envelope','Correo')+btn('whatsapp','share-nodes','WhatsApp')+'</div></div>'+
   '<div id="rgShare" role="status" class="rg-muted"></div><p class="rg-muted">Pulsa una cifra para ver el detalle debajo del cuadro. Desliza hacia los lados para recorrer las columnas.</p></div>'+
   '<div class="rg-scroll" tabindex="0" role="region" aria-label="Cuadro consolidado"><table class="rg-matrix" aria-label="'+p.cfg.title+'">'+titles+'<tbody>'+body+'</tbody></table></div>'+
-  '<div class="rg-foot">'+p.cfg.note+(p.m==='Documentos'?'':' El guion indica datos incompletos o una meta sin base para calcular el porcentaje. El avance se calcula sobre el total previsto.'+explanation)+'</div>';
+  '<div class="rg-foot">'+p.cfg.note+(p.m==='Documentos'?'':p.m==='OM5'?explanation+(p.list.some(r=>r.goal===0&&r.won>0)?' El avance queda sin calcular cuando hay captados sin meta.':''):' El guion indica datos incompletos o una meta sin base para calcular el porcentaje. El avance se calcula sobre el total previsto.'+explanation)+'</div>';
 }
 function showDetail(button){
  const p=page,[i,j]=button.dataset.cell.split(',').map(Number);
