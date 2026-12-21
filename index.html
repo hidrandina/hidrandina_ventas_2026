@@ -1852,7 +1852,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button id="tab-btn-dashboard" class="tab-btn hd-side-item" onclick="switchTab('dashboard')"><i class="fa-solid fa-chart-column"></i><span>Dashboard Documentos</span></button>
       <button id="tab-btn-dash-ampl" class="tab-btn hd-side-item" onclick="switchTab('dash-ampl')"><i class="fa-solid fa-chart-pie"></i><span>Dashboard Ampliaciones</span></button>
       <button id="tab-btn-dash-insp-om5" class="tab-btn hd-side-item" onclick="switchTab('dash-insp-om5')" hidden><i class="fa-solid fa-chart-column"></i><span>Dashboard Inspecciones OM5</span></button>
-      <button id="tab-btn-reportes" class="tab-btn hd-side-item" onclick="switchTab('reportes')"><i class="fa-regular fa-file-lines"></i><span>Reportes y gráficos</span></button>
+      <button id="tab-btn-reportes" class="tab-btn hd-side-item" onclick="switchTab('reportes')"><i class="fa-regular fa-file-lines"></i><span>Reportes gerenciales</span></button>
       <div class="hd-side-heading">ADMINISTRACIÓN</div>
       <button id="tab-btn-personal" class="tab-btn hd-side-item" onclick="switchTab('personal')"><i class="fa-solid fa-users"></i><span>Personal y usuarios</span></button>
       <button type="button" id="hdRoles208Launch" class="hd-side-item" hidden><i class="fa-solid fa-user-shield"></i><span>Gestión de roles y permisos</span></button>
@@ -1944,7 +1944,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
   <div id="hdDashGraficos"></div>
   <div class="hd-da-panel"><h3>Expedientes que requieren atención</h3><p>Identificación basada en los estados y campos registrados; las fechas de solicitud no se consideran fechas límite por sí solas.</p><div class="hd-da-scroll"><table class="hd-da-table"><thead><tr><th>Ítem</th><th>Solicitante / Nombre</th><th>Motivo de atención</th><th>Acción</th></tr></thead><tbody id="hdDaAttention"><tr><td colspan="4">Pulsa Aplicar filtros para consultar los expedientes.</td></tr></tbody></table></div><p id="hd217AttentionCount" role="status"></p><div class="hd-da-tip">Los registros sin información se clasifican separadamente. Al consultar un expediente se abre su ficha en modo de solo lectura.</div></div>
 </section>
-        <section id="tab-reportes" class="hidden hd-ampl-section"><h2 class="text-xl font-bold">Reportes del sistema</h2><div id="hdNumMount"></div></section>
+        <section id="tab-reportes" class="hidden hd-ampl-section"><div id="hdNumMount"><h2>Reportes gerenciales</h2><p>No se cargó el módulo. Actualiza la página para reintentar.</p></div></section>
         <!-- Módulo de origen para los accesos Excel y Resumen de ampliaciones-ui.js. -->
         <input type="hidden" id="hdRepModulo" value="">
 <style>
@@ -3294,16 +3294,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             'Asistente':'Asistente Documentos','Operador':'Operador Documentos','Visita':'Visitante Documentos'})[rol]||rol;
         }
         function hdSincronizarModulos_(){
-          const allowed=['Documentos','OM5','UIA'].filter(hdPuedeModulo_);
-          for(const id of ['hdNumMod']){
-            const el=document.getElementById(id);if(!el)continue;
-            const previous=el.value;
-            for(const option of Array.from(el.options))option.remove();
-            for(const m of allowed){const option=document.createElement('option');option.value=m;option.textContent=({'Documentos':'Gestión de Documentos','OM5':'Ampliaciones OM5','UIA':'Ampliaciones UIA'})[m];el.appendChild(option);}
-            if(allowed.includes(previous))el.value=previous;
-          }
-          const m=document.getElementById('hdNumMod');
-          if(m&&allowed.length&&window.HDNumReports?.refreshTypes){HDNumReports.refreshTypes();HDNumReports.refreshFields();HDNumReports.clearOutput();}
+          window.HDNumReports?.sync();
         }
         function applyUserPermissions() {
             if (!currentUser) return;
@@ -5826,6 +5817,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(tabId!=='informes279'&&window.hdSalirInformes279&&!document.getElementById('tab-informes279')?.classList.contains('hidden')){
                 if(!(await window.hdSalirInformes279(()=>navSeq===hdTabSwitchSeq_))||navSeq!==hdTabSwitchSeq_)return;
             }
+            if(tabId!=='reportes'&&!document.getElementById('tab-reportes').classList.contains('hidden'))window.HDNumReports?.clearOutput();
             if(tabId!=='dash-ampl'&&!document.getElementById('tab-dash-ampl')?.classList.contains('hidden'))window.hdDaLeave?.();
             // Cambiar primero la vista y el estado visual del menú. La lectura
             // general pendiente se realiza después, sin bloquear la navegación.
@@ -5851,7 +5843,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
             // OM5 y UIA conservan su consulta propia bajo demanda. Para las demás
             // vistas, cargar datos una sola vez por sesión, sin alterar el badge.
-            if(['dashboard','catalogos','personal','reportes','copias'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
+            if(['dashboard','catalogos','personal','copias'].includes(tabId) && hdDatosSesionToken_!==window.hidraSessionToken){
                 const loaded = await hdAsegurarDatosSesion_();
                 if (navSeq !== hdTabSwitchSeq_) return;
                 if(!loaded){hdAviso171_('No se pudo cargar la información. Intenta nuevamente.');return;}
@@ -5887,10 +5879,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (tabId === 'dash-insp-om5') window.HDInspecciones?.enter('dash');
             if (tabId === 'reportes') {
                 const origin=document.getElementById('hdRepModulo');
-                const selector=document.getElementById('hdNumMod');
-                if(selector&&origin.value&&hdPuedeModulo_(origin.value))selector.value=origin.value;
+                window.HDNumReports?.open(origin.value);
                 origin.value='';
-                hdSincronizarModulos_();
             }
         }
 
@@ -6488,299 +6478,8 @@ document.addEventListener('DOMContentLoaded',init);
         window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(err => console.warn('PWA no disponible:',err)));
       }
     </script>
-<style>#hdNumMount{margin:14px 0 25px}.hd-num-panel{background:#fff;border:1px solid #cbdcf5;border-radius:18px;padding:18px;box-shadow:0 8px 20px #123e8020}.hd-num-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:14px 0}.hd-num-grid label{display:grid;gap:6px;color:#24416a;font-weight:700;font-size:13px}.hd-num-grid input,.hd-num-grid select{width:100%;border:1px solid #b4c8e6;border-radius:9px;padding:10px;background:white;color:#173459}.hd-num-buttons{display:flex;flex-wrap:wrap;gap:9px;margin:13px 0}.hd-num-buttons button,.hd-num-back{padding:10px 14px;border-radius:9px;background:#1156aa;color:white;font-weight:700;border:0}.hd-num-buttons button:nth-child(3){background:#147d67}.hd-num-buttons button:nth-child(4){background:#2c6f49}.hd-num-buttons button:disabled{opacity:.5}.hd-num-status{font-size:13px;color:#294b7a;min-height:22px;margin:8px 0}.hd-num-kpis{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.hd-num-kpis span{background:#edf4ff;padding:9px 13px;border-radius:10px;color:#1b3c73;font-weight:700}.hd-num-scroll{max-height:58vh;overflow:auto;border:1px solid #c9d9ee;border-radius:10px}.hd-num-table{width:100%;border-collapse:collapse;min-width:650px;font-size:12px}.hd-num-table th{background:#103c80;color:white;position:sticky;top:0;z-index:1;padding:11px;white-space:nowrap;text-align:left}.hd-num-table td{padding:10px;border:1px solid #d6e1ee;vertical-align:top}.hd-num-table tbody tr:nth-child(even){background:#f3f7fe}.hd-num-table tbody tr[data-group]{cursor:pointer}.hd-num-table tbody tr[data-group]:hover{background:#dcecff}.hd-num-result{margin-top:13px;padding:12px;background:#f2f7ff;border-radius:9px}.hd-num-graph{height:270px;max-width:900px;margin:16px auto}.hd-num-actions button{padding:6px 9px;background:#e2efff;border-radius:7px;color:#13457e;font-weight:700}.hd-num-note{font-size:12px;color:#64748b}
-
-/* Reporte de seguimiento: solo OM5. Respeta los estilos de los otros reportes. */
-#hdNumFollowFilters{margin:10px 0 15px;padding:17px;background:#f7faff;border:1px solid #c9dcf7;border-radius:13px}
-#hdNumFollowFilters[hidden],.hd-num-grid label[hidden],.hd-num-buttons button[hidden],#hdNumShareHelp[hidden]{display:none!important}
-#hdNumFollowFilters h4{color:#133d7b;font-size:15px;font-weight:800;margin:0 0 12px}
-.hd-num-follow-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.hd-num-follow-grid label{min-width:0;display:grid;gap:6px;font-weight:750;color:#24416a;font-size:13px}
-.hd-num-follow-grid label:first-child{grid-column:1 / -1}
-.hd-num-follow-grid select{height:45px;max-width:100%;width:100%;padding:9px 12px;border:1px solid #b4c8e6;border-radius:9px;background:#fff;color:#173459}
-#hdNumMount.hd-num-follow-active #hdNumExcel{background:#148575}
-#hdNumMount.hd-num-follow-active .hd-num-graph,#hdNumMount.hd-num-follow-active .hd-num-kpis,#hdNumMount.hd-num-follow-active #hdNumDetails{display:none!important}
-#hdNumMount.hd-num-follow-active .hd-num-table td{white-space:pre-line;line-height:1.6}
-#hdNumMount.hd-num-follow-active .hd-num-table tbody tr{cursor:default}
-#hdNumMount.hd-num-follow-active .hd-num-table{min-width:850px}
-@media(max-width:650px){.hd-num-follow-grid{grid-template-columns:1fr}.hd-num-follow-grid label:first-child{grid-column:auto}}
-
-/* REV presentacion ejecutiva: estilo exclusivo del panel Reportes y graficos.
-   No modifica controles, datos, eventos ni exportaciones. */
-#tab-reportes{min-width:0}
-#tab-reportes>h2{font-size:clamp(20px,2vw,27px)!important;font-weight:850!important;color:#12376b!important;margin:0 0 14px!important;letter-spacing:-.035em}
-#tab-reportes #hdNumMount{margin:0 0 18px}
-#tab-reportes .hd-num-panel{padding:0 0 18px;border-radius:20px;border:1px solid #cbdcf5;box-shadow:0 10px 32px #113f8016;overflow:hidden;background:#fff}
-#tab-reportes .hd-num-panel>h3{display:flex;align-items:center;margin:0!important;padding:23px 24px 7px;background:linear-gradient(115deg,#0a2d69,#1556a7);color:#fff!important;font-size:clamp(18px,1.7vw,24px)!important;line-height:1.3;letter-spacing:-.025em}
-#tab-reportes .hd-num-panel>h3:before{content:'▥';display:grid;place-items:center;margin-right:13px;width:39px;height:39px;flex:none;border-radius:11px;background:#ffffff26;color:#fff;font-size:22px}
-#tab-reportes .hd-num-panel>h3+.hd-num-note{margin:0;padding:0 24px 20px;background:linear-gradient(115deg,#0a2d69,#1556a7);color:#dceaff!important;font-size:12px!important;line-height:1.5}
-#tab-reportes .hd-num-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 15px;margin:0;padding:22px 24px 18px;border-bottom:1px solid #e4ebf7;background:linear-gradient(180deg,#f8fbff,#fff)}
-#tab-reportes .hd-num-grid>label{min-width:0;display:flex;flex-direction:column;gap:7px;color:#1a4076;font-size:12px;font-weight:800;letter-spacing:.01em}
-#tab-reportes .hd-num-grid>label:nth-child(5),#tab-reportes .hd-num-grid>label:nth-child(6){grid-column:span 2}
-#tab-reportes .hd-num-grid input,#tab-reportes .hd-num-grid select{box-sizing:border-box;width:100%;min-width:0;height:47px;border:1px solid #bfd3ed;border-radius:11px;background:#fff;color:#183e75;padding:10px 12px;font-size:13px;font-weight:700;box-shadow:0 1px 2px #153e7110}
-#tab-reportes .hd-num-grid input:focus,#tab-reportes .hd-num-grid select:focus,#tab-reportes #hdNumFollowFilters select:focus{outline:2px solid #80b5ff;outline-offset:1px;border-color:#1667cd}
-#tab-reportes #hdNumFollowFilters{margin:16px 24px;padding:18px;border-radius:13px;border:1px solid #c7daf3;background:#f5f9ff}
-#tab-reportes #hdNumFollowFilters h4{font-size:15px;color:#113a74;margin-bottom:14px}
-#tab-reportes .hd-num-buttons{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0;padding:19px 24px 8px}
-#tab-reportes .hd-num-buttons button{min-height:44px;padding:10px 17px;border-radius:11px;font-size:13px;font-weight:800;background:#1555ae;box-shadow:0 3px 8px #0b3d7b17;transition:filter .15s,transform .15s}
-#tab-reportes .hd-num-buttons button:hover:not(:disabled){filter:brightness(1.07);transform:translateY(-1px)}
-#tab-reportes .hd-num-buttons button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
-#tab-reportes #hdNumGo{background:#1256b3}
-#tab-reportes #hdNumExcel{background:#148575}
-#tab-reportes #hdNumMail{background:#237e83}
-#tab-reportes #hdNumShare{background:#286b4b}
-#tab-reportes #hdNumShareHelp{margin:0;padding:5px 24px 0;line-height:1.5;font-size:12px}
-#tab-reportes #hdNumStatus{margin:12px 24px 0;padding:0;font-size:12px;min-height:18px;color:#315a86}
-#tab-reportes .hd-num-kpis,#tab-reportes .hd-num-graph,#tab-reportes #hdNumTable,#tab-reportes #hdNumDetails{margin-left:24px;margin-right:24px}
-#tab-reportes #hdNumTable{overflow-x:auto}
-#tab-reportes .hd-num-scroll{border-radius:12px}
-#tab-reportes .hd-num-table th{background:#103a7c;color:#fff}
-#tab-reportes .hd-num-follow-grid{gap:13px}
-#tab-reportes .hd-num-follow-grid label{font-size:12px;color:#214776;font-weight:800}
-#tab-reportes .hd-num-follow-grid select{min-height:45px;border-radius:10px}
-@media(max-width:1120px){#tab-reportes .hd-num-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#tab-reportes .hd-num-grid>label:nth-child(5),#tab-reportes .hd-num-grid>label:nth-child(6){grid-column:span 1}}
-@media(max-width:650px){#tab-reportes .hd-num-panel>h3{padding:17px 14px 7px}#tab-reportes .hd-num-panel>h3+.hd-num-note{padding:0 14px 17px}#tab-reportes .hd-num-grid{padding:15px 13px;gap:12px;grid-template-columns:1fr}#tab-reportes .hd-num-grid>label:nth-child(5),#tab-reportes .hd-num-grid>label:nth-child(6){grid-column:auto}#tab-reportes #hdNumFollowFilters{margin:12px;padding:13px}#tab-reportes .hd-num-buttons{padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#tab-reportes .hd-num-buttons button{padding:10px 6px;font-size:11px;min-width:0}#tab-reportes #hdNumShareHelp{padding:0 13px}#tab-reportes #hdNumStatus{margin:11px 13px}#tab-reportes .hd-num-kpis,#tab-reportes .hd-num-graph,#tab-reportes #hdNumTable,#tab-reportes #hdNumDetails{margin-left:12px;margin-right:12px}}
-</style>
-<script>
-/* HIDRANDINA REV31: 34 reportes; compartir Excel desde correo o WhatsApp */
-(function(){
-'use strict';
-const FILTER_FIELDS={Documentos:[["Responsable","Responsable"],["Estado","Estado"],["Origen_Tipo","Origen"]],OM5:[["Modalidad","Modalidad"],["Departamento","Departamento"],["Provincia","Provincia"],["Distrito","Distrito"],["UUEE","UUEE"],["EstadoUMD","Estado UMD"]],UIA:[["Tipo de OM","Tipo de OM"],["Departamento","Departamento"],["Provincia","Provincia"],["Distrito","Distrito"],["Estado Actual","Estado actual"]]};
-const REPORTS={
- Documentos:[['resumen','Resumen general de documentos'],['responsable','Control por responsable'],['estado','Documentos por estado'],['origen','Documentos por origen'],['tipo','Documentos por tipo'],['periodo','Documentos por período'],['vencimiento','Vencidos y próximos a vencer'],['antiguedad','Antigüedad de documentos pendientes'],['sustentos','Control de sustentos y descargos'],['productividad','Productividad por responsable'],['alertas','Documentos por nivel de alerta'],['evolucion','Evolución mensual de ingresos y atención']],
- OM5:[['resumen','Resumen general OM5'],['modalidad','Avance de expedientes y clientes por modalidad'],['ubicacion','Expedientes por ubicación'],['revision','Estado de revisión de expedientes'],['inspeccion','Estado de inspección de campo'],['montaje','Estado de montaje UMD'],['captacion','Estado de captación de clientes'],['clientes','Clientes previstos y captados por UUEE'],['solicitudes','Solicitudes y resoluciones por período'],['observaciones','Expedientes con observaciones'],['antiguedad','Antigüedad desde la primera solicitud'],['completitud','Expedientes con datos pendientes'],['seguimiento','Seguimiento de Expedientes']],
- UIA:[['resumen','Resumen general UIA'],['avance','Avance de expedientes y captación'],['ubicacion','Expedientes por ubicación'],['tipoom','Expedientes por Tipo de OM'],['ordenes','Órdenes de mantenimiento'],['captacion','Estado de captación de clientes'],['solicitudes','Solicitudes por período'],['memorandos','Memorandos GC'],['pendientes','Expedientes pendientes de atención'],['periodo','Indicadores por período']]
-};
-const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const canon=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const get=(r,...names)=>{for(let n of names){let k=Object.keys(r).find(h=>canon(h)===canon(n));if(k!=null)return r[k];}return ''};
-const num=x=>{let s=String(x??'').trim().replace(/\s/g,'');if(/^-?\d+[,.]\d+$/.test(s))s=s.replace(',','.');let n=Number(s);return Number.isFinite(n)?n:0;};
-const date=x=>{if(x instanceof Date&&!isNaN(x))return x.toISOString().slice(0,10);let s=String(x??'').trim();if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:''};
-const fmt=(n)=>typeof n==='number'?Math.round(n*100)/100:n;
-const norm=x=>canon(x);
-const sum=(rows,key)=>rows.reduce((v,r)=>v+num(get(r,...(Array.isArray(key)?key:[key]))),0);
-const count=(rows,field,value)=>rows.filter(r=>norm(get(r,field))===norm(value)).length;
-const firstRequest=(r,mod)=>{for(let i=1;i<=(mod==='OM5'?6:3);i++){let n=get(r,'NroSolicitud'+i);let d=get(r,'FechaSolicitud'+i,'Fechasolicitud'+i);if(String(n??'').trim()&&date(d))return date(d);}return ''};
-const docDate=r=>date(get(r,'Fecha_Ingreso','Fecha Ingreso'));
-const statusDoc=r=>String(get(r,'Estado')||'Sin estado');
-const isDoneDoc=r=>/atendido|terminado|concluido|finalizado|cerrado|resuelto/.test(norm(statusDoc(r)));
-const isDoneOM5=r=>norm(get(r,'ESTADO_UMD','EstadoUMD'))==='terminado';
-const isDoneUIA=r=>norm(get(r,'Estado Actual'))==='atendido';
-const dateIn=(d,a,b)=>!!d&&(!a||d>=a)&&(!b||d<=b);
-const period=d=>d?d.slice(0,7):'Sin fecha';
-const location=r=>[get(r,'Departamento'),get(r,'Provincia'),get(r,'Distrito')].map(v=>String(v||'Sin dato').trim()).join(' / ');
-function group(rows,fn){let map=new Map();for(let r of rows){let key=String(fn(r)||'Sin dato').trim()||'Sin dato';if(!map.has(key))map.set(key,[]);map.get(key).push(r);}return [...map].sort((a,b)=>a[0].localeCompare(b[0],'es'));}
-const metric=(label,rows,fn)=>[label,fn(rows)];
-const col=(heads,lines,sourceMap)=>({heads,lines,sourceMap});
-let state={data:null,mod:null,report:null,chart:null,selected:[],render:0,prepared:null};
-function mount(){const t=$('hdNumMount');if(!t||t.dataset.ready)return;t.dataset.ready='1';t.innerHTML=`<div class="hd-num-panel"><h3 style="font-size:20px;font-weight:850;color:#133d7b">Indicadores Gerenciales</h3><p class="hd-num-note">Elige módulo, reporte y período. Haz clic en una fila para ver los expedientes que la componen.</p><div class="hd-num-grid"><label>Módulo<select id="hdNumMod"><option value="Documentos">Gestión de Documentos</option><option value="OM5">Ampliaciones OM5</option><option value="UIA">Ampliaciones UIA</option></select></label><label>Reporte<select id="hdNumType"></select></label><label>Fecha inicial<input id="hdNumStart" type="date"></label><label>Fecha final<input id="hdNumEnd" type="date"></label><label>Filtrar por<select id="hdNumFilterField"></select></label><label>Valor del filtro<select id="hdNumFilterValue"><option value="">Todos</option></select></label></div><div class="hd-num-buttons"><button type="button" id="hdNumGo">Consultar</button><button type="button" id="hdNumExcel" disabled>Descargar Excel</button><button type="button" id="hdNumMail" disabled>Abrir correo con Excel</button><button type="button" id="hdNumShare" disabled>Compartir Excel por WhatsApp</button></div><p id="hdNumStatus" class="hd-num-status" role="status" aria-live="polite"></p><div id="hdNumKpis" class="hd-num-kpis"></div><div class="hd-num-graph"><canvas id="hdNumChart"></canvas></div><div id="hdNumTable"></div><div id="hdNumDetails" class="hd-num-result" hidden></div></div>`;
- // Panel reservado para el reporte exclusivo Seguimiento de Expedientes — OM5.
- const grid=t.querySelector('.hd-num-grid');
- grid.insertAdjacentHTML('afterend',`<section id="hdNumFollowFilters" hidden><h4>Filtros de seguimiento</h4><div class="hd-num-follow-grid">
- <label>Modalidad<select id="hdNumFollowModalidad"></select></label>
- <label>Estado del expediente<select id="hdNumFollowExp"></select></label>
- <label>Estado de inspección de ventas<select id="hdNumFollowInsp"></select></label>
- <label>Estado UMD<select id="hdNumFollowUMD"></select></label>
- <label>Estado de captación de clientes<select id="hdNumFollowCapt"></select></label>
- </div></section>`);
- const help=t.querySelector('.hd-num-buttons + .hd-num-note');if(help)help.id='hdNumShareHelp';
- ['hdNumFollowModalidad','hdNumFollowExp','hdNumFollowInsp','hdNumFollowUMD','hdNumFollowCapt'].forEach(id=>$(id).addEventListener('change',clearOutput));
- $('hdNumType').addEventListener('change',()=>{configureFollowUI();clearOutput();});
- $('hdNumMod').addEventListener('change',()=>{refreshTypes();refreshFields();configureFollowUI();clearOutput()});$('hdNumFilterField').addEventListener('change',()=>{fillFilterValues();clearOutput()});$('hdNumGo').addEventListener('click',run);$('hdNumExcel').addEventListener('click',()=>exportReport('excel'));$('hdNumMail').addEventListener('click',()=>exportReport('mail'));$('hdNumShare').addEventListener('click',()=>exportReport('whatsapp'));['hdNumType','hdNumStart','hdNumEnd','hdNumFilterValue'].forEach(id=>$(id).addEventListener('change',clearOutput));refreshTypes();refreshFields();configureFollowUI();setExportEnabled(false);}
-function refreshFields(){const mod=$('hdNumMod').value;if(!FILTER_FIELDS[mod])return;$('hdNumFilterField').innerHTML='<option value="">Sin filtro adicional</option>'+FILTER_FIELDS[mod].map(([id,label])=>`<option value="${esc(id)}">${esc(label)}</option>`).join('');$('hdNumFilterValue').innerHTML='<option value="">Todos</option>';}
-async function fillFilterValues(src){const field=$('hdNumFilterField').value;const value=$('hdNumFilterValue');value.innerHTML='<option value="">Todos</option>';if(!field)return;try{const data=src||await source($('hdNumMod').value);let vals=[...new Set(data.rows.map(r=>String(get(r,field)||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));value.innerHTML+=vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('');}catch(e){$('hdNumStatus').textContent='No se pudieron leer los valores del filtro: '+e.message}}
-function refreshTypes(){const el=$('hdNumMod');if(!el)return;const mod=el.value;const dropdown=$('hdNumType');dropdown.innerHTML=REPORTS[mod]?REPORTS[mod].map(([id,name],i)=>`<option value="${id}">${i+1}.- ${esc(name)}</option>`).join(''):'';}
-const FOLLOW_FIELDS=[['hdNumFollowModalidad','Modalidad'],['hdNumFollowExp','EstadoExpVentas'],['hdNumFollowInsp','EstadoInspeccionVentas'],['hdNumFollowUMD','EstadoUMD'],['hdNumFollowCapt','EstadoCaptacionClientes']];
-const FOLLOW_EMPTY='__HD_SIN_INFORMACION__';
-function isFollow(){return $('hdNumMod')?.value==='OM5'&&$('hdNumType')?.value==='seguimiento';}
-let followOptionsToken=0;
-function configureFollowUI(){
- const active=isFollow();$('hdNumMount').classList.toggle('hd-num-follow-active',active);
- $('hdNumFollowFilters').hidden=!active;
- ['hdNumFilterField','hdNumFilterValue'].forEach(id=>$(id).closest('label').hidden=active);
- ['hdNumMail','hdNumShare'].forEach(id=>$(id).hidden=active);
- if($('hdNumShareHelp'))$('hdNumShareHelp').hidden=active;
- $('hdNumExcel').textContent=active?'Exportar a Excel':'Descargar Excel';
- if(active)loadFollowOptions();
-}
-async function loadFollowOptions(){
- const token=++followOptionsToken;
- for(const [id] of FOLLOW_FIELDS)$(id).innerHTML='<option value="">Cargando opciones…</option>';
- try{
-  const src=await source('OM5');if(token!==followOptionsToken||!isFollow())return;
-  for(const [id,field] of FOLLOW_FIELDS){
-   const values=[...new Set(src.rows.map(r=>String(get(r,field)??'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
-   const blank=src.rows.some(r=>!String(get(r,field)??'').trim());
-   const all=field==='Modalidad'?'Todas las modalidades':'Todos los estados';
-   $(id).innerHTML='<option value="">'+all+'</option>'+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+(blank?'<option value="'+FOLLOW_EMPTY+'">Sin información</option>':'');
-  }
- }catch(e){if(token!==followOptionsToken)return;for(const [id,field] of FOLLOW_FIELDS)$(id).innerHTML='<option value="">'+(field==='Modalidad'?'Todas las modalidades':'Todos los estados')+'</option>';$('hdNumStatus').textContent='No se pudieron obtener las opciones de seguimiento: '+e.message;}
-}
-function filterFollow(rows){return rows.filter(r=>FOLLOW_FIELDS.every(([id,field])=>{const v=$(id).value;if(!v)return true;const actual=String(get(r,field)??'').trim();return v===FOLLOW_EMPTY?!actual:norm(actual)===norm(v);}));}
-function prettyFollowDate(v){const d=date(v);return d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):String(v??'').trim();}
-function pairedFollow(row,numberField,dateField,max){
- const parts=[];for(let i=1;i<=max;i++){
-  const n=String(get(row,numberField+i)??'').trim();
-  const d=String(get(row,dateField+i)??'').trim();
-  if(n||d)parts.push(n+(d?' · '+prettyFollowDate(d):''));
- }
- return parts.join('\n');
-}
-function followReport(rows){
- return col(['Solicitante','Sector','Solicitudes','Resoluciones','Clientes a captar'],rows.map(r=>[
-  String(get(r,'Solicitante')??''),String(get(r,'NombreSector')??''),
-  pairedFollow(r,'NroSolicitud','FechaSolicitud',6),
-  pairedFollow(r,'NroResolución','FechaResolucion',2),
-  get(r,'ClientesCaptar')??''
- ]),rows.map(r=>[r]));
-}
-function displayFollow(report){
- if(state.chart){state.chart.destroy();state.chart=null;}
- const table=$('hdNumTable');
- table.innerHTML='<div class="hd-num-scroll"><table class="hd-num-table"><thead><tr>'+report.heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
- (report.lines.length?report.lines.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="5">No hay expedientes que cumplan los filtros seleccionados.</td></tr>')+'</tbody></table></div>';
- $('hdNumKpis').replaceChildren();$('hdNumDetails').hidden=true;
-}
-function setExportEnabled(enabled){['hdNumExcel','hdNumMail','hdNumShare'].forEach(id=>{const el=$(id);if(el)el.disabled=!enabled})}
-function clearOutput(){++state.render;state.prepared=null;setExportEnabled(false);if(state.chart){state.chart.destroy();state.chart=null;}state.data=null;$('hdNumKpis').innerHTML='';$('hdNumTable').innerHTML='';$('hdNumDetails').hidden=true;$('hdNumStatus').textContent='Selecciona Consultar para calcular el reporte.'}
-function validateDate(){const a=$('hdNumStart').value,b=$('hdNumEnd').value;if(a&&b&&a>b)throw Error('La fecha inicial no puede ser posterior a la fecha final.');return {a,b};}
-async function source(mod){if(!hdPuedeModulo_(mod))throw Error('Sin acceso al módulo '+mod);const active=r=>!['anulado','anulada'].includes(norm(get(r,mod==='Documentos'?'Estado':mod==='OM5'?'EstadoExpVentas':'Estado Actual')));if(mod==='Documentos'){return {rows:(appData.Documentos||[]).filter(active),headers:[]};}let data=await hdAsegurarAmpl_(mod);return {rows:(data.registros||[]).filter(active),headers:data.headers||[],data};}
-function recordDate(r,mod){return mod==='Documentos'?docDate(r):firstRequest(r,mod);}
-function filterDates(rows,mod,a,b){if(!a&&!b)return rows;return rows.filter(r=>dateIn(recordDate(r,mod),a,b));}
-function reportData(mod,type,rows){
- const completed=mod==='OM5'?isDoneOM5:mod==='UIA'?isDoneUIA:isDoneDoc;
- const captados=r=>num(get(r,'ClientesCaptados','Clentes Captados','Clientes Captados'));
- const previstos=r=>num(get(r,mod==='OM5'?'ClientesCaptar':'N° Clientes'));
- const targets=rr=>rr.reduce((n,r)=>n+previstos(r),0),capt=rr=>rr.reduce((n,r)=>n+captados(r),0);
- const pct=(x,y)=>y?Math.round(x/y*10000)/100:0;
- const nsol=r=>{let total=0;for(let i=1;i<=(mod==='OM5'?6:3);i++)if(String(get(r,'NroSolicitud'+i)||'').trim())total++;return total;};
- const nres=r=>{let total=0;for(let i=1;i<=2;i++)if(String(get(r,'NroResolución'+i)||'').trim())total++;return total;};
- const memoCount=r=>{let n=0;for(let i=1;i<=5;i++)if(String(get(r,'MemorandoGC'+i)||'').trim())n++;return n;};
- const mk=(groups,heads,calc)=>{let maps=[];let lines=groups.map(([name,rs])=>{maps.push(rs);return [name,...calc(rs)]});return col(heads,lines,maps);};
- const single=(heads,vals)=>col(heads,vals.map(x=>[x[0],x[1]]),vals.map(()=>rows));
- if(mod==='OM5'){
-  const modal=()=>group(rows,r=>get(r,'Modalidad')||'Sin modalidad');
-  const stats=rr=>{let finished=rr.filter(completed).length;return [rr.length,finished,pct(finished,rr.length),targets(rr),capt(rr),pct(capt(rr),targets(rr))]};
-  if(type==='resumen')return single(['Indicador','Valor'],[['Expedientes',rows.length],['Solicitudes registradas',rows.reduce((v,r)=>v+nsol(r),0)],['Resoluciones registradas',rows.reduce((v,r)=>v+nres(r),0)],['Modalidades',modal().length],['Clientes a captar',targets(rows)],['Clientes captados',capt(rows)]]);
-  if(type==='modalidad')return mk(modal(),['Modalidad','Total expedientes','Terminados ESTADO_UMD','% terminados','Clientes a captar','Clientes captados','% captación'],stats);
-  if(type==='ubicacion')return mk(group(rows,location),['Ubicación','Expedientes','Terminados','Clientes a captar','Clientes captados'],rr=>[rr.length,rr.filter(completed).length,targets(rr),capt(rr)]);
-  const stateFields={revision:['EstadoExpVentas','Estado de revisión'],inspeccion:['EstadoInspeccionVentas','Estado de inspección'],montaje:['EstadoUMD','Estado de montaje'],captacion:['EstadoCaptacionClientes','Estado de captación']};
-  if(stateFields[type]){let [f,label]=stateFields[type];return mk(group(rows,r=>get(r,f)||'Sin estado'),[label,'Expedientes','% del total','Clientes a captar','Clientes captados'],rr=>[rr.length,pct(rr.length,rows.length),targets(rr),capt(rr)])}
-  if(type==='clientes')return mk(group(rows,r=>get(r,'UUEE')||'Sin UUEE'),['UUEE','Expedientes','Clientes a captar','Clientes captados','% captación'],rr=>[rr.length,targets(rr),capt(rr),pct(capt(rr),targets(rr))]);
-  if(type==='solicitudes'){
-   let arr=[];for(let r of rows){for(let i=1;i<=6;i++)if(get(r,'NroSolicitud'+i))arr.push({kind:'Solicitud',date:date(get(r,'FechaSolicitud'+i)),record:r});for(let i=1;i<=2;i++)if(get(r,'NroResolución'+i))arr.push({kind:'Resolución',date:date(get(r,'FechaResolucion'+i,'FechaResolución'+i)),record:r});}
-   let gs=group(arr,x=>period(x.date)),maps=[];let lines=gs.map(([name,a])=>{maps.push([...new Set(a.map(x=>x.record))]);return [name,a.filter(x=>x.kind==='Solicitud').length,a.filter(x=>x.kind==='Resolución').length]});return col(['Período','Solicitudes','Resoluciones'],lines,maps);
-  }
-  if(type==='observaciones')return mk(group(rows,r=>{let ex=[1,2,3].some(i=>String(get(r,'ObsExpediente'+i)||'').trim());let ins=[1,2,3].some(i=>String(get(r,'ObsInspecciones'+i)||'').trim());return ex&&ins?'Ambas etapas':ex?'Revisión de expediente':ins?'Inspección de campo':'Sin observaciones'}),['Observaciones','Expedientes','Terminados'],rr=>[rr.length,rr.filter(completed).length]);
-  if(type==='antiguedad')return mk(group(rows,r=>ageBucket(recordDate(r,mod))),['Antigüedad','Expedientes','Terminados'],rr=>[rr.length,rr.filter(completed).length]);
-  if(type==='completitud')return mk(group(rows,r=>['Solicitante','NombreSector','Departamento','Provincia','Distrito','UUEE','ClientesCaptar'].filter(f=>String(get(r,f)??'').trim()==='').length?'Con datos esenciales vacíos':'Datos esenciales completos'),['Integridad de datos','Expedientes'],rr=>[rr.length]);
- }
- if(mod==='UIA'){
-  const stats=rr=>{let attended=rr.filter(completed).length;return [rr.length,attended,rr.filter(r=>norm(get(r,'Estado Actual'))==='pendiente').length,pct(attended,rr.length),targets(rr),capt(rr),pct(capt(rr),targets(rr))]};
-  if(type==='resumen'||type==='avance')return single(['Indicador','Valor'],[['Expedientes',rows.length],['Atendidos',rows.filter(completed).length],['Pendientes',count(rows,'Estado Actual','Pendiente')],['% de atención',pct(rows.filter(completed).length,rows.length)],['Clientes previstos (N° Clientes)',targets(rows)],['Clientes captados',capt(rows)],['% captación',pct(capt(rows),targets(rows))]]);
-  if(type==='ubicacion'||type==='tipoom')return mk(group(rows,r=>type==='ubicacion'?location(r):get(r,'Tipo de OM')||'Sin tipo'),[type==='ubicacion'?'Ubicación':'Tipo de OM','Expedientes','Atendidos','Pendientes','Clientes previstos','Clientes captados','% captación'],rr=>{let [n,at,pe,p,pr,ca,pc]=stats(rr);return [n,at,pe,pr,ca,pc]});
-  if(type==='ordenes')return mk(group(rows,r=>!get(r,'Nro OM')?'Sin Nro OM':!date(get(r,'FechaEjecutadoUMD'))?'Con OM, sin fecha':'OM con fecha de ejecución'),['Estado de OM','Expedientes','Atendidos'],rr=>[rr.length,rr.filter(completed).length]);
-  if(type==='captacion')return mk(group(rows,r=>get(r,'Estado Captación Clientes')||'Sin estado'),['Estado captación clientes','Expedientes','Previstos','Captados','% captación'],rr=>[rr.length,targets(rr),capt(rr),pct(capt(rr),targets(rr))]);
-  if(type==='solicitudes'){
-   let entries=[];for(let r of rows)for(let i=1;i<=3;i++)if(get(r,'NroSolicitud'+i))entries.push({record:r,month:period(date(get(r,'Fechasolicitud'+i,'FechaSolicitud'+i)))});
-   let maps=[],lines=group(entries,x=>x.month).map(([k,v])=>{maps.push([...new Set(v.map(x=>x.record))]);return [k,v.length,maps[maps.length-1].length]});return col(['Período','Solicitudes','Expedientes'],lines,maps);
-  }
-  if(type==='memorandos')return mk(group(rows,r=>memoCount(r)===0?'Sin memorandos':'Con memorandos'),['Memorandos GC','Expedientes','Total memorandos'],rr=>[rr.length,rr.reduce((a,r)=>a+memoCount(r),0)]);
-  if(type==='pendientes')return mk(group(rows.filter(r=>norm(get(r,'Estado Actual'))==='pendiente'),r=>get(r,'Distrito')||'Sin distrito'),['Distrito','Pendientes','Clientes previstos','Clientes captados'],rr=>[rr.length,targets(rr),capt(rr)]);
-  if(type==='periodo')return mk(group(rows,r=>period(recordDate(r,mod))),['Período solicitud inicial','Expedientes','Atendidos','Pendientes','Clientes captados'],rr=>[rr.length,rr.filter(completed).length,rr.filter(r=>norm(get(r,'Estado Actual'))==='pendiente').length,capt(rr)]);
- }
- if(mod==='Documentos'){
-  const owner=r=>get(r,'Responsable')||'Sin responsable';
-  const todayLima=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Lima',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).reduce((a,p)=>(a[p.type]=p.value,a),{});const todayISO=todayLima.year+'-'+todayLima.month+'-'+todayLima.day;
-  const late=r=>{const due=date(get(r,'Fecha_Vencimiento'));return !!due&&!isDoneDoc(r)&&due<todayISO};
-  const dueSoon=r=>{let d=date(get(r,'Fecha_Vencimiento'));if(!d||isDoneDoc(r))return false;let days=Math.round((new Date(d+'T12:00:00Z')-new Date(todayISO+'T12:00:00Z'))/86400000);return days>=0&&days<=7};
-  const attachmentRecords=typeof appData!=='undefined'?(appData.Adjuntos||[]):[];
-  const hasFile=(r,kind)=>attachmentRecords.some(a=>String(get(a,'Numero_Documento')).trim().toLowerCase()===String(get(r,'Numero_Documento')).trim().toLowerCase()&&(!kind||(kind==='sustento'?['ingreso','sustento'].includes(norm(get(a,'Tipo_Sustento'))):kind==='respuesta'?['atencion','respuesta','descargo'].includes(norm(get(a,'Tipo_Sustento'))):norm(get(a,'Tipo_Sustento'))===norm(kind))));
-  const docStats=rr=>[rr.length,rr.filter(isDoneDoc).length,rr.filter(r=>!isDoneDoc(r)).length,rr.filter(late).length,pct(rr.filter(isDoneDoc).length,rr.length)];
-  if(type==='resumen')return single(['Indicador','Valor'],[['Total documentos',rows.length],['Atendidos o concluidos',rows.filter(isDoneDoc).length],['Sin concluir',rows.filter(r=>!isDoneDoc(r)).length],['Vencidos',rows.filter(late).length],['Próximos 7 días',rows.filter(dueSoon).length],['% atención',pct(rows.filter(isDoneDoc).length,rows.length)]]);
-  if(type==='responsable')return mk(group(rows,owner),['Responsable','Total','Atendidos','Pendientes','Vencidos','% atención'],docStats);
-  if(type==='estado')return mk(group(rows,statusDoc),['Estado','Documentos','% del total','Vencidos'],rr=>[rr.length,pct(rr.length,rows.length),rr.filter(late).length]);
-  if(type==='origen')return mk(group(rows,r=>get(r,'Origen_Tipo')||'Sin origen'),['Origen','Total','Atendidos','Pendientes'],rr=>docStats(rr).slice(0,3));
-  if(type==='tipo')return mk(group(rows,r=>get(r,'Tipo_Documento','TipoDocumento')||get(r,'Origen_Tipo')||'Sin tipo registrado'),['Tipo registrado / Origen','Documentos','Atendidos'],rr=>[rr.length,rr.filter(isDoneDoc).length]);
-  if(type==='periodo'||type==='evolucion')return mk(group(rows,r=>period(docDate(r))),['Período ingreso','Documentos ingresados','Atendidos (estado actual)','Pendientes (estado actual)'],rr=>docStats(rr).slice(0,3));
-  if(type==='vencimiento')return mk(group(rows,r=>late(r)?'Vencidos':dueSoon(r)?'Próximos 7 días':!date(get(r,'Fecha_Vencimiento'))?'Sin fecha límite':isDoneDoc(r)?'Atendidos':'Dentro del plazo'),['Situación de plazo','Documentos','Pendientes'],rr=>[rr.length,rr.filter(r=>!isDoneDoc(r)).length]);
-  if(type==='antiguedad')return mk(group(rows.filter(r=>!isDoneDoc(r)),r=>ageBucket(docDate(r))),['Antigüedad de pendientes','Documentos'],rr=>[rr.length]);
-  if(type==='sustentos')return mk(group(rows,r=>hasFile(r,'sustento')?(hasFile(r,'respuesta')?'Con sustento y respuesta':'Solo sustento'):(hasFile(r,'respuesta')?'Solo respuesta':'Sin archivos')),['Adjuntos','Documentos'],rr=>[rr.length]);
-  if(type==='productividad')return mk(group(rows,owner),['Responsable','Atendidos','Documentos asignados','% atención'],rr=>[rr.filter(isDoneDoc).length,rr.length,pct(rr.filter(isDoneDoc).length,rr.length)]);
-  if(type==='alertas')return mk(group(rows,r=>get(r,'Alarma','Nivel_Alerta')||late(r)?(late(r)?'Vencido':String(get(r,'Alarma','Nivel_Alerta')||'Sin alerta')):'Sin alerta'),['Alerta','Documentos','Pendientes'],rr=>[rr.length,rr.filter(r=>!isDoneDoc(r)).length]);
- }
- return col(['Indicador','Cantidad'],[['Sin datos',0]],[[]]);
-}
-function ageBucket(d){if(!d)return 'Sin fecha';let elapsed=Math.floor((Date.now()-new Date(d+'T12:00:00').getTime())/86400000);if(elapsed<0)return 'Fecha futura';return elapsed<=30?'0–30 días':elapsed<=60?'31–60 días':elapsed<=90?'61–90 días':'Más de 90 días'}
-function totalLine(report){const lines=report.lines;if(lines.length<2||report.heads.length<3)return null;let row=['TOTAL'];for(let j=1;j<report.heads.length;j++){if(report.heads[j].includes('%')){row.push('—');continue}let vals=lines.map(r=>r[j]);row.push(vals.every(v=>typeof v==='number')?vals.reduce((a,b)=>a+b,0):'');}return row}
-function display(report){const {heads,lines}=report,table=$('hdNumTable');let totals=totalLine(report);table.innerHTML='<div class="hd-num-scroll"><table class="hd-num-table"><thead><tr>'+heads.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+lines.map((r,i)=>'<tr data-group="'+i+'" tabindex="0" title="Ver expedientes"><td>'+esc(r[0])+'</td>'+r.slice(1).map(x=>'<td>'+esc(fmt(x))+'</td>').join('')+'</tr>').join('')+(totals?'<tr style="font-weight:800;background:#dceaff">'+totals.map(v=>'<td>'+esc(fmt(v))+'</td>').join('')+'</tr>':'')+'</tbody></table></div>';table.querySelectorAll('tr[data-group]').forEach(tr=>{let fn=()=>showRecords(Number(tr.dataset.group));tr.addEventListener('click',fn);tr.addEventListener('keydown',e=>{if(e.key==='Enter')fn()})});if(state.chart){state.chart.destroy();state.chart=null;}let ctx=$('hdNumChart');if(window.Chart&&lines.length){let vals=lines.map(r=>Number(r.slice(1).find(v=>typeof v==='number')||0));state.chart=new Chart(ctx,{type:'bar',data:{labels:lines.map(r=>String(r[0]).slice(0,35)),datasets:[{label:heads[1]||'Cantidad',data:vals}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{autoSkip:true,maxRotation:35}}}}})}}
-function showRecords(i){const container=$('hdNumDetails'),records=state.data?.sourceMap[i]||[];container.hidden=false;state.selected=records;let mod=state.mod;let source=state.source;let data=source.data;let headers=mod==='OM5'&&window.HDReporteOM5?HDReporteOM5.headers:mod==='UIA'&&window.HDReporteUIA?HDReporteUIA.headers:mod==='Documentos'?['Numero_Documento','Asunto','Responsable','Estado','Fecha_Ingreso']:source.headers;let converted=mod==='OM5'?HDReporteOM5.convert({...data,registros:records}):mod==='UIA'?HDReporteUIA.convert({...data,registros:records}):records;container.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>'+records.length+' expedientes relacionados</strong><button class="hd-num-back" id="hdNumCloseRows">Cerrar detalle</button></div><div class="hd-num-scroll"><table class="hd-num-table"><thead><tr>'+headers.map(h=>'<th>'+esc(h)+'</th>').join('')+'<th>Consulta</th></tr></thead><tbody>'+converted.map((r,idx)=>'<tr>'+headers.map(h=>'<td>'+esc(r[h]??'').replace(/\n/g,'<br>')+'</td>').join('')+'<td class="hd-num-actions"><button type="button" data-rec="'+idx+'">Consultar</button></td></tr>').join('')+'</tbody></table></div>';container.querySelector('#hdNumCloseRows').addEventListener('click',()=>{container.hidden=true});container.querySelectorAll('[data-rec]').forEach(btn=>btn.addEventListener('click',async()=>{const row=records[Number(btn.dataset.rec)];if(mod!=='Documentos'){await Ampliaciones.enter(mod);Ampliaciones.open(String(get(row,'__HD_ID')),0,false);}else {let index=appData.Documentos.indexOf(row);if(index<0)index=appData.Documentos.findIndex(x=>String(get(x,'Numero_Documento'))===String(get(row,'Numero_Documento')));if(typeof verAdjuntosDocumento==='function'&&index>=0)verAdjuntosDocumento(index);else $('hdNumStatus').textContent='Consulta documental: abre el documento desde Gestión de Documentos.'}}));container.scrollIntoView({block:'nearest',behavior:'smooth'});}
-async function runOrdinary(){const status=$('hdNumStatus'),btn=$('hdNumGo');status.textContent='Consultando registros...';btn.disabled=true;state.prepared=null;setExportEnabled(false);const token=++state.render;try{const mod=$('hdNumMod').value,type=$('hdNumType').value,{a,b}=validateDate();const src=await source(mod);if(state.render!==token)return;if($('hdNumFilterField').value&&$('hdNumFilterValue').options.length===1)await fillFilterValues(src);const f=$('hdNumFilterField').value,v=$('hdNumFilterValue').value;const rows=filterDates(src.rows,mod,a,b).filter(r=>!f||!v||norm(get(r,f))===norm(v));const report=reportData(mod,type,rows);state={...state,mod,report:type,source:src,data:report,rows};display(report);$('hdNumKpis').innerHTML=`<span>Registros analizados: ${rows.length}</span><span>Reporte ${REPORTS[mod].find(x=>x[0]===type)?.[1]}</span>`;status.textContent=rows.length+' registros incluidos. Preparando el Excel para compartir...';$('hdNumDetails').hidden=true;try{const prepared=await buildExcel();if(state.render===token){state.prepared=prepared;setExportEnabled(true);status.textContent=rows.length+' registros incluidos. Excel listo para descargar, abrir correo o compartir por WhatsApp.';}}catch(e){if(state.render===token)status.textContent='Reporte consultable, pero no se pudo preparar el Excel: '+e.message;}}catch(e){if(state.render===token){status.textContent='No se pudo generar el reporte: '+e.message;state.data=null;}}finally{btn.disabled=false}}
-async function run(){
- if(!isFollow())return runOrdinary();
- const status=$('hdNumStatus'),button=$('hdNumGo'),token=++state.render;
- button.disabled=true;state.prepared=null;setExportEnabled(false);status.textContent='Consultando expedientes OM5…';
- try{
-  const {a,b}=validateDate();const src=await source('OM5');if(token!==state.render)return;
-  const rows=filterFollow(filterDates(src.rows,'OM5',a,b));
-  const report=followReport(rows);state={...state,mod:'OM5',report:'seguimiento',source:src,data:report,rows};
-  displayFollow(report);status.textContent='Consulta finalizada.';
-  try{const prepared=await buildExcel();if(token===state.render){state.prepared=prepared;setExportEnabled(true);status.textContent='Consulta finalizada. Excel disponible para descargar.';}}
-  catch(err){if(token===state.render)status.textContent='Resultados listos, pero no se pudo preparar el Excel: '+err.message;}
- }catch(err){if(token===state.render){status.textContent='No se pudo generar el seguimiento: '+err.message;state.data=null;}}
- finally{button.disabled=false;}
-}
-function reportPayload(){if(!state.data)throw Error('Primero pulsa Consultar para generar el reporte.');let mod=state.mod,name=REPORTS[mod].find(x=>x[0]===state.report)?.[1]||'Reporte';let r=state.data;let rows=r.lines.slice();let total=state.report==='seguimiento'?null:totalLine(r);if(total)rows.push(total);return {mod,name,headers:r.heads,rows,file:'HIDRANDINA_'+mod+'_'+state.report+'.xlsx'}}
-async function buildExcel(){const v=reportPayload();if(typeof hdExcelPrepararBlob_!=='function')throw Error('No se cargó el generador Excel.');return {info:v,blob:await hdExcelPrepararBlob_(v.name,v.mod,v.headers,v.rows)}}
-function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
-// REV31: preparar el archivo al pulsar Consultar. El selector nativo de compartir
-// exige una pulsación directa del usuario; no debe esperarse un await previo.
-function reportFile(prepared){return new File([prepared.blob],prepared.info.file,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});}
-function nativeShareFile(prepared,channel){
- const file=reportFile(prepared);
- if(!(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})))return false;
- let promise;
- try{promise=navigator.share({files:[file],title:'HIDRANDINA — '+prepared.info.name,text:'Reporte Excel — '+prepared.info.mod});}
- catch(error){$('hdNumStatus').textContent='No se pudo abrir Compartir: '+error.message;return true;}
- $('hdNumStatus').textContent='Selecciona '+(channel==='mail'?'tu aplicación de correo':'WhatsApp')+' y confirma el envío del documento Excel.';
- promise.then(()=>{$('hdNumStatus').textContent='Se cerró la opción Compartir. Comprueba el envío en la aplicación seleccionada.';}).catch(error=>{
-  $('hdNumStatus').textContent=error.name==='AbortError'?'Compartir cancelado.':'No se pudo compartir: '+error.message;
- });
- return true;
-}
-function exportReport(mode){
- const status=$('hdNumStatus');
- const prepared=state.prepared;
- if(!prepared){status.textContent='Primero pulsa Consultar y espera a que el Excel esté listo.';return;}
- const {info,blob}=prepared;
- if(mode==='excel'){saveBlob(blob,info.file);status.textContent='Se inició la descarga del Excel.';hdAviso171_('Reporte de indicadores generado satisfactoriamente.','success','Descarga iniciada.');return;}
- // En móviles compatibles, Web Share permite entregar un archivo REAL a Correo o WhatsApp.
- // El usuario selecciona la aplicación y el destinatario; nunca se envía automáticamente.
- if(nativeShareFile(prepared,mode))return;
- // En PC, mailto: y WhatsApp Web no permiten adjuntar archivos automáticamente.
- // Descargar antes de abrir la aplicación garantiza que el Excel esté disponible.
- if(mode==='mail'){
-  saveBlob(blob,info.file);
-  const subject='HIDRANDINA — '+info.name;
-  const body='Adjuntar el archivo Excel descargado: '+info.file+'\n\nReporte de '+info.mod+'.';
-  const uri='mailto:?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
-  status.textContent='Excel descargado. Se abrirá tu correo predeterminado; adjunta el archivo '+info.file+' desde Descargas antes de enviar.';
-  window.location.href=uri;
-  return;
- }
- if(mode==='whatsapp'){
-  saveBlob(blob,info.file);
-  status.textContent='Excel descargado. Se abrirá WhatsApp Web; selecciona el chat y adjunta '+info.file+' desde Descargas.';
-  window.open('https://web.whatsapp.com/','_blank','noopener,noreferrer');
-  status.textContent+=' Si no se abre WhatsApp Web, permite ventanas emergentes.';
- }
-}
-
-window.HDNumReports={mount,run,refreshTypes,refreshFields,clearOutput};
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
-})();
-
-</script>
+<link rel="stylesheet" href="./reportes-gerenciales.css?v=RG1">
+<script src="./reportes-gerenciales.js?v=RG1"></script>
 
 <!-- REV137: Catálogos de Ampliaciones administrados desde Menu A:K; K exclusivo OM5. -->
 <script>

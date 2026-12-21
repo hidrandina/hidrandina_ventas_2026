@@ -1,0 +1,89 @@
+/* DUKE — estilos exclusivos de Reportes gerenciales */
+#tab-reportes{padding:0;min-width:0;max-width:100%;background:transparent}
+#hdNumMount{--rg-blue:#1558ab;--rg-ink:#102f54;--rg-line:#d5e1ee;--rg-light:#f2f7fd;min-width:0;color:var(--rg-ink);line-height:1.45;font-size:14px;container-type:inline-size}
+#hdNumMount *{box-sizing:border-box}
+#hdNumMount [hidden]{display:none!important}
+#hdNumMount :is(button,select,input){font:inherit;color:inherit}
+#hdNumMount h2,#hdNumMount h3,#hdNumMount p{margin:0;overflow-wrap:anywhere;line-height:1.35}
+#hdNumMount h2{font-size:clamp(20px,2vw,26px);letter-spacing:-.5px;font-weight:800;color:white}
+#hdNumMount h3{font-size:18px;letter-spacing:-.25px;font-weight:800;color:var(--rg-ink)}
+#hdNumMount .rg-panel{min-width:0;max-width:100%;overflow:hidden;scroll-margin-top:14px;background:white;border:1px solid var(--rg-line);border-radius:15px;box-shadow:0 4px 15px #19396009;margin:0 0 18px}
+#hdNumMount :is(.rg-row,.rg-banner,.rg-tools,.rg-inline){display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#hdNumMount :is(.rg-row,.rg-banner){justify-content:space-between}
+#hdNumMount .rg-banner{padding:18px 22px;color:white;background:linear-gradient(110deg,#0b2b60,#1457a3);gap:16px}
+#hdNumMount .rg-banner>div{flex:1 1 330px}
+#hdNumMount .rg-banner label{flex:0 1 265px;max-width:100%;color:#e1edff}
+#hdNumMount .rg-cap{display:flex;gap:8px;align-items:center;font-size:12px;letter-spacing:1.1px;text-transform:uppercase;font-weight:700;color:var(--rg-blue);margin-bottom:5px}
+#hdNumMount .rg-banner .rg-cap{color:#c6e3ff}
+#hdNumMount :is(.rg-pad,#rgFilters){padding:18px 22px}
+#hdNumMount .rg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:12px 0}
+#hdNumMount :is(.rg-Documentos,.rg-checks:has(fieldset:nth-child(4))){grid-template-columns:repeat(4,minmax(0,1fr))}
+#hdNumMount :is(label,legend){min-width:0;font-size:13px;font-weight:700;line-height:1.4}
+#hdNumMount :is(select,input[type=date]){display:block;width:100%;max-width:100%;min-width:0;min-height:43px;padding:9px 11px;background:#fff;border:1px solid #bdcfe1;border-radius:8px;color:var(--rg-ink);font-weight:550;font-size:14px;margin:6px 0 0;cursor:pointer}
+#hdNumMount :is(button,select,input):focus-visible{outline:3px solid #62acf6;outline-offset:-2px}
+#hdNumMount :is(select,input):disabled{background:#f4f7fa;color:#66788b;cursor:default}
+#hdNumMount .rg-inline select{width:auto;max-width:100%;margin:0}
+#hdNumMount .rg-muted,#hdNumMount .rg-foot{font-size:13px;line-height:1.5;color:#516986;overflow-wrap:anywhere}
+#hdNumMount .rg-muted:empty{display:none}
+#hdNumMount #rgHint{margin:10px 0 13px;padding-bottom:15px;border-bottom:1px solid var(--rg-line)}
+#hdNumMount .rg-checks{align-items:stretch;margin-bottom:17px}
+#hdNumMount fieldset{padding:6px 10px 9px;margin:0;min-width:0;border:1px solid var(--rg-line);border-radius:10px;background:#f8fbff}
+#hdNumMount legend{color:#103d75;margin:0 2px;padding:0 5px;max-width:100%}
+#hdNumMount fieldset label{display:flex;align-items:center;gap:9px;font-weight:500;min-height:32px;padding:5px 7px;border-radius:6px;cursor:pointer;overflow-wrap:anywhere}
+#hdNumMount fieldset label:hover{background:#eaf2fc}
+#hdNumMount fieldset label:has(:checked){background:#e3efff;color:#0a4b99;font-weight:700}
+#hdNumMount input[type=checkbox]{width:17px;height:17px;margin:0;padding:0;accent-color:var(--rg-blue);flex:none;cursor:pointer}
+#hdNumMount .rg-actions{border-top:1px solid var(--rg-line);padding-top:15px}
+#hdNumMount #rgNotice{flex:1 1 255px}
+#hdNumMount .rg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 14px;font-size:14px;font-weight:700;line-height:1.3;color:#174678;border:1px solid #b5c7db;background:#fff;border-radius:9px;cursor:pointer}
+#hdNumMount .rg-primary{background:var(--rg-blue);border-color:var(--rg-blue);color:white}
+#hdNumMount .rg-green{background:#137854;border-color:#137854;color:white}
+#hdNumMount .rg-link{border:0;background:none;color:#10589f;text-align:left;font-size:13px;padding:6px 4px}
+#hdNumMount .rg-btn:hover:enabled{filter:brightness(.94)}
+#hdNumMount button:disabled{cursor:wait;opacity:.55}
+#hdNumMount .rg-btn.rg-busy{background:var(--rg-blue)!important;color:white!important;opacity:1}
+#hdNumMount .rg-spin{width:16px;height:16px;border-radius:50%;border:2px solid #ffffff55;border-top-color:white;animation:rg-rotate .65s linear infinite}
+@keyframes rg-rotate{to{transform:rotate(360deg)}}
+#hdNumMount .rg-excel{margin:13px 0 10px;justify-content:flex-start}
+#hdNumMount :is(#rgShare,#rgDetailNotice){padding:9px 12px;background:#eef6ff;border-radius:7px;margin:10px 0}
+#hdNumMount .rg-error{color:#aa3324;font-weight:650}
+#hdNumMount .rg-foot{padding:14px 22px;border-top:1px solid var(--rg-line)}
+#hdNumMount .rg-scroll{max-height:60vh;overflow:auto;max-width:100%;position:relative;isolation:isolate;overscroll-behavior-x:contain}
+#hdNumMount table{display:table;table-layout:auto;width:100%;border-collapse:separate;border-spacing:0;text-align:left;font-size:13px;line-height:1.35;color:#152f4b;font-variant-numeric:tabular-nums}
+#hdNumMount :is(td,th){border:0;border-bottom:1px solid var(--rg-line);border-right:1px solid #e0e8f1;padding:10px 11px;text-align:left;vertical-align:middle;background:white;white-space:normal}
+#hdNumMount thead{position:sticky;top:0;z-index:3}
+#hdNumMount thead th{background:#103669;color:white;font-weight:700;border-color:#ffffff30;text-align:center;padding:12px 9px}
+#hdNumMount thead tr+tr th{background:#1c518e;font-size:12px}
+#hdNumMount tbody tr:nth-child(even)>*{background:#f4f8fd}
+#hdNumMount tbody tr:hover>*{background:#e7f2ff}
+#hdNumMount :is(thead tr:first-child,tbody tr)>:first-child{position:sticky;left:0;z-index:1;box-shadow:2px 0 5px #14366710;text-align:left}
+#hdNumMount .rg-matrix tr:first-child>th:first-child,#hdNumMount .rg-matrix tbody th{min-width:146px;max-width:230px;overflow-wrap:anywhere;padding-left:14px}
+#hdNumMount .rg-matrix td{padding:3px;min-width:70px;text-align:center}
+#hdNumMount .rg-matrix .rg-edge{border-left:1px solid #a9c2df}
+#hdNumMount .rg-num{display:block;width:100%;padding:8px 6px;margin:0;background:none;color:#1358a2;font-size:13px;line-height:1.4;font-weight:700;white-space:nowrap;border:0;min-height:35px;border-radius:6px;cursor:pointer}
+#hdNumMount .rg-num.good{color:#087056}
+#hdNumMount .rg-num.bad{color:#ad3523}
+#hdNumMount .rg-num.total{font-weight:800;color:#0c325e}
+#hdNumMount tbody tr.rg-total>*{background:#e0edfc;border-top:2px solid #a3c4e8;font-weight:800}
+#hdNumMount .rg-num:hover,#hdNumMount .rg-num[aria-pressed=true]{background:#1858a6;color:white;text-decoration:underline;text-underline-offset:3px}
+#hdNumMount .rg-jump{margin-top:13px;color:#455f7c;font-size:13px}
+#hdNumMount .rg-data :is(th,td){width:164px;min-width:164px;max-width:260px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}
+#hdNumMount .rg-data td.rg-long{width:260px;min-width:260px}
+#hdNumMount .rg-data tr>:first-child{min-width:64px;width:64px;text-align:center;font-weight:700}
+#hdNumMount .rg-data tr>:first-child:not(:last-child){max-width:160px}
+#hdNumMount:has(.rg-Documentos) .rg-data tr>:first-child{min-width:138px;width:138px;text-align:left}
+@container (max-width: 800px){
+ #hdNumMount .rg-grid,#hdNumMount .rg-grid.rg-Documentos,#hdNumMount .rg-checks:has(fieldset:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hdNumMount .rg-banner label{flex:1 1 220px}
+ #hdNumMount :is(.rg-banner,.rg-pad,#rgFilters,.rg-foot){padding:15px}
+}
+@container (max-width: 520px){
+ #hdNumMount .rg-grid,#hdNumMount .rg-grid.rg-Documentos,#hdNumMount .rg-checks:has(fieldset:nth-child(4)){grid-template-columns:minmax(0,1fr)}
+ #hdNumMount :is(.rg-tools,.rg-inline,.rg-inline select,.rg-excel>.rg-btn){width:100%}
+ #hdNumMount .rg-tools button{flex:1 1 auto}
+ #hdNumMount :is(select,input[type=date]){font-size:16px}
+ #hdNumMount fieldset label{min-height:39px}
+ #hdNumMount .rg-matrix tr:first-child>th:first-child,#hdNumMount .rg-matrix tbody th{min-width:112px;max-width:127px;padding-left:9px}
+ #hdNumMount .rg-num{min-height:42px}
+ #hdNumMount .rg-scroll{max-height:66vh}
+}
