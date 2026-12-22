@@ -1844,6 +1844,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
       <button type="button" id="tab-btn-geo-om5" class="hd-side-item hd-ui222-child" onclick="switchTab('geo-om5')"><i class="fa-solid fa-map-location-dot"></i><span>Línea de tiempo y georreferenciación</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
+      <button type="button" id="tab-btn-adicionales-om5" class="hd-side-item hd-ui222-child" style="margin-left:19px!important;width:calc(100% - 19px)!important;padding-left:24px!important" onclick="switchTab('adicionales-om5')"><i class="fa-solid fa-folder-plus"></i><span>Documentos adicionales</span></button>
       <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden style="margin-left:19px!important;width:calc(100% - 19px)!important;padding-left:24px!important" title="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
       <button type="button" id="tab-btn-informes279" class="hd-side-item" hidden style="margin-left:19px!important;width:calc(100% - 19px)!important;padding-left:24px!important" title="Elaboración de informes"><i class="fa-solid fa-copy"></i><span>Elaboración de informes</span></button>
       <button id="tab-btn-uia" class="tab-btn hd-side-item" onclick="switchTab('uia')"><i class="fa-solid fa-network-wired"></i><span>Ampliaciones UIA</span></button>
@@ -1896,6 +1897,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         <section id="tab-om5" class="hidden hd-ampl-section"></section>
         <section id="tab-geo-om5" class="hidden" aria-label="Línea de tiempo y georreferenciación"></section>
         <section id="tab-informes279" class="hidden" aria-label="Elaboración de informes"></section>
+        <section id="tab-adicionales-om5" class="hidden" aria-label="Documentos adicionales"></section>
         <section id="tab-cartas-om5" class="hidden hd-ampl-section hd-cartas-overlay" aria-label="Emisión de Cartas"><div class="hd-cartas-panel"><div id="hdCartasMount"></div></div></section>
         <section id="tab-uia" class="hidden hd-ampl-section"></section>
         <section id="tab-ocr" class="hidden hd-ampl-section hd-smart-search">
@@ -5874,6 +5876,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if (tabId === 'catalogos' && !window.hdAmplCatReady) hdAmplCatCargar();
             if (tabId === 'dash-ampl') hdMostrarDashboardAmpl();
             if (tabId === 'geo-om5') window.DukeTimeline?.open();
+            if (tabId === 'adicionales-om5') {
+                if (window.DukeAdicionalesOM5) window.DukeAdicionalesOM5.open();
+                else targetSection.textContent = 'No se cargó Documentos adicionales. Actualiza la página.';
+            }
             if (tabId === 'revision-om5') window.HDRevisionOM5?.load();
             if (tabId === 'inspecciones-om5') window.HDInspecciones?.enter('ops');
             if (tabId === 'dash-insp-om5') window.HDInspecciones?.enter('dash');
@@ -7249,7 +7255,7 @@ window.hdNotif191OpenRecord_=async function(n){
 <script src="./notificaciones-ui.js?v=REV221"></script>
 <script src="./observaciones-om5.js?v=GEO304"></script>
 <script src="./bandeja-trabajo.js?v=REV261-1226fbc8d179c2"></script>
-<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#tab-btn-geo-om5,#hdMemoLaunch,#hdCartasOM5Launch){display:none!important}</style>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#tab-btn-geo-om5,#hdMemoLaunch,#tab-btn-adicionales-om5,#hdCartasOM5Launch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=REV215"></script>
 
@@ -7299,7 +7305,8 @@ window.hdNotif191OpenRecord_=async function(n){
 html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
 html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
-<script src="permisos-menu.js?v=GEO304"></script>
+<script src="permisos-menu.js?v=ADOM51"></script>
+<script defer src="./documentos-adicionales.js?v=ADOM51"></script>
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
 
