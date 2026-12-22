@@ -417,7 +417,50 @@ function search(){const mod=activeAmplModule();if(!mod)return;curso=mod;let n=NA
 function valuesOptions(c){let catalog=formSheet267(curso).catalogos||{},map={Modalidad:'A',TipoSuministro:'B',Departamento:'C',Provincia:'D',Distrito:'E',EstadoExpVentas:'F',EstadoInspeccionVentas:'G',EstadoUMD:'H',EstadoCaptacionClientes:'I',UUEE:'J'};let col=map[Object.keys(map).find(x=>key(x)===key(c))];return col?catalog[col]||[]:[];}
 function om5MetradoSoloLectura_(campo){const mod=registro?.mod||curso;return mod==='OM5'&&['redesmt','postesmt','sed','postesbt','redesbt'].includes(key(campo));}
 function om5EstadoInspeccionSoloLectura_(campo){return curso==='OM5'&&!!registro?.id&&key(campo)==='estadoinspeccionventas';}
-function fieldInput(h,value,editable){let date=/^fecha/i.test(key(h)),text=/observac|obs|memo/i.test(key(h)),opts=valuesOptions(h);if(curso==='OM5'&&/^memo(envio|obs)/.test(key(h)))text=false;if(key(h)==='estadoactual'&&curso==='UIA')opts=['Pendiente','Atendido'];const metradoReadonly=om5MetradoSoloLectura_(h);let disabled=editable&&!metradoReadonly&&!om5EstadoInspeccionSoloLectura_(h)?'':'disabled';let val=format(value);
+// Montaje OM5. Consultar solo al abrir la etapa, sin alterar la fila ni los borradores.
+// Al volver a la pestaña se comparte únicamente una petición todavía en curso.
+const memoMontajePendiente=new WeakMap();
+async function consultarMemoMontaje(input,ficha){
+ const id=String(ficha.id||''),session=window.hidraSessionToken;
+ input.readOnly=true;
+ input.setAttribute('aria-readonly','true');
+ input.value='';
+ input.title='Último memorando masivo vigente de Asignación masiva o Documentos adicionales.';
+ if(!id)return;
+ const vigente=()=>registro===ficha&&input.isConnected&&session===window.hidraSessionToken;
+ const grupo=ficha.drafts;
+ input.placeholder='Consultando memorando…';
+ input.setAttribute('aria-busy','true');
+ let pendiente=memoMontajePendiente.get(grupo);
+ if(!pendiente||pendiente.id!==id||pendiente.session!==session){
+  pendiente={id,session,peticion:api('amplMemoRead',{vista:'montajeVigente',expedienteId:id})};
+  memoMontajePendiente.set(grupo,pendiente);
+ }
+ try{
+  const data=await pendiente.peticion;
+  if(!vigente())return;
+  if(!data?.success||data.expedienteId!==id||typeof data.memoMasivo!=='string')
+   throw Error('No se recibió el memorando del expediente.');
+  input.placeholder='';
+  input.value=data.memoMasivo;
+  if(input.value)input.title=input.value;
+ }catch(e){
+  if(!vigente())return;
+  input.placeholder='No se pudo consultar el memorando';
+  const retry=document.createElement('button');
+  retry.type='button';
+  retry.textContent='Reintentar consulta';
+  retry.onclick=()=>{retry.remove();if(vigente())consultarMemoMontaje(input,ficha);};
+  input.after(retry);
+ }finally{
+  if(memoMontajePendiente.get(grupo)===pendiente)memoMontajePendiente.delete(grupo);
+  input.removeAttribute('aria-busy');
+ }
+}
+function fieldInput(h,value,editable){
+ if(curso==='OM5'&&key(h)==='memoenviogtmasivo')
+  return `<input data-k="${safe(h)}" type="text" readonly aria-readonly="true" autocomplete="off" ${editable?'':'disabled'} value="">`;
+ let date=/^fecha/i.test(key(h)),text=/observac|obs|memo/i.test(key(h)),opts=valuesOptions(h);if(curso==='OM5'&&/^memo(envio|obs)/.test(key(h)))text=false;if(key(h)==='estadoactual'&&curso==='UIA')opts=['Pendiente','Atendido'];const metradoReadonly=om5MetradoSoloLectura_(h);let disabled=editable&&!metradoReadonly&&!om5EstadoInspeccionSoloLectura_(h)?'':'disabled';let val=format(value);
  if(date&&/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(val)){
   const [dd,mm,yyyy]=val.split('/');val=yyyy+'-'+mm.padStart(2,'0')+'-'+dd.padStart(2,'0');
  }
@@ -744,11 +787,9 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
   });
  }
 
- // REV269. El número corresponde al expediente. Elegir una modalidad en Revisión
- // no debe copiar el memorando de otro expediente ni anticipar un avance de Montaje.
  if(curso==='OM5'&&stage===3){
   const ay=[...ui.querySelectorAll('[data-k]')].find(el=>key(el.dataset.k)==='memoenviogtmasivo');
-  if(ay){ay.readOnly=true;ay.title='Memorando del expediente. Se actualiza desde la asignación de memorandos masivos.';}
+  if(ay)consultarMemoMontaje(ay,registro);
  }
  if(stage===0||curso==='UIA'){docs('sol',editable);if(curso==='OM5')docs('res',editable);}
  if(isNewOM5Entry&&editable){
