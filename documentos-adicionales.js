@@ -5,7 +5,7 @@ window.DukeAdicionalesOM5=(()=>{
  const scope=host.attachShadow({mode:'open'});
  const style=document.createElement('link');
  style.rel='stylesheet';
- style.href=new URL('./documentos-adicionales.css?v=ADOM51',document.currentScript.src).href;
+ style.href=new URL('./documentos-adicionales.css?v=ADOM52',document.currentScript.src).href;
  const root=document.createElement('div');
  scope.append(style,root);
  const $=id=>scope.getElementById(id);
@@ -25,7 +25,7 @@ window.DukeAdicionalesOM5=(()=>{
 <label>Responsable<input id="owner" list="ownerOpts" placeholder="Todos" autocomplete="off"><datalist id="ownerOpts"></datalist></label><label>Registro de adicionales<select id="available"><option value="">Todos</option><option value="yes">Algún cupo completo</option><option value="no">Ningún cupo completo</option></select></label></div>
 <div class="row filterActions"><p id="searchStatus" role="status"></p><div class="tools"><button type="reset" data-icon="erase">Limpiar</button><button class="primary" id="search" data-icon="search">Consultar</button></div></div></form>
 <div class="card"><div class="row tablehead"><div class="blocktitle"><h2>Bandeja de expedientes</h2><span class="count" id="count">0</span></div><small id="range"></small><button id="refresh" type="button" hidden>Actualizar</button></div>
-<div class="scroller"><table aria-label="Expedientes OM5"><thead><tr><th>Ítem</th><th>Solicitud</th><th>Sector / Solicitante</th><th>Etapa actual</th><th>Estado</th><th>Acción</th></tr></thead><tbody id="results"></tbody></table><div id="empty" class="empty" hidden>Pulsa Consultar para ver los expedientes.</div></div>
+<div class="scroller"><table aria-label="Expedientes OM5"><thead><tr><th>Ítem</th><th>Solicitud</th><th>Sector / Solicitante</th><th>Etapa actual</th><th>Estado</th><th scope="col" class="letter-total">N.º de cartas</th><th>Acción</th></tr></thead><tbody id="results"></tbody></table><div id="empty" class="empty" hidden>Pulsa Consultar para ver los expedientes.</div></div>
 <div class="row foot" id="pager" hidden><span id="pages"></span><div class="tools"><button id="prev">Anterior</button><button class="primary" id="next">Siguiente</button></div></div>
 </div></section>
 <section id="history" hidden>
@@ -184,6 +184,9 @@ function search(force){
  if(items&&!force){applyFilters();return}
  task($(force?'refresh':'search'),async t=>{
    const res=await call('listar',{},t);
+   if(res.items.some(c=>!Number.isInteger(c.totalCartas)||c.totalCartas<0)){
+     throw Error('Para ver el número de cartas, actualiza HD_DocumentosAdicionales.gs e implementa la nueva versión de Apps Script.');
+   }
    return ()=>{items=res.items;options();$('refresh').hidden=false;applyFilters()};
  },$('searchStatus'));
 }
@@ -211,6 +214,7 @@ function inbox(){
  $('pages').textContent=`Página ${page+1} de ${Math.ceil(hits.length/size)}`;
  $('results').innerHTML=rows.map((c,j)=>`<tr data-pos="${pos+j}"><td>${esc(c.item||pos+j+1)}</td><td class="tight">${c.sol.map(esc).join('<br>')||'—'}</td>
  <td class="wraptext"><strong>${esc(c.sector||'Sin sector')}</strong><small>${esc(c.party)}</small></td><td>${esc(c.stage)}</td><td>${badge(c.state)}</td>
+ <td class="letter-total"><span class="letter-amount${c.totalCartas===0?' empty-count':''}">${c.totalCartas}</span><span class="letter-label">${c.totalCartas===1?'carta':'cartas'}</span></td>
  <td><button class="primary" aria-label="Ver cartas de ${esc(c.sector)}">${icon('eye')}Ver cartas</button></td></tr>`).join('');
 }
 function detail(c,button){
@@ -230,6 +234,8 @@ function detail(c,button){
 function update(res,txt){
  if($('dialog').open)$('dialog').close();
  selected.used=res.used;selected.docs=res.docs.slice().sort(compare);
+ // Actualizar la misma fila de la bandeja aun si el historial está filtrado.
+ selected.totalCartas=selected.docs.length;
  $('filterType').value='';message($('notice'),txt);
  letters();host.scrollIntoView({block:'start'});
 }

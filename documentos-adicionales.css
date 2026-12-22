@@ -119,3 +119,23 @@ dialog::backdrop{backdrop-filter:none}
 @container (max-width:1070px){td,th{padding:12px 9px}td:first-child,th:first-child{padding-left:10px}td:last-child,th:last-child{padding-right:10px}.wrap{padding:14px 8px}td.wraptext{min-width:132px}#letters th{white-space:normal}}
 @container (max-width:780px){td,td:first-child,td:last-child{padding:0}td.wraptext{min-width:0}#letters td:last-child{min-width:0}#letters td:nth-child(3){max-width:none}.wrap{padding:12px 3px}.casebar h2{font-size:19px}.heading button{padding:8px}.filterActions>.tools{margin-left:0}.grid input,.grid select{font-size:16px}}
 @media(max-width:650px){dialog .pair{grid-template-columns:1fr}dialog .slot{flex-wrap:wrap}dialog .slot .option{display:flex;width:100%;flex-wrap:wrap}dialog .pad{padding:14px}dialog .foot{padding:12px;gap:7px}dialog .head{padding:14px}.fieldlist{gap:11px}}
+
+/* Bandeja OM5: total de documentos vigentes en el historial de cada expediente. */
+#results tr[data-pos]{cursor:pointer}
+.letter-total{text-align:center;white-space:nowrap}
+.letter-amount{display:inline-block;min-width:32px;padding:4px 8px;border-radius:7px;font-weight:700;line-height:1.4;font-variant-numeric:tabular-nums;color:#154f90;background:#e6f1fc}
+.letter-amount.empty-count{color:#52667b;background:#edf1f6}
+.letter-label{display:none}
+@container (min-width:781px){
+ .letter-total{width:1%;padding-inline:9px}
+ #results td:last-child{width:1%}
+}
+@container (min-width:781px) and (max-width:950px){
+ th.letter-total{white-space:normal;min-width:69px}
+ #results td.wraptext{min-width:116px}
+ #results .primary{padding-inline:9px}
+}
+@container (max-width:780px){
+ #results .letter-total{display:inline-flex;align-items:center;gap:6px}
+ .letter-label{display:inline;font-size:13px;font-weight:600;color:var(--muted)}
+}
