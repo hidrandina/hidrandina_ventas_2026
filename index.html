@@ -6795,7 +6795,9 @@ document.addEventListener('DOMContentLoaded',init);
   }
   document.querySelectorAll('#tab-dash-ampl [data-da-mod]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.daMod===mod)));
   $('hdDaModalidad').disabled=mod==='UIA';
+  delete stores[mod];
   clearResults();
+  return applyFilters($('hdDaApply'),false,true);
  }
  function leave(){
   ++runId;finish();stores={};clearResults();
@@ -6811,9 +6813,9 @@ document.addEventListener('DOMContentLoaded',init);
    requestAnimationFrame(()=>{clearTimeout(fallback);setTimeout(resolve,0);});
   });
  }
- async function applyFilters(button,reset){
+ async function applyFilters(button,reset,onlyOptions=false){
   if(pending||!window.hidraSessionToken||!hdPuedeModulo_(mod)||$('tab-dash-ampl').classList.contains('hidden'))return;
-  if(reset)for(const id of filterIds)$(id).value='';
+  if(reset)return changeSource(mod);
   if($('hdDaStart').value&&$('hdDaEnd').value&&$('hdDaStart').value>$('hdDaEnd').value){
    $('hdDashEstado').textContent='La fecha inicial no puede superar la fecha final.';return;
   }
@@ -6827,9 +6829,21 @@ document.addEventListener('DOMContentLoaded',init);
   button.innerHTML='<span class="hd-da-spin" aria-hidden="true"></span>Procesando...';
   clearResults();
   try{
+   if(onlyOptions){
+    $('hdDashEstado').textContent='Cargando filtros…';
+    const res=await window.postGateway({action:'amplRead',modulo:side,vista:'filtrosPanel'},110000);
+    if(!current())return;
+    const pairs=[['hdDaDept','Departamento'],['hdDaProv','Provincia'],['hdDaDist','Distrito']];
+    if(side==='OM5')pairs.push(['hdDaModalidad','Modalidad']);
+    if(!res?.success||res.modulo!==side||res.consulta!=='filtrosPanel'||pairs.some(([,k])=>!Array.isArray(res.filtros?.[k])))
+     throw Error(res?.message||'Verifica la implementación de Apps Script para cargar los filtros.');
+    for(const [id,k] of pairs)options(id,res.filtros[k]);
+    $('hdDashEstado').textContent='Pulsa Aplicar filtros para consultar los indicadores.';
+    return;
+   }
    // Los filtros de la misma vista trabajan sobre la última lista. Restablecer la renueva.
    const previous=stores[side];
-   if(reset||!previous){
+   if(!previous){
     const res=await window.postGateway({action:'amplRead',modulo:side,vista:'lista'},110000);
     if(!current())return;
     if(!res?.success||res.modulo!==side||!Array.isArray(res.registros)||res.registros.some(Array.isArray))
@@ -7237,7 +7251,7 @@ document.addEventListener('DOMContentLoaded',init);
 @media(max-width:650px){[data-hdi-root] .hdp275-name{flex-basis:100%}[data-hdi-root] .hdp275 .hdi-btn{flex:1 1 auto}}
 </style>
 <script src="./plano-electrico-om5.js?v=REV275"></script>
-<script src="./inspecciones-om5.js?v=GEO304"></script>
+<script src="./inspecciones-om5.js?v=ae822911e449"></script>
 <script defer src="./consulta-informes-om5.js?v=GEO304"></script>
 <link rel="stylesheet" href="./campo-om5.css?v=REV222">
 <script src="./campo-om5.js?v=GEO304" defer></script>

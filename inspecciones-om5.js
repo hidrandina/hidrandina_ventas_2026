@@ -781,9 +781,9 @@ function dashStatus(text,error=false){
 function prepareDash(){
  $('hdiDashBody')?.removeAttribute('aria-busy');
  dashRequest=null;dashResult=null;filters.dash=dashDefaults();
- if(dashOptions?.session!==token())dashOptions=null;
+ dashOptions=null;
  render();
- dashStatus('Pulsa Aplicar filtros para consultar los indicadores.');
+ return applyDash(false,true);
 }
 function dashCatalog(r){
  const sorted=values=>Array.from(new Set(values.filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es')).map(v=>[v,v]);
@@ -837,9 +837,9 @@ function renderDash(){
   panel('05 · Productividad por responsable','<p class="hdi-muted">Personal con asignaciones: '+people.length+'.</p>'+
    dashSummaryTable(['Ítem','Responsable','Asignados','Atendidos','Pendientes','Por revisar','Vencidos','A tiempo','Con atraso','Avance','Cumplimiento'],rows));
 }
-async function applyDash(clear){
+async function applyDash(clear,onlyOptions=false){
  if(activePage!=='dash'||!supervisor()||!token()||dashRequest)return;
- if(clear){prepareDash();return;}
+ if(clear)return prepareDash();
  const f={...dashDefaults(),from:$('hdiDashFrom').value,to:$('hdiDashTo').value,
   mode:$('hdiDashMode').value,unit:$('hdiDashUnit').value,scopePerson:$('hdiDashScopePerson').value};
  if(f.from&&f.to&&f.from>f.to){dashStatus('La fecha de inicio no puede ser posterior a la fecha de fin.',true);return;}
@@ -851,6 +851,17 @@ async function applyDash(clear){
  for(const control of locked)control.disabled=true;
  container.setAttribute('aria-busy','true');dashStatus('');
  try{
+  if(onlyOptions){
+   dashStatus('Cargando filtros…');
+   const r=await window.postGateway({action:'amplRead',modulo:'OM5',vista:'filtrosPanel',panel:'inspecciones'},120000);
+   if(!current())return;
+   if(!r?.success||r.consulta!=='filtrosPanel'||!Array.isArray(r.personal)||!Array.isArray(r.modalidades)||!Array.isArray(r.unidades))
+    throw Error(r?.message||'No se pudieron cargar los filtros. Verifica la implementación de Apps Script.');
+   dashOptions=dashCatalog({...r,asignaciones:[]});
+   render();
+   dashStatus('Pulsa Aplicar filtros para consultar los indicadores.');
+   return;
+  }
   const r=await window.postGateway({action:'amplInspReadProcess',
    datos:JSON.stringify({process:'super',supervisionOM5:'S253',consulta:'indicadores'})},120000);
   if(!current())return;
