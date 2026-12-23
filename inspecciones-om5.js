@@ -829,7 +829,7 @@ function renderDash(){
  const percent=(n,d)=>d?(100*(n/d)).toFixed(1)+'%':'—';
  function line(i,name,c){
    return row([esc(i),'<b>'+esc(name)+'</b>',...['all','done','pending','review','late','timely','delayed'].map(k=>String(c[k])),
-   percent(c.done,c.all),percent(c.timely,c.done)]);
+   percent(c.done,c.all)]);
  }
  const rows=people.map(([id,n],i)=>line(i+1,n,by.get(id)));
  rows.push(line('','TOTAL',total).replace('<tr>','<tr class="hdi176-total">'));
@@ -837,7 +837,7 @@ function renderDash(){
   block('03 · Control de plazos pendientes',['within','near','today','late'])+
   block('04 · Resultados de atención',['timely','delayed'],'hdi176-results')+
   panel('05 · Productividad por responsable','<p class="hdi-muted">Personal con asignaciones: '+people.length+'.</p>'+
-   dashSummaryTable(['Ítem','Responsable','Asignados','Atendidos','Pendientes','Por revisar','Vencidos','A tiempo','Con atraso','Avance','Cumplimiento'],rows));
+   dashSummaryTable(['Ítem','Responsable','Asignados','Atendidos','Pendientes','Por revisar','Vencidos','A tiempo','Con atraso','Avance'],rows));
 }
 async function applyDash(clear,onlyOptions=false){
  if(activePage!=='dash'||!canDash()||!token()||dashRequest)return;
