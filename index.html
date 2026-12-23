@@ -2155,6 +2155,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 <div id="duDoc">
 <style>
 #duDoc{color:#112f56;font-size:14px;min-width:0}
+#duDoc [hidden]{display:none!important}
+#duDoc button:disabled{opacity:.55;cursor:wait}
 #duDoc .box{margin-top:17px;background:white;border-radius:16px;border:1px solid #d8e3f0;overflow:hidden;box-shadow:0 4px 12px #18376606}
 #duDoc .line{display:flex;justify-content:space-between;align-items:center;padding:17px;gap:10px;flex-wrap:wrap}
 #duDoc h3{font-size:17px;font-weight:800}
@@ -2177,11 +2179,12 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 #duDoc #duList td{padding-block:13px}
 #duDoc #duList td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:155px}
 </style>
-<p id="duAlert" role="status"></p>
-<div class="box"><div class="line"><h3>Estado de los trámites</h3><div><button type="button" id="duPerson">Por responsable</button> <button type="button" id="duOrigin">Por origen</button></div></div>
-<div class="flow"><table aria-label="Resumen de trámites"><thead id="duHead"></thead><tbody id="duBody"></tbody><tfoot id="duFoot"></tfoot></table></div>
-<p>Selecciona una cifra para ver el detalle. Las fechas filtran por ingreso. El atraso se calcula en días calendario.</p></div>
-<div class="box" id="duDetail"><div class="line"><h3 id="duTitle"></h3><button type="button" id="duAll">Ver todos los filtrados</button></div>
+<p id="duAlert" hidden role="status"></p>
+<div class="box"><div class="line"><h3>Estado de los trámites</h3><div><button type="button" id="duPerson" aria-pressed="false" disabled onclick="duConsultarDocs_('p')">Por responsable</button> <button type="button" id="duOrigin" aria-pressed="false" disabled onclick="duConsultarDocs_('o')">Por origen</button></div></div>
+<p id="duHint" role="status">Selecciona «Por responsable» o «Por origen» para consultar los resultados.</p>
+<div id="duSummary" hidden><div class="flow"><table aria-label="Resumen de trámites"><thead id="duHead"></thead><tbody id="duBody"></tbody><tfoot id="duFoot"></tfoot></table></div>
+<p>Selecciona una cifra para ver el detalle. Las fechas filtran por ingreso. El atraso se calcula en días calendario.</p></div></div>
+<div class="box" id="duDetail" hidden><div class="line"><h3 id="duTitle"></h3><button type="button" id="duAll">Ver todos los filtrados</button></div>
 <div class="flow"><table aria-label="Detalle de documentos"><thead><tr><th>Documento</th><th>Responsable</th><th>Origen</th><th>Ingreso</th><th>Vencimiento</th><th>Situación</th></tr></thead><tbody id="duList"></tbody></table></div></div>
 </div>
         </section>
@@ -3229,7 +3232,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function hdSetAuthUI_(estado, mensaje) {
             if (!['login','restore','restore-error','app'].includes(estado)) return;
             if (estado === 'login' && currentUser && window.hidraSessionToken && !hidraCerrandoSesion) return;
-            if(estado==='login'){window.HDInspecciones?.reset();window.hdDaLeave?.();if(document.getElementById('duDoc'))duResumenDocs_([]);}
+            if(estado==='login'){window.HDInspecciones?.reset();window.hdDaLeave?.();if(document.getElementById('duDoc'))duLimpiarDocs_();}
             document.body.dataset.hdAuthState = estado;
             window.HDMenu214?.sync();
             window.HDFirmas188?.session(estado);
@@ -4174,16 +4177,27 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function filterDocuments() { renderTable(obtenerDocumentosFiltradosActuales()); }
 
         function renderStatsAndCharts() {
-            const docsFiltrados = obtenerDocumentosDashboardFiltrados();
+
             document.getElementById('top-stat-total').innerText = appData.Documentos.length;
             document.getElementById('top-stat-pendiente').innerText = appData.Documentos.filter(d => String(getProp(d, ['Estado', 9])).toLowerCase().includes('pendiente')).length;
             document.getElementById('top-stat-atendido').innerText = appData.Documentos.filter(d => String(getProp(d, ['Estado', 9])).toLowerCase().includes('atendido')).length;
 
-            if(!document.getElementById('tab-dashboard').classList.contains('hidden'))duResumenDocs_(docsFiltrados);
+            if(!document.getElementById('tab-dashboard').classList.contains('hidden'))duLimpiarDocs_();
         }
 
         // Dashboard Documentos. Las agrupaciones solo usan los registros de la consulta vigente.
-        function duResumenDocs_(docs){
+        function duLimpiarDocs_(){
+            const el=id=>document.getElementById('du'+id);
+            for(const id of ['Alert','Summary','Detail'])el(id).hidden=true;
+            for(const id of ['Person','Origin'])el(id).setAttribute('aria-pressed','false');
+            el('Hint').hidden=false;
+            el('Body').closest('table').onclick=null;
+            el('All').onclick=null;
+            for(const id of ['Alert','Head','Body','Foot','Title','List'])el(id).textContent='';
+        }
+        function duConsultarDocs_(group){
+            if(document.getElementById('tab-dashboard').classList.contains('hidden')||document.getElementById('duPerson').disabled)return;
+            const docs=obtenerDocumentosDashboardFiltrados();
             const el=id=>document.getElementById('du'+id);
             const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
             const fmt=s=>s?s.split('-').reverse().join('/'):'—';
@@ -4248,9 +4262,12 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 detail(urgent.length?'Vencidos y por vencer hoy':'Documentos filtrados',urgent.length?urgent:data);
             }
             el('All').onclick=()=>detail('Documentos filtrados',data);
-            el('Person').onclick=()=>summary('p');
-            el('Origin').onclick=()=>summary('o');
-            summary(el('Origin').getAttribute('aria-pressed')==='true'?'o':'p');
+            summary(group);
+            el('Hint').hidden=true;
+            el('Alert').hidden=false;
+            el('Summary').hidden=invalid;
+            el('Detail').hidden=invalid;
+            el('Body').closest('.flow').scrollTop=0;
         }
 
         function renderCharts() { renderStatsAndCharts(); }
@@ -5787,6 +5804,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             // Cambiar primero la vista y el estado visual del menú. La lectura
             // general pendiente se realiza después, sin bloquear la navegación.
             document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+            if(tabId==='dashboard'){
+                duLimpiarDocs_();
+                document.getElementById('duPerson').disabled=document.getElementById('duOrigin').disabled=true;
+            }
             targetSection.classList.remove('hidden');
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 btn.classList.remove('border-blue-600', 'text-blue-600', 'font-extrabold');
@@ -5834,7 +5855,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             }
             if (tabId === 'om5') om5Entrar();
             if (tabId === 'uia') {const ttl=document.querySelector('#tab-uia #amplWorkspace h2');if(ttl)ttl.textContent='AMPLIACIONES UIA';Ampliaciones.enter('UIA');}
-            if (tabId === 'dashboard') renderStatsAndCharts();
+            if (tabId === 'dashboard'){
+                renderStatsAndCharts();
+                document.getElementById('duPerson').disabled=document.getElementById('duOrigin').disabled=false;
+            }
             if (tabId === 'catalogos' || tabId === 'personal') renderCatalogsManagement();
             if (tabId === 'catalogos' && !window.hdAmplCatReady) hdAmplCatCargar();
             if (tabId === 'dash-ampl') hdMostrarDashboardAmpl();
