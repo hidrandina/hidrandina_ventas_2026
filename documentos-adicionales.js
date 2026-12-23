@@ -74,8 +74,10 @@ const types=[
  {name:'Observación de campo',cap:3,section:'Inspección de campo',icon:'clip'},
  {name:'Envío individual a UMD',cap:1,section:'Montaje · Memorando individual a la GT',icon:'mail'},
  {name:'Envío masivo a UMD',cap:4,section:'Memorandos masivos',icon:'copy'},
- {name:'Respuesta al solicitante',section:'Inspección de campo',icon:'mail'}
+ {name:'Memorando Respuesta GC',cap:1,section:'Inspección de campo · Memorando de respuesta al solicitante',icon:'check'}
 ];
+// El orden de presentación es independiente del código de cada tipo guardado.
+const stageOrder=[0,1,4,2,3];
 let session='',gen=0,running=false,items=null,hits=[],page=0,selected=null,editable=false,previousScroll=0;
 const size=20, urls=new Set();
 const valid=t=>t===gen&&!!session&&session===window.hidraSessionToken&&!host.classList.contains('hidden')&&window.HDMenu214?.canTab('adicionales-om5');
@@ -100,7 +102,7 @@ function open(){
  if(!valid(gen)){clear();return}
  root.innerHTML=template;
  root.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
- $('filterType').innerHTML=opt('','Todas las etapas')+types.map((t,i)=>opt(i,t.name)).join('');
+ $('filterType').innerHTML=opt('','Todas las etapas')+stageOrder.map(i=>opt(i,types[i].name)).join('');
  $('dialog').oncancel=e=>{if(running)e.preventDefault()};
  $('dialog').onclose=e=>{if(!e.target.open)e.target.replaceChildren()};
  options();
@@ -132,6 +134,7 @@ async function call(op,params={},t=gen){
  const res=await window.postGateway({action:'hdAdicionalesOM5',op,...params},['crear','editar','archivo'].includes(op)?180000:95000);
  if(!valid(t))throw Error('Se cerró la consulta.');
  if(!res?.success||!Array.isArray(res.caps))throw Error('Verifica la implementación de Documentos adicionales en Apps Script.');
+ if(res.caps[4]!==1)throw Error('Actualiza la implementación de HD_DocumentosAdicionales.gs para habilitar Memorando Respuesta GC.');
  res.caps.forEach((cap,i)=>{if(types[i])types[i].cap=cap});
  editable=res.editable===true;
  return res;
@@ -267,8 +270,8 @@ function choose(){
  if(!selected||!editable)return;
  const c=selected;
  popup('Disponibilidad por etapa',`<div class="pad"><h3>${esc(c.sector)}</h3><p>Solo puedes agregar documentos cuando se completen los cupos de la etapa en OM5.</p>
- ${types.slice(0,4).map((t,i)=>{
- const a=filled(c,i),used=c.used[i],free=t.cap-used;
+ ${stageOrder.map(i=>{
+ const t=types[i],a=filled(c,i),used=c.used[i],free=t.cap-used;
  return `<div class="slot row"><div class="stageIcon">${icon(t.icon)}</div><div class="info"><strong>${t.name}</strong><small>${used} de ${t.cap} en OM5 · ${a?'Cupo completo':free===1?'Queda 1 espacio':'Quedan '+free+' espacios'}</small></div>
  <div class="option"><button data-add="${i}" ${a?'class="primary"':'disabled'}>${icon(a?'plus':'lock')}${a?'Agregar':'Bloqueado'}</button>${a?'':`<button class="plain" data-source="${i}">Ver dónde registrar</button>`}</div></div>`
  }).join('')}
@@ -300,7 +303,7 @@ function edit(i,d){
  <div class="labelbox"><b>${types[i].name}</b>${esc(c.sector)} · ${esc(c.sol.join(' / '))}</div>
  <div class="grid pair"><label>N.º de carta o memorando<input id="number" maxlength="80" required value="${esc(d?.number)}" placeholder="Ej. GC-0890-2026"></label><label>Fecha del documento<input type="date" id="date" required value="${esc(d?.date)}" min="1900-01-01" max="9999-12-31"></label></div>
  <label>Asunto u observación<textarea id="note" maxlength="1600" placeholder="Descripción breve del documento">${esc(d?.note)}</textarea></label>
- <div class="upload"><label for="file">Adjuntar carta</label>
+ <div class="upload"><label for="file">${i===4?'Adjuntar memorando':'Adjuntar carta'}</label>
  <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" hidden>
  <div class="tools"><button type="button" id="pick"></button>
  <button type="button" class="primary" id="seeFile" aria-haspopup="dialog" disabled>${icon('eye')}Ver archivo</button></div>
@@ -333,7 +336,7 @@ function edit(i,d){
   file=picked;updateFile();
  };
  $('seeFile').onclick=()=>{
-  if(file)displayFile(file,{number:$('number').value.trim()||'Sin número',date:$('date').value},true);
+  if(file)displayFile(file,{type:i,number:$('number').value.trim()||'Sin número',date:$('date').value},true);
   else if(previous)preview(d,$('seeFile'),0,true);
  };
  $('editor').onsubmit=e=>{
@@ -393,7 +396,7 @@ function displayFile(file,doc,draft){
  <small>${esc(doc.number)} · ${doc.uploaded?'Carga · ':''}${day(doc.date)} · ${esc(selected.sector)}</small></div>
  <span class="badge">${icon('lock')}${draft?'Vista previa':(doc.ad?'Adicional':'OM5')+' · Solo lectura'}</span></div>
  ${!draft&&doc.note?'<p class="note">'+esc(doc.note)+'</p>':''}<div class="viewfile">${content}</div></div>
- <div class="foot"><a href="${url}" target="_blank" rel="noopener noreferrer">Abrir en otra pestaña</a><a download="${esc(file.name)}" href="${url}">Descargar carta</a>
+ <div class="foot"><a href="${url}" target="_blank" rel="noopener noreferrer">Abrir en otra pestaña</a><a download="${esc(file.name)}" href="${url}">${doc.type===4?'Descargar memorando':'Descargar carta'}</a>
  <button type="button" data-close class="primary">${draft?'Volver al formulario':'Cerrar'}</button></div>`;
  viewer.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>viewer.close());
  const image=viewer.querySelector('.attachment');
