@@ -6726,11 +6726,48 @@ document.addEventListener('DOMContentLoaded',init);
  function kept(rows,m){const start=$('hdDaStart').value,end=$('hdDaEnd').value,modal=$('hdDaModalidad').value,dep=$('hdDaDept').value,pr=$('hdDaProv').value,di=$('hdDaDist').value,q=norm($('hdDaQuery').value);
  return rows.filter(r=>(!modal||m!=='OM5'||get(r,'Modalidad')===modal)&&(!dep||get(r,'Departamento')===dep)&&(!pr||get(r,'Provincia')===pr)&&(!di||get(r,'Distrito')===di)&&ensureDate(r,m,start,end)&&(!q||Object.entries(r).some(([k,v])=>!k.startsWith('__')&&norm(v).includes(q))));}
  function options(id,values){const el=$(id),old=el.value;const first=el.options[0].cloneNode(true);el.replaceChildren(first);[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).forEach(value=>{const op=document.createElement('option');op.value=value;op.textContent=value;el.append(op);});if([...el.options].some(o=>o.value===old))el.value=old;}
- function filterOptions(){
-  const rows=stores[mod]?.registros||[];
-  options('hdDaModalidad',mod==='OM5'?rows.map(r=>get(r,'Modalidad')):[]);
-  for(const [id,key] of [['hdDaDept','Departamento'],['hdDaProv','Provincia'],['hdDaDist','Distrito']])
-   options(id,rows.map(r=>get(r,key)));
+ // Los catálogos son independientes de los expedientes y solo viven durante esta visita.
+ const lists=[['hdDaDept','Departamento'],['hdDaProv','Provincia'],['hdDaDist','Distrito'],['hdDaModalidad','Modalidad']];
+ let visit=null;
+ function renderLists(){
+  const entry=visit[mod],data=entry.data;
+  for(const [id,key] of lists){
+   const el=$(id),applicable=key!=='Modalidad'||mod==='OM5';
+   options(id,applicable&&data?data[key]:[]);
+   el.disabled=!applicable||!data;
+  }
+  $('hdDaApply').disabled=!data;
+  const status=$('hdDashEstado');
+  if(data){
+   status.textContent='Pulsa Aplicar filtros para consultar los indicadores.';
+  }else if(entry.failed){
+   status.textContent='No se pudieron cargar los filtros de '+mod+'. ';
+   const retry=document.createElement('button');
+   retry.type='button';retry.textContent='Reintentar';
+   retry.addEventListener('click',()=>loadLists(visit,mod));
+   status.append(retry);
+  }else{
+   status.textContent='Cargando filtros de '+mod+'…';
+  }
+ }
+ async function loadLists(owner,side){
+  const entry=owner[side];
+  if(entry.loading||entry.data||!hdPuedeModulo_(side))return;
+  entry.loading=true;entry.failed=false;
+  if(mod===side)renderLists();
+  try{
+   const res=await window.postGateway({action:'amplRead',modulo:side,vista:'filtrosPanel'},110000);
+   if(!res?.success||res.modulo!==side||res.consulta!=='filtrosPanel'||
+      lists.some(([,key])=>(key!=='Modalidad'||side==='OM5')&&!Array.isArray(res.filtros?.[key])))
+    throw Error('Respuesta incompleta de filtros.');
+   entry.data=res.filtros;
+  }catch(e){
+   entry.failed=true;
+  }finally{
+   entry.loading=false;
+   if(owner===visit&&owner.session===window.hidraSessionToken&&mod===side&&hdPuedeModulo_(side)&&
+      !$('tab-dash-ampl').classList.contains('hidden'))renderLists();
+  }
  }
  function kpi(title,value,small=''){return '<article class="hd-da-kpi"><p>'+escape(title)+'</p><strong>'+escape(typeof value==='number'?value.toLocaleString('es-PE',{maximumFractionDigits:1}):value)+'</strong><small>'+escape(small)+'</small></article>';}
  function metrics(){const om=filtered.OM5,ui=filtered.UIA;const omCaptar=sum(om,['ClientesCaptar']),omCaptados=sum(om,['ClientesCaptados']);const uiPrev=sum(ui,['N° Clientes','NClientes','NroClientes']),uiCaptados=sum(ui,['Clentes Captados','Clientes Captados','ClientesCaptados']);
@@ -6788,24 +6825,30 @@ document.addEventListener('DOMContentLoaded',init);
   $('hdDaModalidad').disabled=mod==='UIA';
  }
  function changeSource(next){
-  mod=next;
+  if(!visit||pending||!hdPuedeModulo_(next))return;
+  ++runId;mod=next;
   for(const id of filterIds)$(id).value='';
-  for(const key of ['hdDaModalidad','hdDaDept','hdDaProv','hdDaDist']){
-   const sel=$(key);sel.options.length=1;
-  }
   document.querySelectorAll('#tab-dash-ampl [data-da-mod]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.daMod===mod)));
-  $('hdDaModalidad').disabled=mod==='UIA';
   delete stores[mod];
   clearResults();
-  return applyFilters($('hdDaApply'),false,true);
+  renderLists();
  }
  function leave(){
-  ++runId;finish();stores={};clearResults();
+  visit=null;++runId;finish();stores={};clearResults();
   for(const id of filterIds)$(id).value='';
-  for(const id of ['hdDaModalidad','hdDaDept','hdDaProv','hdDaDist'])$(id).options.length=1;
+  for(const [id] of lists)$(id).options.length=1;
  }
  function show(){
-  init();++runId;finish();stores={};changeSource(mod);
+  init();
+  const session=window.hidraSessionToken;
+  if(!session||$('tab-dash-ampl').classList.contains('hidden')||visit?.session===session)return;
+  const allowed=['OM5','UIA'].filter(side=>hdPuedeModulo_(side));
+  if(!allowed.length)return;
+  ++runId;finish();stores={};
+  visit={session,OM5:{},UIA:{}};
+  document.querySelectorAll('#tab-dash-ampl [data-da-mod]').forEach(b=>b.disabled=!allowed.includes(b.dataset.daMod));
+  changeSource(allowed.includes(mod)?mod:allowed[0]);
+  for(const side of allowed)loadLists(visit,side);
  }
  function paint(){
   return new Promise(resolve=>{
@@ -6813,9 +6856,8 @@ document.addEventListener('DOMContentLoaded',init);
    requestAnimationFrame(()=>{clearTimeout(fallback);setTimeout(resolve,0);});
   });
  }
- async function applyFilters(button,reset,onlyOptions=false){
-  if(pending||!window.hidraSessionToken||!hdPuedeModulo_(mod)||$('tab-dash-ampl').classList.contains('hidden'))return;
-  if(reset)return changeSource(mod);
+ async function applyFilters(button){
+  if(pending||!visit?.[mod].data||visit.session!==window.hidraSessionToken||!hdPuedeModulo_(mod)||$('tab-dash-ampl').classList.contains('hidden'))return;
   if($('hdDaStart').value&&$('hdDaEnd').value&&$('hdDaStart').value>$('hdDaEnd').value){
    $('hdDashEstado').textContent='La fecha inicial no puede superar la fecha final.';return;
   }
@@ -6829,19 +6871,7 @@ document.addEventListener('DOMContentLoaded',init);
   button.innerHTML='<span class="hd-da-spin" aria-hidden="true"></span>Procesando...';
   clearResults();
   try{
-   if(onlyOptions){
-    $('hdDashEstado').textContent='Cargando filtros…';
-    const res=await window.postGateway({action:'amplRead',modulo:side,vista:'filtrosPanel'},110000);
-    if(!current())return;
-    const pairs=[['hdDaDept','Departamento'],['hdDaProv','Provincia'],['hdDaDist','Distrito']];
-    if(side==='OM5')pairs.push(['hdDaModalidad','Modalidad']);
-    if(!res?.success||res.modulo!==side||res.consulta!=='filtrosPanel'||pairs.some(([,k])=>!Array.isArray(res.filtros?.[k])))
-     throw Error(res?.message||'Verifica la implementación de Apps Script para cargar los filtros.');
-    for(const [id,k] of pairs)options(id,res.filtros[k]);
-    $('hdDashEstado').textContent='Pulsa Aplicar filtros para consultar los indicadores.';
-    return;
-   }
-   // Los filtros de la misma vista trabajan sobre la última lista. Restablecer la renueva.
+   // Los criterios posteriores se aplican a la lista de esta consulta hasta restablecer o cambiar de módulo.
    const previous=stores[side];
    if(!previous){
     const res=await window.postGateway({action:'amplRead',modulo:side,vista:'lista'},110000);
@@ -6849,10 +6879,8 @@ document.addEventListener('DOMContentLoaded',init);
     if(!res?.success||res.modulo!==side||!Array.isArray(res.registros)||res.registros.some(Array.isArray))
      throw Error(res?.message||'No se recibió una lista válida para '+side+'.');
     stores[side]={...res,registros:res.registros.filter(r=>!['anulado','anulada'].includes(canon(get(r,side==='OM5'?'EstadoExpVentas':'Estado Actual'))))};
-    filterOptions();
    }else{
     await paint();if(!current())return;
-    if($('hdDaDept').options.length===1)filterOptions();
    }
    repaint();lockOutput(!filtered[side].length);
   }catch(e){
@@ -6869,8 +6897,8 @@ document.addEventListener('DOMContentLoaded',init);
   document.querySelectorAll('#tab-dash-ampl [data-da-mod]').forEach(b=>b.addEventListener('click',()=>{
    if(!pending&&mod!==b.dataset.daMod)changeSource(b.dataset.daMod);
   }));
-  $('hdDaApply').addEventListener('click',e=>applyFilters(e.currentTarget,false));
-  $('hdDaReset').addEventListener('click',e=>applyFilters(e.currentTarget,true));
+  $('hdDaApply').addEventListener('click',e=>applyFilters(e.currentTarget));
+  $('hdDaReset').addEventListener('click',()=>changeSource(mod));
   $('hdDaExcel').addEventListener('click',excel);
   $('hdDaPrint').addEventListener('click',printReport);
   $('hdDaWa').addEventListener('click',whatsapp);
