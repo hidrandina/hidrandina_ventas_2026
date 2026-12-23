@@ -3,9 +3,11 @@
 (function(){'use strict';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const normalize=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+const normalize=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/\s+/g,' ');
+const isGroup=v=>/^(?:paquete|ampliacion)(?![a-z])/.test(normalize(v));
+const modeOf=r=>String(r.Modalidad||r.modalidad||'').trim();
 const api=(action,data={})=>window.postGateway({action,...data},110000);
-let memos=[],items=[],selection=new Set(),modalOpen=false,editId='',busy=false,pdfUrl=null,localPdfUrl=null,serverReady=false;
+let memos=[],items=[],modalOpen=false,editId='',busy=false,pdfUrl=null,localPdfUrl=null,serverReady=false;
 const role=()=>{try{const u=(typeof currentUser!=='undefined'?currentUser:window.currentUser);return String(u?.tipo||u?.rol||'').trim()}catch(_){return ''}};
 const mayEdit=()=>['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(role());
 // Revalidar los permisos al abrir el módulo: durante DOMContentLoaded la sesión puede no estar restaurada.
@@ -13,11 +15,10 @@ function syncReadOnly211(){
  const allowed=mayEdit(),modal=$('hdMemoModal');if(!modal)return;
  modal.classList.toggle('hd-memo-readonly211',!allowed);
  $('hdMemoReadOnly211').hidden=allowed;
- if(!allowed)selection.clear();
- for(const id of ['hdMemoNumber','hdMemoDate','hdMemoSubject','hdMemoPdf','hdMemoCamera','hdMemoLocalOpen','hdMemoAll','hdMemoNone','hdMemoNew']){const el=$(id);if(el)el.disabled=!allowed;}
+ for(const id of ['hdMemoNumber','hdMemoDate','hdMemoSubject','hdMemoPdf','hdMemoCamera','hdMemoLocalOpen','hdMemoNew']){const el=$(id);if(el)el.disabled=!allowed;}
  const save=$('hdMemoSave');if(save)save.disabled=busy||!allowed;
- const heading=$('hdMemoSectionSelect');heading.textContent=allowed?'Seleccionar expedientes':'Consulta de expedientes';
- heading.nextElementSibling.textContent=allowed?'Escoge la modalidad y los registros destinatarios del memorando.':'Escoge la modalidad para consultar los expedientes y sus memorandos.';
+ const heading=$('hdMemoSectionSelect');heading.textContent=allowed?'Seleccionar modalidad':'Consulta de expedientes';
+ heading.nextElementSibling.textContent=allowed?'El memorando incluirá todos los expedientes del paquete o ampliación.':'Escoge la modalidad para consultar los expedientes y sus memorandos.';
  const hist=$('hdMemoSectionHistory');hist.previousElementSibling.textContent=allowed?'03':'02';
 }
 function syncNewButton(){const b=$('hdMemoNew');if(!b)return;const allowed=mayEdit();b.disabled=!allowed;b.title=allowed?'Preparar un memorando nuevo':'Tu perfil solo permite consultar memorandos';}
@@ -26,11 +27,11 @@ const aviso171=(m,t='info',d='')=>{if(typeof window.hdAviso171_==='function')win
 function alertBox(message,type='info'){
  const el=$('hdMemoStatus');if(!el)return;el.textContent=message;el.dataset.kind=type;
 }
-function setBusy(value){busy=value;const b=$('hdMemoSave');if(b){b.disabled=value||!mayEdit();b.textContent=value?'Guardando memorando…':(editId?'Guardar cambios del memorando':'Grabar memorando para seleccionados');}const d=$('hdMemoDelete');if(d)d.disabled=value||!mayEdit();}
+function setBusy(value){busy=value;$('hdMemoModalidad').disabled=value;const b=$('hdMemoSave');if(b){b.disabled=value||!mayEdit();b.textContent=value?'Guardando memorando…':(editId?'Guardar cambios del memorando':'Grabar memorando para todo el grupo');}const d=$('hdMemoDelete');if(d)d.disabled=value||!mayEdit();}
 // Presentación exclusiva de los botones autorizados del panel de memorandos.
 function installMemoButtonStyle(){
  const style=document.createElement('style');
- style.textContent=`#hdMemoModal :is(#hdMemoRefresh,#hdMemoAll,#hdMemoNone,#hdMemoLocalOpen,#hdMemoSave,#hdMemoNew,#hdMemoExport,[data-memo-view],[data-memo-pdf],[data-memo-edit],[data-memo-remove]){background:#1555a8!important;color:#fff!important;border-color:#1555a8!important}
+ style.textContent=`#hdMemoModal :is(#hdMemoRefresh,#hdMemoLocalOpen,#hdMemoSave,#hdMemoNew,#hdMemoExport,[data-memo-view],[data-memo-pdf],[data-memo-edit],[data-memo-remove]){background:#1555a8!important;color:#fff!important;border-color:#1555a8!important}
  #hdMemoModal .hd-memo-processing{opacity:1!important;cursor:wait!important}
  #hdMemoModal .hd-memo-processing::before{content:'';display:inline-block;width:12px;height:12px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;margin-right:7px;vertical-align:-2px;animation:hdMemoSpin .7s linear infinite}
  @keyframes hdMemoSpin{to{transform:rotate(360deg)}}`;
@@ -50,24 +51,36 @@ function currentData(){return window.Ampliaciones?.getData?.('OM5');}
 function serverError(e){const m=String(e?.message||e||'');return /acci[oó]n de ampliaciones desconocida|unknown action/i.test(m)?'La gestión de memorandos no está disponible. Comuníquese con el administrador. Puede consultar las modalidades, pero no registrar memorandos.':m;}
 function setServerReady(ready){serverReady=!!ready;const b=$('hdMemoSave');if(b){b.disabled=busy||!mayEdit();b.title=serverReady?'Registrar o modificar el memorando':'El servidor no confirmó el módulo de memorandos: pulsa para ver el motivo';}const e=$('hdMemoExport');if(e&&!e.classList.contains('hd-memo-processing'))e.disabled=false;}
 function selectModalidad(){const s=$('hdMemoModalidad');return s?.value||'';}
-function associatedCount(id){const n=memos.filter(m=>m.expedientes.some(e=>String(e.id)===String(id))).length;const row=currentData()?.registros?.find(r=>String(r.__HD_ID)===String(id));return n||(!n&&String(row?.MemoEnvioGTmasivo||'').trim()?1:0);}
 function renderModalities(){
  const data=currentData();if(!data){alertBox('No hay expedientes OM5 cargados. Actualiza los datos de OM5.','error');return;}
- const old=selectModalidad();const list=[...new Set((data.registros||[]).map(r=>String(r.Modalidad||r.modalidad||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ const old=normalize(selectModalidad()),groups=new Map();
+ for(const r of data.registros||[]){
+  const name=modeOf(r),key=normalize(name);
+  if(isGroup(name)&&!groups.has(key))groups.set(key,name);
+ }
+ const list=[...groups.values()].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
  $('hdMemoModalidad').innerHTML='<option value="">Selecciona una modalidad</option>'+list.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join('');
- if(list.includes(old))$('hdMemoModalidad').value=old;
+ $('hdMemoModalidad').value=groups.get(old)||'';
+ if(old&&!groups.has(old))resetForm();
 }
 function renderItems(){
  syncReadOnly211();
- const mod=selectModalidad(),data=currentData();items=mod&&data?data.registros.filter(r=>normalize(r.Modalidad)===normalize(mod)):[];
- selection=new Set([...selection].filter(id=>items.some(r=>String(r.__HD_ID)===id)));
+ const mod=selectModalidad(),data=currentData();
+ items=isGroup(mod)&&data?data.registros.filter(r=>normalize(modeOf(r))===normalize(mod)):[];
+ const counts=new Map();
+ for(const m of memos){
+  for(const id of new Set(m.expedientes.map(e=>String(e.id))))counts.set(id,(counts.get(id)||0)+1);
+ }
+ let full=0;
  $('hdMemoTotal').textContent=items.length+' expedientes de la modalidad';
  $('hdMemoItems').innerHTML=items.map((r,i)=>{
-  const id=String(r.__HD_ID||''),n=associatedCount(id),full=n>=4;
-  return '<tr><td><input type="checkbox" data-memo-pick="'+esc(id)+'" '+(selection.has(id)?'checked':'')+' '+(!mayEdit()?'disabled':full?'disabled title="Ya tiene cuatro memorandos"':'')+'></td><td>'+esc(i+1)+'</td><td>'+esc(r.Solicitante||'')+'</td><td>'+esc(r.NombreSector||'')+'</td><td>'+n+' / 4</td><td>'+esc(r.MemoEnvioGTmasivo||'')+'</td></tr>';
- }).join('')||'<tr><td colspan="6">Sin expedientes para esta modalidad.</td></tr>';
- $('hdMemoPicked').textContent=selection.size+' seleccionados';
- $('hdMemoItems').querySelectorAll('[data-memo-pick]').forEach(cb=>cb.addEventListener('change',()=>{if(!mayEdit()){cb.checked=false;return;}cb.checked?selection.add(cb.dataset.memoPick):selection.delete(cb.dataset.memoPick);$('hdMemoPicked').textContent=selection.size+' seleccionados';}));
+  const n=counts.get(String(r.__HD_ID))||(String(r.MemoEnvioGTmasivo||'').trim()?1:0);
+  if(n>=4)full++;
+  return '<tr><td>'+esc(i+1)+'</td><td>'+esc(r.Solicitante||'')+'</td><td>'+esc(r.NombreSector||'')+'</td><td>'+n+' / 4</td><td>'+esc(r.MemoEnvioGTmasivo||'')+'</td></tr>';
+ }).join('')||'<tr><td colspan="5">Seleccione un paquete o una ampliación para consultar sus expedientes.</td></tr>';
+ const editing=memos.find(m=>m.id===editId);
+ $('hdMemoPicked').textContent=editing?editing.expedientes.length+' en el memorando':items.length+' de '+items.length+' incluidos';
+ $('hdMemoGroupWarning').textContent=full&&!editing?'No se puede registrar otro memorando para el grupo. '+full+(full===1?' expediente tiene':' expedientes tienen')+' cuatro memorandos vigentes.':'';
 }
 function renderMemos(){
  const mod=selectModalidad(),matched=memos.filter(m=>normalize(m.modalidad)===normalize(mod));
@@ -78,7 +91,7 @@ function renderMemos(){
  $('hdMemoHistory').querySelectorAll('[data-memo-remove]').forEach(b=>b.addEventListener('click',()=>removeMemo(b.dataset.memoRemove,b)));
  $('hdMemoCount').textContent=matched.length+' memorandos de esta modalidad';
 }
-function resetForm(){closeLocalPdf();$('hdMemoCamera').value='';editId='';$('hdMemoNumber').value='';$('hdMemoDate').value=(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})();$('hdMemoSubject').value='';$('hdMemoPdf').value='';if(!$('hdMemoSave').classList.contains('hd-memo-processing'))$('hdMemoSave').textContent='Grabar memorando para seleccionados';$('hdMemoEditNote').textContent='Para registrar un memorando selecciona primero los expedientes de la modalidad.';}
+function resetForm(){closeLocalPdf();$('hdMemoCamera').value='';editId='';$('hdMemoNumber').value='';$('hdMemoDate').value=(()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')})();$('hdMemoSubject').value='';$('hdMemoPdf').value='';if(!$('hdMemoSave').classList.contains('hd-memo-processing'))$('hdMemoSave').textContent='Grabar memorando para todo el grupo';$('hdMemoEditNote').textContent='Selecciona un paquete o una ampliación y completa los datos.';}
 async function load(){const result=await api('amplMemoRead');if(!Array.isArray(result.memorandos))throw Error('Respuesta de memorandos incompleta.');memos=result.memorandos;setServerReady(true);}
 async function reload(){
  if(busy)return;
@@ -95,7 +108,7 @@ async function reload(){
 async function open(){
  syncReadOnly211();syncNewButton();
  if(modalOpen)return;
- $('hdMemoModal').hidden=false;modalOpen=true;selection.clear();resetForm();memos=[];setServerReady(false);
+ $('hdMemoModal').hidden=false;modalOpen=true;resetForm();memos=[];setServerReady(false);
  alertBox('Cargando las modalidades de OM5…');
  // La lista de modalidades NO depende del historial ni de la acción amplMemoRead.
  try{
@@ -106,7 +119,7 @@ async function open(){
  alertBox('Modalidades disponibles. Consultando historial de memorandos…');
  try{
    await load();renderItems();renderMemos();
-   alertBox(mayEdit()?'Selecciona una modalidad y marca los expedientes para registrar el memorando.':'Selecciona una modalidad para consultar los expedientes y memorandos registrados.','success');
+   alertBox(mayEdit()?'Selecciona un paquete o una ampliación. Se incluirán todos sus expedientes.':'Selecciona una modalidad para consultar los expedientes y memorandos registrados.','success');
  }catch(e){setServerReady(false);alertBox('Las modalidades ya están disponibles, pero no se puede consultar ni guardar el historial: '+serverError(e),'error');}
 }
 function close(){if(busy){alertBox('El memorando se está guardando. Espera la confirmación antes de cerrar.','info');return;}modalOpen=false;$('hdMemoModal').hidden=true;closePdf();closeLocalPdf();}
@@ -126,8 +139,8 @@ function hdMemoFechaInput(fecha){
  const byType=Object.fromEntries(parts.map(p=>[p.type,p.value]));
  return byType.year+'-'+byType.month+'-'+byType.day;
 }
-function editMemo(id){const m=memos.find(m=>m.id===id);if(!m)return;if(!mayEdit())return;
- editId=id;$('hdMemoModalidad').value=m.modalidad;renderItems();renderMemos();$('hdMemoNumber').value=m.numero;$('hdMemoDate').value=hdMemoFechaInput(m.fecha);$('hdMemoSubject').value=m.asunto;$('hdMemoPdf').value='';$('hdMemoCamera').value='';$('hdMemoSave').textContent='Guardar cambios del memorando';$('hdMemoEditNote').textContent='Editando memorando existente. Su relación con los expedientes no se modifica.';alertBox('Editando '+m.numero+'. Para cambiar sus expedientes elimina y registra nuevamente el memorando.');
+function editMemo(id){const m=memos.find(m=>m.id===id);if(!m||busy||!mayEdit())return;
+ editId=id;renderItems();renderMemos();$('hdMemoNumber').value=m.numero;$('hdMemoDate').value=hdMemoFechaInput(m.fecha);$('hdMemoSubject').value=m.asunto;$('hdMemoPdf').value='';$('hdMemoCamera').value='';$('hdMemoSave').textContent='Guardar cambios del memorando';$('hdMemoEditNote').textContent='Editando memorando existente. Su relación con los expedientes no se modifica.';alertBox('Editando '+m.numero+'. Se conservarán los expedientes asociados originalmente.');
 }
 async function uploadAttachment(id,file){
  if(!file)return null;checkAttachment(file);
@@ -137,15 +150,23 @@ async function uploadAttachment(id,file){
 async function save(){if(busy){alertBox('Ya se está procesando el memorando. Evita enviarlo dos veces.','info');return;}if(!mayEdit()){alertBox('No se puede registrar: tu sesión no tiene permisos de edición OM5. Rol detectado: '+(role()||'sin identificar')+'. Si eres Administrador, cierra sesión e ingresa nuevamente.','error');return;}if(!serverReady){alertBox('No se puede guardar: la conexión actual no confirmó las operaciones de memorandos. Pulsa Actualizar datos. Si sigue igual, publica la Revisión 45 de Codigo.gs sobre tu implementación actual.','error');return;}
  const numero=$('hdMemoNumber').value.trim(),fecha=$('hdMemoDate').value,asunto=$('hdMemoSubject').value.trim(),file=pickedAttachment();
  if(!selectModalidad()||!numero||!fecha){alertBox('Selecciona modalidad, número y fecha del memorando.','error');return;}
- if(!editId&&!selection.size){alertBox('Selecciona al menos un expediente.','error');return;}if(file){try{checkAttachment(file);}catch(e){alertBox(e.message+' No se ha registrado el memorando.','error');return;}}
- if(!await hdConfirm172_((editId?'¿Confirma que desea guardar los cambios del memorando?':'¿Confirma que desea grabar el memorando en los '+selection.size+' expedientes seleccionados?')))return;
- const cantidadSeleccionada=selection.size,esEdicion=!!editId;
+ const modalidad=selectModalidad(),memoId=editId;
+ const ids=editId?[]:items.map(r=>String(r.__HD_ID||''));
+ if(!isGroup(modalidad)||(!editId&&(!ids.length||ids.includes('')||new Set(ids).size!==ids.length||ids.length>1000))){
+  alertBox('No se pudo validar el grupo completo. Actualiza los datos y revisa la modalidad.','error');return;
+ }
+ const warning=$('hdMemoGroupWarning').textContent;
+ if(!editId&&warning){alertBox(warning,'error');return;}
+ if(file){try{checkAttachment(file);}catch(e){alertBox(e.message+' No se ha registrado el memorando.','error');return;}}
+ const cantidadSeleccionada=ids.length,esEdicion=!!memoId;
+ if(!await hdConfirm172_(esEdicion?'¿Confirma que desea guardar los cambios del memorando?':'¿Confirma el registro del memorando en todos los expedientes de '+modalidad+' ('+ids.length+' en total)?'))return;
+ if(busy||memoId!==editId||selectModalidad()!==modalidad)return;
  setBusy(true);const restore=memoProcessing($('hdMemoSave'));let registered=false;
- try{const payload={operacion:editId?'editar':'agregar',memoId:editId,modalidad:selectModalidad(),numero,fecha,asunto,expedientes:JSON.stringify([...selection])};
+ try{const payload={operacion:esEdicion?'editar':'agregar',memoId,modalidad,numero,fecha,asunto,expedientes:JSON.stringify(ids)};
   alertBox('Guardando memorando…');const result=await api('amplMemoWrite',payload);registered=true;
   if(file){alertBox('Memorando guardado. Adjuntando archivo…');await uploadAttachment(result.memoId,file);}
   // Recargar expedientes para reflejar el último memo y la nueva versión.
-  await Promise.all([window.Ampliaciones.refresh('OM5'),load()]);renderModalities();renderItems();renderMemos();resetForm();selection.clear();renderItems();
+  await Promise.all([window.Ampliaciones.refresh('OM5'),load()]);resetForm();renderModalities();renderItems();renderMemos();
   alertBox((esEdicion?'Cambios del memorando guardados correctamente.':'Memorando grabado correctamente en '+cantidadSeleccionada+' expedientes.')+(file?' Archivo adjunto guardado correctamente.':''),'success');aviso171(esEdicion?'Memorando masivo actualizado satisfactoriamente.':'Memorando masivo registrado satisfactoriamente.','success',(esEdicion?'':cantidadSeleccionada+' expedientes. ')+(file?'Archivo adjunto guardado.':''));
  }catch(e){alertBox((registered?'El memorando se guardó, pero quedó pendiente el archivo adjunto o la actualización visual. No vuelvas a registrarlo sin consultar el historial. ':'No se pudo guardar. ')+e.message,'error');aviso171(registered?'Memorando guardado con incidencias.':'No se pudo confirmar el guardado del memorando.',registered?'warning':e.respuestaServidor?'error':'uncertain',e.message+' Verifica el historial antes de repetir.');}
  finally{restore();setBusy(false);}
@@ -153,7 +174,7 @@ async function save(){if(busy){alertBox('Ya se está procesando el memorando. Ev
 async function removeMemo(id,button){if(busy||!mayEdit()||!serverReady)return;const m=memos.find(x=>x.id===id);if(!m)return;
  if(!await hdConfirm172_('¿Confirma que desea eliminar el memorando '+m.numero+' de '+m.expedientes.length+' expedientes?'))return;
  setBusy(true);const restore=memoProcessing(button);try{await api('amplMemoWrite',{operacion:'eliminar',memoId:id,confirmar:'ELIMINAR_MEMORANDO'});
- await Promise.all([window.Ampliaciones.refresh('OM5'),load()]);renderItems();renderMemos();if(editId===id)resetForm();alertBox('Memorando eliminado correctamente.','success');aviso171('Memorando masivo eliminado satisfactoriamente.','success');
+ await Promise.all([window.Ampliaciones.refresh('OM5'),load()]);if(editId===id)resetForm();renderModalities();renderItems();renderMemos();alertBox('Memorando eliminado correctamente.','success');aviso171('Memorando masivo eliminado satisfactoriamente.','success');
  }catch(e){alertBox('No se pudo eliminar el memorando: '+e.message,'error');aviso171('No se pudo confirmar la eliminación del memorando.',e.respuestaServidor?'error':'uncertain',e.message);}finally{restore();setBusy(false);}
 }
 // REV51: un único Excel profesional de la tabla visible "Historial de memorandos".
@@ -251,10 +272,8 @@ function init(){
   fileEye.style.margin='0';
  }
  btn.addEventListener('click',()=>{if(!window.hdPuedeModulo_?.('OM5')){alertBox('No tienes permiso para acceder a OM5.','error');return;}open();});$('hdMemoClose').addEventListener('click',close);$('hdMemoRefresh').addEventListener('click',()=>memoButtonOperation($('hdMemoRefresh'),reload));
- $('hdMemoModalidad').addEventListener('change',()=>{selection.clear();resetForm();renderItems();renderMemos();});
- $('hdMemoAll').addEventListener('click',()=>{if(!mayEdit())return;items.forEach(x=>{const id=String(x.__HD_ID);if(associatedCount(id)<4)selection.add(id);});renderItems();});
- $('hdMemoNone').addEventListener('click',()=>{selection.clear();renderItems();});
- $('hdMemoExport').addEventListener('click',exportExcel);$('hdMemoSave').addEventListener('click',()=>{save().catch(e=>alertBox('Error al registrar: '+String(e?.message||e),'error'));});$('hdMemoLocalOpen').addEventListener('click',previewLocalPdf);$('hdMemoLocalClose').addEventListener('click',closeLocalPdf);$('hdMemoPdf').addEventListener('change',()=>{closeLocalPdf();$('hdMemoCamera').value='';const f=pickedAttachment();if(f)alertBox('Archivo seleccionado: '+f.name+'. Puedes revisar su vista previa.','info');});$('hdMemoCamera').addEventListener('change',()=>{closeLocalPdf();$('hdMemoPdf').value='';const f=pickedAttachment();if(f)alertBox('Fotografía seleccionada: '+f.name+'. Puedes revisar su vista previa.','info');});$('hdMemoNew').addEventListener('click',()=>{syncNewButton();if(!mayEdit()){alertBox('Tu perfil no tiene permiso para crear memorandos.','error');return;}selection.clear();resetForm();renderItems();alertBox('Formulario listo para grabar un memorando nuevo. Selecciona los expedientes y completa los datos.','info');});$('hdMemoPdfClose').addEventListener('click',closePdf);
+ $('hdMemoModalidad').addEventListener('change',()=>{resetForm();renderItems();renderMemos();});
+ $('hdMemoExport').addEventListener('click',exportExcel);$('hdMemoSave').addEventListener('click',()=>{save().catch(e=>alertBox('Error al registrar: '+String(e?.message||e),'error'));});$('hdMemoLocalOpen').addEventListener('click',previewLocalPdf);$('hdMemoLocalClose').addEventListener('click',closeLocalPdf);$('hdMemoPdf').addEventListener('change',()=>{closeLocalPdf();$('hdMemoCamera').value='';const f=pickedAttachment();if(f)alertBox('Archivo seleccionado: '+f.name+'. Puedes revisar su vista previa.','info');});$('hdMemoCamera').addEventListener('change',()=>{closeLocalPdf();$('hdMemoPdf').value='';const f=pickedAttachment();if(f)alertBox('Fotografía seleccionada: '+f.name+'. Puedes revisar su vista previa.','info');});$('hdMemoNew').addEventListener('click',()=>{if(busy)return;syncNewButton();if(!mayEdit()){alertBox('Tu perfil no tiene permiso para crear memorandos.','error');return;}resetForm();renderItems();alertBox('Formulario listo para grabar un memorando nuevo. Se incluirá todo el grupo de la modalidad elegida.','info');});$('hdMemoPdfClose').addEventListener('click',closePdf);
  syncReadOnly211();syncNewButton();
 }
 // El botón se construye en un manejador DOMContentLoaded posterior a este script.
