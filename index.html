@@ -2156,6 +2156,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 <style>
 #duDoc{color:#112f56;font-size:14px;min-width:0}
 #duDoc [hidden]{display:none!important}
+#duDoc #duExcel{background:#087650;color:white;border-color:#087650}
+#duDoc #duExcel:hover{background:#065c40}
+#duDoc #duExcel[aria-busy=true]{background:#1558ba;border-color:#1558ba}
+#duDoc .duActions{display:flex;gap:6px;flex-wrap:wrap}
 #duDoc button:disabled{opacity:.55;cursor:wait}
 #duDoc .box{margin-top:17px;background:white;border-radius:16px;border:1px solid #d8e3f0;overflow:hidden;box-shadow:0 4px 12px #18376606}
 #duDoc .line{display:flex;justify-content:space-between;align-items:center;padding:17px;gap:10px;flex-wrap:wrap}
@@ -2180,7 +2184,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 #duDoc #duList td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:155px}
 </style>
 <p id="duAlert" hidden role="status"></p>
-<div class="box"><div class="line"><h3>Estado de los trámites</h3><div><button type="button" id="duPerson" aria-pressed="false" disabled onclick="duConsultarDocs_('p')">Por responsable</button> <button type="button" id="duOrigin" aria-pressed="false" disabled onclick="duConsultarDocs_('o')">Por origen</button></div></div>
+<div class="box"><div class="line"><h3>Estado de los trámites</h3><div class="duActions"><button type="button" id="duExcel" hidden disabled><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar a Excel</button><button type="button" id="duPerson" aria-pressed="false" disabled onclick="duConsultarDocs_('p')">Por responsable</button> <button type="button" id="duOrigin" aria-pressed="false" disabled onclick="duConsultarDocs_('o')">Por origen</button></div></div>
 <p id="duHint" role="status">Selecciona «Por responsable» o «Por origen» para consultar los resultados.</p>
 <div id="duSummary" hidden><div class="flow"><table aria-label="Resumen de trámites"><thead id="duHead"></thead><tbody id="duBody"></tbody><tfoot id="duFoot"></tfoot></table></div>
 <p>Selecciona una cifra para ver el detalle. Las fechas filtran por ingreso. El atraso se calcula en días calendario.</p></div></div>
@@ -4193,6 +4197,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             el('Hint').hidden=false;
             el('Body').closest('table').onclick=null;
             el('All').onclick=null;
+            el('Excel').hidden=true;
+            el('Excel').disabled=true;
+            el('Excel').onclick=null;
             for(const id of ['Alert','Head','Body','Foot','Title','List'])el(id).textContent='';
         }
         function duConsultarDocs_(group){
@@ -4226,9 +4233,13 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 ['Vencidos',r=>r.k===0,'red'],['Vencen hoy',r=>r.k===1,'amber'],['Vencen después',r=>r.k===2]];
             if(data.some(r=>r.k===3))columns.push(['Pendientes sin plazo',r=>r.k===3]);
             if(data.some(r=>r.k===5))columns.push(['Otros estados',r=>r.k===5]);
+            let selection,selectionTitle;
+            const priority=(a,b)=>a.k-b.k||a.days-b.days;
             function detail(title,rows){
+                selectionTitle=title;
+                selection=[...rows].sort(priority);
                 el('Title').textContent=title+' ('+rows.length+')';
-                el('List').innerHTML=[...rows].sort((a,b)=>a.k-b.k||a.days-b.days).map(r=>{
+                el('List').innerHTML=selection.map(r=>{
                     const label=r.k===0?(-r.days)+' d de atraso':r.k===1?'Vence hoy':r.k===2?'En plazo':r.k===3?'Pendiente sin plazo':r.state;
                     return '<tr>'+[r.num,r.p,r.o,fmt(r.f),fmt(r.deadline)].map(v=>'<td>'+esc(v)+'</td>').join('')+
                         '<td class="'+(r.k===0?'overdue':'')+'">'+esc(label)+'</td></tr>';
@@ -4263,6 +4274,41 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             }
             el('All').onclick=()=>detail('Documentos filtrados',data);
             summary(group);
+            const excel=el('Excel');
+            excel.hidden=excel.disabled=invalid||!data.length;
+            excel.onclick=async function exportDocs(){
+                if(excel.disabled||excel.hidden||excel.hasAttribute('aria-busy'))return;
+                const session=window.hidraSessionToken,original=excel.innerHTML;
+                excel.disabled=true;
+                excel.setAttribute('aria-busy','true');
+                excel.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Procesando...';
+                try{
+                    const by=group==='p'?'responsable':'origen';
+                    const summaryRows=[...el('Body').rows,...el('Foot').rows].map(row=>
+                        Array.from(row.cells,(cell,i)=>i?Number(cell.textContent):cell.textContent));
+                    const sheets=[{nombre:'Resumen',titulo:'Estado de los trámites por '+by,
+                        headers:Array.from(el('Head').rows[0].cells,c=>c.textContent),filas:summaryRows}];
+                    const addDocs=(nombre,titulo,list)=>sheets.push({nombre,titulo,
+                        headers:['Documento','Responsable','Origen','Fecha de ingreso','Fecha de vencimiento','Estado','Situación','Días de atraso'],
+                        filas:list.map(r=>[r.num,r.p,r.o,fmt(r.f),fmt(r.deadline),r.state,
+                            ['Vencido','Vence hoy','En plazo','Pendiente sin plazo'][r.k]||r.state,
+                            r.k===0?-r.days:r.k<3?0:'—'])});
+                    addDocs('Documentos','Documentos filtrados por '+by,[...data].sort(priority));
+                    if(selection.length<data.length)addDocs('Selección',selectionTitle,selection);
+                    await new Promise(resolve=>setTimeout(resolve,25));
+                    const file=await hdBLibroProfesional_('Dashboard Documentos',sheets);
+                    if(session!==window.hidraSessionToken||excel.onclick!==exportDocs)return;
+                    if(!file?.size)throw Error('El libro está vacío.');
+                    const url=URL.createObjectURL(file),a=document.createElement('a');
+                    a.href=url;a.download='DUKE_Documentos_por_'+by+'.xlsx';
+                    document.body.appendChild(a);a.click();a.remove();
+                    setTimeout(()=>URL.revokeObjectURL(url),60000);
+                }catch(err){
+                    if(excel.onclick===exportDocs)hdAviso171_('No se pudo exportar el reporte a Excel.','error',String(err.message||err));
+                }finally{
+                    excel.removeAttribute('aria-busy');excel.innerHTML=original;excel.disabled=excel.hidden;
+                }
+            };
             el('Hint').hidden=true;
             el('Alert').hidden=false;
             el('Summary').hidden=invalid;
