@@ -2152,18 +2152,38 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                    <h3 class="font-extrabold text-slate-900 mb-2 text-xs uppercase tracking-wider flex items-center justify-between"><span>Estado de trámites</span><i class="fa-solid fa-chart-pie text-emerald-600"></i></h3>
-                    <p class="text-xs text-slate-500 mb-4">La gráfica circular muestra el nombre del estado, la cantidad y su porcentaje dentro del total filtrado.</p>
-                    <div id="hdDocEstadoChartWrap" style="position:relative;width:100%;height:380px;"><canvas id="chartEstados"></canvas></div>
-                </div>
-                <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-                    <h3 class="font-extrabold text-slate-900 mb-2 text-xs uppercase tracking-wider flex items-center justify-between"><span>Documentos por origen / tipo de documento</span><i class="fa-solid fa-chart-bar text-indigo-600"></i></h3>
-                    <p class="text-xs text-slate-500 mb-4">Cantidad de documentos por origen, según los filtros seleccionados.</p>
-                    <div id="hdDocOrigenChartWrap" style="position:relative;width:100%;height:380px;"><canvas id="chartOrigenes"></canvas></div>
-                </div>
-            </div>
+<div id="duDoc">
+<style>
+#duDoc{color:#112f56;font-size:14px;min-width:0}
+#duDoc .box{margin-top:17px;background:white;border-radius:16px;border:1px solid #d8e3f0;overflow:hidden;box-shadow:0 4px 12px #18376606}
+#duDoc .line{display:flex;justify-content:space-between;align-items:center;padding:17px;gap:10px;flex-wrap:wrap}
+#duDoc h3{font-size:17px;font-weight:800}
+#duDoc button{border-radius:8px;border:1px solid #cddaea;background:white;color:#174777;padding:9px;font-weight:700;cursor:pointer}
+#duDoc .flow{overflow:auto;max-height:460px}
+#duDoc table{width:100%;border-collapse:collapse;text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+#duDoc th{font-size:13px;background:#113866;color:white;padding:13px 11px;position:sticky;top:0;z-index:2}
+#duDoc td{padding:9px 11px;border-bottom:1px solid #e3ebf5}
+#duDoc :is(th,td):first-child{text-align:left;padding-left:17px}
+#duDoc tbody tr:hover{background:#f5faff}
+#duDoc td button{border:0;padding:6px 11px;background:#eef5ff;color:#0b56ad;min-width:42px}
+#duDoc td .red{background:#ffebeb;color:#b62537}
+#duDoc td .amber{background:#fff2d4;color:#995000}
+#duDoc td .green{background:#e3f6ef;color:#077459}
+#duDoc button:hover,#duDoc button[aria-pressed=true]{background:#125abb;color:white}
+#duDoc tfoot{background:#e7f0fd;font-weight:bold}
+#duDoc p{padding:13px 17px;font-size:13px;color:#516b86}
+#duDoc #duAlert{background:#fff4e6;border-left:4px solid #e59423;border-radius:7px;color:#804416;font-size:14px}
+#duDoc .overdue{color:#ad2436;font-weight:bold}
+#duDoc #duList td{padding-block:13px}
+#duDoc #duList td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:155px}
+</style>
+<p id="duAlert" role="status"></p>
+<div class="box"><div class="line"><h3>Estado de los trámites</h3><div><button type="button" id="duPerson">Por responsable</button> <button type="button" id="duOrigin">Por origen</button></div></div>
+<div class="flow"><table aria-label="Resumen de trámites"><thead id="duHead"></thead><tbody id="duBody"></tbody><tfoot id="duFoot"></tfoot></table></div>
+<p>Selecciona una cifra para ver el detalle. Las fechas filtran por ingreso. El atraso se calcula en días calendario.</p></div>
+<div class="box" id="duDetail"><div class="line"><h3 id="duTitle"></h3><button type="button" id="duAll">Ver todos los filtrados</button></div>
+<div class="flow"><table aria-label="Detalle de documentos"><thead><tr><th>Documento</th><th>Responsable</th><th>Origen</th><th>Ingreso</th><th>Vencimiento</th><th>Situación</th></tr></thead><tbody id="duList"></tbody></table></div></div>
+</div>
         </section>
 
         <!-- TAB 3: GESTIÓN DE CATÁLOGOS -->
@@ -3195,7 +3215,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         // Cada inicio/cierre incrementa esta versión para ignorar respuestas tardías.
         let hidraSesionVersion = 0;
         let hidraCerrandoSesion = false;
-        let chartsInstance = { estados: null, origenes: null };
+
 
         document.addEventListener('DOMContentLoaded', () => {
             // Restaurar sesión en esta pestaña sin guardar contraseña. Cerrar sesión es explícito.
@@ -3209,7 +3229,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function hdSetAuthUI_(estado, mensaje) {
             if (!['login','restore','restore-error','app'].includes(estado)) return;
             if (estado === 'login' && currentUser && window.hidraSessionToken && !hidraCerrandoSesion) return;
-            if(estado==='login'){window.HDInspecciones?.reset();window.hdDaLeave?.();}
+            if(estado==='login'){window.HDInspecciones?.reset();window.hdDaLeave?.();if(document.getElementById('duDoc'))duResumenDocs_([]);}
             document.body.dataset.hdAuthState = estado;
             window.HDMenu214?.sync();
             window.HDFirmas188?.session(estado);
@@ -3794,6 +3814,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
             return appData.Documentos.filter(doc => {
                 const fechaIng = String(getProp(doc, ['Fecha_Ingreso', 4]) || '').split('T')[0];
+                if ((fInicio || fFin) && !fechaIng) return false;
                 if (fInicio && fechaIng && fechaIng < fInicio) return false;
                 if (fFin && fechaIng && fechaIng > fFin) return false;
 
@@ -4154,140 +4175,82 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         function renderStatsAndCharts() {
             const docsFiltrados = obtenerDocumentosDashboardFiltrados();
-            const estadosNombres = appData.Estados.map(e => typeof e === 'object' ? getProp(e, ['Nombre_Estado', 1]) : e).filter(Boolean);
-            
             document.getElementById('top-stat-total').innerText = appData.Documentos.length;
             document.getElementById('top-stat-pendiente').innerText = appData.Documentos.filter(d => String(getProp(d, ['Estado', 9])).toLowerCase().includes('pendiente')).length;
             document.getElementById('top-stat-atendido').innerText = appData.Documentos.filter(d => String(getProp(d, ['Estado', 9])).toLowerCase().includes('atendido')).length;
 
-            const dashEstadoCounts = {}; 
-            estadosNombres.forEach(e => dashEstadoCounts[e] = 0);
-            docsFiltrados.forEach(doc => {
-                const est = String(getProp(doc, ['Estado', 9]) || '').trim();
-                if (dashEstadoCounts[est] !== undefined) dashEstadoCounts[est]++;
-                else dashEstadoCounts[est] = (dashEstadoCounts[est] || 0) + 1;
+            if(!document.getElementById('tab-dashboard').classList.contains('hidden'))duResumenDocs_(docsFiltrados);
+        }
+
+        // Dashboard Documentos. Las agrupaciones solo usan los registros de la consulta vigente.
+        function duResumenDocs_(docs){
+            const el=id=>document.getElementById('du'+id);
+            const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+            const fmt=s=>s?s.split('-').reverse().join('/'):'—';
+            const start=document.getElementById('dashFechaInicio').value,end=document.getElementById('dashFechaFin').value;
+            const invalid=start&&end&&start>end;
+            const data=(invalid?[]:docs).map(doc=>{
+                const val=(key,i)=>String(getProp(doc,[key,i])??'').trim();
+                const f=val('Fecha_Ingreso',4).split('T')[0],raw=val('Fecha_Vencimiento',5);
+                const state=val('Estado',9)||'Pendiente';
+                let deadline='',days=0;
+                try{
+                    const term=calcularPlazos(f,raw);
+                    deadline=term.vencimiento;
+                    days=term.diasFaltantes-term.diasExceso;
+                }catch(_){ /* Sin fechas válidas, el pendiente queda sin plazo. */ }
+                const k=/^pendiente\b/i.test(state)?(!deadline?3:days<0?0:days===0?1:2):/^atendid[oa]\b/i.test(state)?4:5;
+                return {p:val('Responsable',8)||'Sin asignar',o:val('Origen_Tipo',2)||'Sin origen',
+                    num:val('Numero_Documento',1)||'Sin número',state,f,deadline,days,k};
             });
-
-            const origenesNombres = appData.Origenes.map(o => typeof o === 'object' ? getProp(o, ['Tipo_Origen', 1]) : o).filter(Boolean);
-            const origenCounts = {}; origenesNombres.forEach(o => origenCounts[o] = 0);
-            docsFiltrados.forEach(doc => { const orig = getProp(doc, ['Origen_Tipo', 2]) || 'Otros'; origenCounts[orig] = (origenCounts[orig] || 0) + 1; });
-
-            if (chartsInstance.estados) { chartsInstance.estados.destroy(); chartsInstance.estados = null; }
-            if (chartsInstance.origenes) { chartsInstance.origenes.destroy(); chartsInstance.origenes = null; }
-
-            const estadoVisibles = Object.entries(dashEstadoCounts).filter(([, cantidad]) => Number(cantidad) > 0);
-            const estadoNombres = estadoVisibles.map(([nombre]) => nombre);
-            const estadoValores = estadoVisibles.map(([, cantidad]) => Number(cantidad));
-            const totalEstados = estadoValores.reduce((acc, val) => acc + val, 0);
-            const estadoWrap = document.getElementById('hdDocEstadoChartWrap');
-            if (estadoWrap) estadoWrap.style.height = Math.max(340, estadoVisibles.length * 32 + 180) + 'px';
-            const hdDocEstadoEtiquetas = {
-                id: 'hdDocEstadoEtiquetas',
-                afterDatasetsDraw(chart) {
-                    const dataset = chart.data.datasets[0];
-                    const meta = chart.getDatasetMeta(0);
-                    if (!dataset || !meta || meta.hidden) return;
-                    const ctx = chart.ctx;
-                    ctx.save();
-                    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-                    ctx.fillStyle = '#183153';
-                    ctx.strokeStyle = '#94a3b8';
-                    ctx.lineWidth = 1;
-                    meta.data.forEach((arc, index) => {
-                        const valor = Number(dataset.data[index] || 0);
-                        if (!valor || totalEstados <= 0) return;
-                        const angulo = (arc.startAngle + arc.endAngle) / 2;
-                        const x0 = arc.x + Math.cos(angulo) * (arc.outerRadius - 6);
-                        const y0 = arc.y + Math.sin(angulo) * (arc.outerRadius - 6);
-                        const x1 = arc.x + Math.cos(angulo) * (arc.outerRadius + 16);
-                        const y1 = arc.y + Math.sin(angulo) * (arc.outerRadius + 16);
-                        const derecha = Math.cos(angulo) >= 0;
-                        const x2 = x1 + (derecha ? 18 : -18);
-                        const porcentaje = ((valor / totalEstados) * 100).toFixed(1).replace('.0', '');
-                        const etiqueta = `${chart.data.labels[index]} · ${valor} · ${porcentaje}%`;
-                        ctx.beginPath();
-                        ctx.moveTo(x0, y0);
-                        ctx.lineTo(x1, y1);
-                        ctx.lineTo(x2, y1);
-                        ctx.stroke();
-                        ctx.textAlign = derecha ? 'left' : 'right';
-                        ctx.textBaseline = 'middle';
-                        ctx.fillText(etiqueta, x2 + (derecha ? 4 : -4), y1);
-                    });
-                    ctx.restore();
+            const late=data.filter(r=>r.k===0),today=data.filter(r=>r.k===1),urgent=late.concat(today);
+            const max=late.reduce((v,r)=>Math.max(v,-r.days),0);
+            el('Alert').textContent=invalid?'La fecha inicial supera la fecha final.':!data.length?'Sin documentos para esta selección.':
+                'Prioridad de atención · Vencidos '+late.length+' de '+data.filter(r=>r.k<4).length+' pendientes. Vencen hoy '+today.length+'.'+
+                (max?' Mayor atraso de '+max+(max===1?' día.':' días.'):'');
+            const columns=[['Total',()=>true],['Atendidos',r=>r.k===4,'green'],['Pendientes',r=>r.k<4],
+                ['Vencidos',r=>r.k===0,'red'],['Vencen hoy',r=>r.k===1,'amber'],['Vencen después',r=>r.k===2]];
+            if(data.some(r=>r.k===3))columns.push(['Pendientes sin plazo',r=>r.k===3]);
+            if(data.some(r=>r.k===5))columns.push(['Otros estados',r=>r.k===5]);
+            function detail(title,rows){
+                el('Title').textContent=title+' ('+rows.length+')';
+                el('List').innerHTML=[...rows].sort((a,b)=>a.k-b.k||a.days-b.days).map(r=>{
+                    const label=r.k===0?(-r.days)+' d de atraso':r.k===1?'Vence hoy':r.k===2?'En plazo':r.k===3?'Pendiente sin plazo':r.state;
+                    return '<tr>'+[r.num,r.p,r.o,fmt(r.f),fmt(r.deadline)].map(v=>'<td>'+esc(v)+'</td>').join('')+
+                        '<td class="'+(r.k===0?'overdue':'')+'">'+esc(label)+'</td></tr>';
+                }).join('')||'<tr><td colspan="6">Sin documentos para esta selección.</td></tr>';
+                el('List').closest('.flow').scrollTop=0;
+            }
+            function summary(key){
+                const groups=new Map(),sets=[];
+                for(const row of data){
+                    if(!groups.has(row[key]))groups.set(row[key],[]);
+                    groups.get(row[key]).push(row);
                 }
-            };
-            chartsInstance.estados = new Chart(document.getElementById('chartEstados').getContext('2d'), {
-                type: 'doughnut',
-                data: {
-                    labels: estadoNombres,
-                    datasets: [{
-                        data: estadoValores,
-                        backgroundColor: ['#2563eb','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#64748b','#14b8a6','#f97316'],
-                        borderColor: '#ffffff',
-                        borderWidth: 3,
-                        hoverOffset: 6
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    cutout: '52%',
-                    layout: { padding: { top: 18, right: 110, bottom: 18, left: 110 } },
-                    plugins: {
-                        legend: { display: false },
-                        tooltip: {
-                            callbacks: {
-                                label: context => {
-                                    const valor = Number(context.parsed || 0);
-                                    const porcentaje = totalEstados ? ((valor / totalEstados) * 100).toFixed(1).replace('.0', '') : '0';
-                                    return `${context.label}: ${valor} documento(s) · ${porcentaje}%`;
-                                }
-                            }
-                        }
-                    }
-                },
-                plugins: [hdDocEstadoEtiquetas]
-            });
-
-            const origenVisibles = Object.entries(origenCounts).filter(([, cantidad]) => Number(cantidad) > 0);
-            const origenNombres = origenVisibles.map(([nombre]) => nombre);
-            const origenValores = origenVisibles.map(([, cantidad]) => Number(cantidad));
-            const origenWrap = document.getElementById('hdDocOrigenChartWrap');
-            if (origenWrap) origenWrap.style.height = Math.max(300, origenVisibles.length * 47 + 90) + 'px';
-            const hdDocOrigenEtiquetas = {
-                id: 'hdDocOrigenEtiquetas',
-                afterDatasetsDraw(chart) {
-                    const ctx = chart.ctx;
-                    const meta = chart.getDatasetMeta(0);
-                    if (!meta || meta.hidden) return;
-                    ctx.save();
-                    ctx.fillStyle = '#15366b';
-                    ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-                    ctx.textBaseline = 'middle';
-                    ctx.textAlign = 'left';
-                    meta.data.forEach((bar, index) => {
-                        const valor = origenValores[index];
-                        if (!Number.isFinite(valor)) return;
-                        ctx.fillText(String(valor), Math.min(bar.x + 9, chart.chartArea.right - 24), bar.y);
-                    });
-                    ctx.restore();
-                }
-            };
-            chartsInstance.origenes = new Chart(document.getElementById('chartOrigenes').getContext('2d'), {
-                type: 'bar',
-                data: { labels: origenNombres, datasets: [{ label: 'Cantidad de documentos', data: origenValores, backgroundColor: '#4338ca', borderRadius: 7, barThickness: 22 }] },
-                options: {
-                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-                    layout: { padding: { right: 42 } },
-                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => 'Cantidad: ' + context.parsed.x } } },
-                    scales: {
-                        x: { beginAtZero: true, ticks: { precision: 0, stepSize: 1 }, grid: { color: '#e8edf6' }, grace: '12%' },
-                        y: { grid: { display: false }, ticks: { color: '#334c70', autoSkip: false, font: { size: 11, weight: '600' } } }
-                    }
-                },
-                plugins: [hdDocOrigenEtiquetas]
-            });
+                el('Person').setAttribute('aria-pressed',String(key==='p'));
+                el('Origin').setAttribute('aria-pressed',String(key==='o'));
+                el('Head').innerHTML='<tr><th>'+(key==='p'?'Responsable':'Origen')+'</th>'+columns.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>';
+                const line=(name,rows)=>'<tr><td>'+esc(name)+'</td>'+columns.map(([label,test,color])=>{
+                    const list=rows.filter(test);
+                    if(!list.length)return '<td>0</td>';
+                    const i=sets.push([name+' · '+label,list])-1;
+                    return '<td><button type="button" class="'+(color||'')+'" data-du="'+i+'" aria-label="'+esc(name+' · '+label+' '+list.length)+'">'+list.length+'</button></td>';
+                }).join('')+'</tr>';
+                const sorted=[...groups].map(([name,rows])=>({name,rows,n:rows.filter(r=>r.k===0).length}));
+                el('Body').innerHTML=sorted.sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'es')).map(g=>line(g.name,g.rows)).join('');
+                el('Foot').innerHTML=line('Total general',data);
+                el('Body').closest('table').onclick=e=>{
+                    const btn=e.target.closest('[data-du]');
+                    if(!btn)return;
+                    detail(...sets[Number(btn.dataset.du)]);
+                    el('Detail').scrollIntoView({block:'nearest',behavior:'smooth'});
+                };
+                detail(urgent.length?'Vencidos y por vencer hoy':'Documentos filtrados',urgent.length?urgent:data);
+            }
+            el('All').onclick=()=>detail('Documentos filtrados',data);
+            el('Person').onclick=()=>summary('p');
+            el('Origin').onclick=()=>summary('o');
+            summary(el('Origin').getAttribute('aria-pressed')==='true'?'o':'p');
         }
 
         function renderCharts() { renderStatsAndCharts(); }
