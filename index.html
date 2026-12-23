@@ -1899,7 +1899,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 <p id="hdSmartOCRStatus" role="status" aria-live="polite"></p>
               </div>
               <div class="hd-smart-form-grid">
-                <div class="hd-smart-form-cell hd-smart-base"><span class="hd-smart-field-title" id="hdSmartBaseTitle">Módulo de ampliaciones</span><div class="hd-smart-radios" role="radiogroup" aria-labelledby="hdSmartBaseTitle"><label><input type="radio" name="hdSmartBase" value="OM5" checked> Ampliaciones OM5</label><label><input type="radio" name="hdSmartBase" value="UIA"> Ampliaciones UIA</label></div></div>
+                <div class="hd-smart-form-cell hd-smart-base"><span class="hd-smart-field-title" id="hdSmartBaseTitle">Fuente de búsqueda</span><div class="hd-smart-radios" style="flex-wrap:wrap" role="radiogroup" aria-labelledby="hdSmartBaseTitle"><label><input type="radio" name="hdSmartBase" value="OM5" checked> Ampliaciones OM5</label><label><input type="radio" name="hdSmartBase" value="UIA"> Ampliaciones UIA</label><label><input type="radio" name="hdSmartBase" value="Documentos"> Documentos</label></div></div>
                 <div class="hd-smart-form-cell hd-smart-query"><label for="hdSmartQuery">Texto o número para buscar</label><input id="hdSmartQuery" type="search" autocomplete="off" placeholder="Número de solicitud, nombre o sector"></div>
                 <div class="hd-smart-form-cell hd-smart-field"><label for="hdSmartField">Buscar por</label><select id="hdSmartField"><option value="todos">Todos los campos</option><option value="sol">N.º de solicitud</option><option value="nombre">Solicitante</option><option value="sector">Nombre del sector</option></select></div>
               </div>
@@ -3274,15 +3274,13 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function hdEsSoloOM5_(rol) {return ['Administrador OM5','Operador OM5','Asistente OM5','Visitante OM5','Operador Montaje OM5'].includes(rol);}
         function hdPuedeModulo_(modulo){
           if(!currentUser)return false;
-          const rol=currentUser.tipo;
-          if(modulo==='Documentos')return ['Administrador','Administrador documentos','Asistente Documentos','Operador Documentos','Visitante documento','Asistente','Operador','Visita','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(rol);
-          return ['OM5','UIA'].includes(modulo)&&['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(rol);
+          return !!window.HDMenu214?.canTab(String(modulo||'').toLowerCase());
         }
         function hdEtiquetaRol_(rol){
           return ({'Administrador Total':'Administrador','Administrador documentos':'Administrador Documentos',
             'Visitante documento':'Visitante Documentos',
             'Administrador OM5':'Administrador OM5 / UIA','Asistente OM5':'Asistente OM5 / UIA',
-            'Operador OM5':'Operador OM5 / UIA','Visitante OM5':'Visitante OM5 / UIA','Operador Montaje OM5':'Operador de Montaje OM5',
+            'Operador OM5':'Operador OM5','Visitante OM5':'Visitante OM5 / UIA','Operador Montaje OM5':'Operador de Montaje OM5',
             'Operador Documentos/OM5/UIA':'Operador Documentos / OM5 / UIA',
             'Asistente Documentos/OM5/UIA':'Asistente Documentos / OM5 / UIA',
             'Asistente':'Asistente Documentos','Operador':'Operador Documentos','Visita':'Visitante Documentos'})[rol]||rol;
@@ -3301,7 +3299,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const canBackup = hdPuedeRespaldar_();
             const canDocs = hdPuedeModulo_('Documentos');
             const memoMenu=document.getElementById('hdMemoLaunch');if(memoMenu)memoMenu.hidden=!isAmpliaciones;
-            const cartasMenu=document.getElementById('hdCartasOM5Launch');const canIssueLetters=['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);if(cartasMenu)cartasMenu.hidden=!canIssueLetters;
+            const cartasMenu=document.getElementById('hdCartasOM5Launch');if(cartasMenu)cartasMenu.hidden=!window.HDMenu214?.canTab('cartas-om5');
             for (const [k,visible] of [['personal',canPerson],['copias',canBackup],['reportes',canDocs||isAmpliaciones]]) {
                 const btn=document.getElementById('tab-btn-'+k);
                 if(btn) btn.style.display=visible?'':'none';
@@ -3311,8 +3309,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             if(pCard&&pMount&&!pMount.contains(pCard))pMount.appendChild(pCard);
             ['om5','uia','ocr'].forEach(x=>{
               const button=document.getElementById('tab-btn-'+x);
-              if(button)button.style.display=isAmpliaciones?'':'none';
-              document.querySelectorAll('[data-mobile-tab="'+x+'"]').forEach(el=>el.style.display=isAmpliaciones?'':'none');
+              if(button)button.style.display=window.HDMenu214?.canTab(x)?'':'none';
+              document.querySelectorAll('[data-mobile-tab="'+x+'"]').forEach(el=>el.style.display=window.HDMenu214?.canTab(x)?'':'none');
             });
             ['documentos','dashboard','catalogos'].forEach(x=>{
               const button=document.getElementById('tab-btn-'+x);
@@ -3321,8 +3319,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             });
             // El Panel Ejecutivo admite usuarios de solo lectura de OM5; sin redirecciones inesperadas.
             const btnCatalogo = document.getElementById('tab-btn-catalogos');
-            if (btnCatalogo) btnCatalogo.style.display = isAdmin ? '' : 'none';
-            document.querySelectorAll('[data-mobile-tab="catalogos"]').forEach(el => el.style.display=isAdmin ? '' : 'none');
+            if (btnCatalogo) btnCatalogo.style.display = window.HDMenu214?.canTab('catalogos') ? '' : 'none';
+            document.querySelectorAll('[data-mobile-tab="catalogos"]').forEach(el=>el.style.display=window.HDMenu214?.canTab('catalogos')?'':'none');
 
             const execDoc = document.getElementById('hdKpiDocCard');
             if(execDoc) execDoc.style.display = canDocs ? '' : 'none';
@@ -3332,14 +3330,18 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const rolesMenu=document.getElementById('hdRoles208Launch');if(rolesMenu)rolesMenu.hidden=!isAdmin;
             const menuConfig=document.getElementById('hdMenuConfig');if(menuConfig)menuConfig.style.display=isAdmin?'':'none';
             const btnNuevoDoc = document.getElementById('btnNuevoDocHeader');
-            if (btnNuevoDoc) btnNuevoDoc.style.display = isVisita ? 'none' : 'inline-flex';
+            if (btnNuevoDoc) btnNuevoDoc.style.display = window.HDMenu214?.write('documentos') ? 'inline-flex' : 'none';
+            const alcance=window.HDMenu214?.level('catalogos');
+            document.getElementById('hdCatDocTab').hidden=!['D','G'].includes(alcance);
+            document.getElementById('hdCatAmplTab').hidden=!['O','G'].includes(alcance);
+            window.hdSmartScope25?.();
 
             const btnConfig = document.getElementById('btnConfigAppsScript');
             if (btnConfig) { btnConfig.classList.remove('hidden'); btnConfig.style.display = isAdmin ? 'inline-flex' : 'none'; }
 
             ['btnAñadirPersonal', 'btnAñadirEstados', 'btnAñadirOrigenes', 'btnAñadirAlarmas'].forEach(btnId => {
                 const btn = document.getElementById(btnId);
-                if (btn) btn.style.display = isAdmin ? 'inline-flex' : 'none';
+                if (btn) btn.style.display = (isAdmin||btnId!=='btnAñadirPersonal'&&window.HDMenu214?.level('catalogos')==='D') ? 'inline-flex' : 'none';
             });
             window.HDMenu214?.sync();
         }
@@ -3352,7 +3354,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             hdDatosSesionToken_=null;hdCargaDocumental_=null;hdTotalInicial_=null;
             hdDocCatalogosToken_=null;hdDocCatalogosJob_=null;hdDocResumenJob_=null;
             window.DukeTimeline?.clear();
-            window.HDMenu214?.clear();
+            window.HDMenu214?.clear();window.hdSmartScope25?.();
             om5.seq++; om5.hojas=[];om5.data=[];om5.filtered=[];om5.gid=null;om5.loaded=false;
             if(window.Ampliaciones?.reset)Ampliaciones.reset();
             window.HDInspecciones?.reset();
@@ -3985,6 +3987,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         }
 
         function puedeGestionarDocumento(doc) {
+            if(!['A','E','G'].includes(window.HDMenu214?.level('documentos')))return false;
             if (!currentUser || !doc) return false;
             if (hdRolDocJS_(currentUser.tipo) === 'Administrador' || hdRolDocJS_(currentUser.tipo) === 'Asistente') return true;
             if (hdRolDocJS_(currentUser.tipo) !== 'Operador') return false;
@@ -3993,13 +3996,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const responsable = String(getProp(doc, ['Responsable', 8]) || '').trim().toLowerCase();
             const esCreador = !!creador && creador === String(currentUser.usuario || '').trim().toLowerCase();
             const esResponsable = !!responsable && responsable === String(currentUser.nombre || '').trim().toLowerCase();
-            return esCreador || esResponsable;
+            return window.HDMenu214.level('documentos')==='A'?esResponsable:esCreador||esResponsable;
         }
         function puedeEliminarDocumento(doc) {
             if (!currentUser || !doc || !hdPuedeModulo_('Documentos')) return false;
-            // REV35: operador y asistente integrales pueden eliminar cualquier documento.
-            if (['Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo)) return true;
-            return puedeGestionarDocumento(doc);
+            return window.HDMenu214.manage('documentos') && puedeGestionarDocumento(doc);
         }
         function renderTable(docs) {
             const tbody = document.getElementById('documentosTableBody');
@@ -4285,6 +4286,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         let documentoOriginalEnEdicion_ = '';
         async function openDocFormModal(idx = null) {
+            if(idx===null&&!window.HDMenu214?.write('documentos'))return;
             if(idx===null && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && hdDocCatalogosToken_!==window.hidraSessionToken){
                 try{const ok=await hdAsegurarCatalogosDocumento_();if(!ok)return;}
                 catch(e){hdAviso171_('No se pudieron cargar los catálogos necesarios para el formulario.','error',String(e.message||e));return;}
@@ -4378,6 +4380,16 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 respSelect.disabled = true;
                 respSelect.title = 'Solo el Administrador o Asistente pueden asignar o reasignar expedientes.';
             } else { respSelect.disabled = false; respSelect.title=''; }
+            const atencion=window.HDMenu214.level('documentos')==='A';
+            for(const key of ['formNumeroDocumento','formOrigenTipo','formAsunto','formFechaIngreso','formFechaVencimiento','adjuntoTipo']){
+              document.getElementById(key).disabled=atencion;
+            }
+            if(atencion){
+              document.getElementById('docModalTitle').textContent='Atender documento asignado';
+              document.getElementById('adjuntoTipo').value='Atencion';
+              document.getElementById('adjuntoSeccionAyuda').textContent='Puedes actualizar el estado, escribir la respuesta y añadir archivos de descargo.';
+              actualizarRotuloTipoAdjunto();
+            }
             document.getElementById('docFormModal').classList.remove('hidden');
         }
 
@@ -4408,7 +4420,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 const url = 'https://drive.google.com/file/d/'+ encodeURIComponent(fileId) + '/view';
                 const mostrar = fileId ? `<button type="button" class="text-blue-700 font-bold underline" onclick="mostrarPreviewGuardado('${id}','${nombre}','${escapeHtmlSustento(fileId)}')">Vista previa</button> <a class="text-blue-700 font-bold underline ml-2" href="${escapeHtmlSustento(url)}" target="_blank" rel="noopener noreferrer">Abrir en Drive (requiere permiso)</a>` : '<span class="text-red-600">Archivo perdido</span>';
                 const documentoAsociado=appData.Documentos.find(d=>String(getProp(d,['Numero_Documento',1])).trim().toLowerCase()===String(numero).trim().toLowerCase());
-                const quitar = (permitirEliminar && puedeGestionarDocumento(documentoAsociado)) ? `<button type="button" onclick="reemplazarSustento('${id}')" class="text-blue-700 font-bold px-2 py-1 border border-blue-200 rounded" title="Reemplazar archivo">Reemplazar</button><button type="button" onclick="eliminarSustento('${id}')" class="text-rose-700 font-bold px-2 py-1 border border-rose-200 rounded" title="Eliminar adjunto">Eliminar</button>` : '';
+                const quitar = (permitirEliminar && puedeEliminarDocumento(documentoAsociado)) ? `<button type="button" onclick="reemplazarSustento('${id}')" class="text-blue-700 font-bold px-2 py-1 border border-blue-200 rounded" title="Reemplazar archivo">Reemplazar</button><button type="button" onclick="eliminarSustento('${id}')" class="text-rose-700 font-bold px-2 py-1 border border-rose-200 rounded" title="Eliminar adjunto">Eliminar</button>` : '';
                 return `<div class="p-3 rounded-xl border border-blue-100 bg-white flex justify-between items-center gap-3 text-xs"><div class="min-w-0"><div class="font-bold text-slate-900 break-all"><i class="fa-solid fa-file-lines text-blue-600 mr-1"></i>${nombre}</div><div class="text-slate-500 mt-1">${tipo}</div><div class="mt-2">${mostrar}</div></div>${quitar}</div>`;
             }).join('');
         }
@@ -5372,11 +5384,11 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         function om5Entrar(){if(window.Ampliaciones)Ampliaciones.enter('OM5');}
 
         // ADMINISTRACIÓN Y REPORTES. No se modifica el módulo Documentos original.
-        function hdAccesoAmpliaciones_(){return hdPuedeModulo_('OM5')&&hdPuedeModulo_('UIA');}
+        function hdAccesoAmpliaciones_(){return hdPuedeModulo_('OM5')||hdPuedeModulo_('UIA');}
         function hdPuedeAdministrarUsuarios_(){return !!currentUser && hdCanonRolJS_(currentUser.tipo)==='Administrador';}
-        function hdPuedeRespaldar_(){return !!currentUser && ['Administrador','Administrador documentos','Asistente Documentos','Administrador OM5','Asistente OM5','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo);}
+        function hdPuedeRespaldar_(){return !!window.HDMenu214?.canTab('copias');}
         function hdEsc_(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-        async function hdAsegurarAmpl_(mod){if(!hdAccesoAmpliaciones_())throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
+        async function hdAsegurarAmpl_(mod){if(!hdPuedeModulo_(mod))throw Error('No tienes acceso a '+mod);if(!window.Ampliaciones?.getData(mod)){await Ampliaciones.refresh(mod);}let x=Ampliaciones.getData(mod);if(!x||!Array.isArray(x.registros))throw Error('No fue posible leer '+mod+'. Comprueba la URL del backend y tu sesión.');return x;}
         function hdNro_(r,candidatos){for(const k of candidatos){const encontrado=Object.keys(r).find(x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')===k.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,''));if(encontrado)return r[encontrado]}return '';}
         async function hdDatosReporte_(mod){
           if(!hdPuedeModulo_(mod))throw Error('Sin acceso al módulo '+mod);
@@ -5767,9 +5779,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const [,amplResult]=await Promise.all([docJob,amplJob]);
             r=amplResult;
             if(job!==hdExecRun||document.getElementById('tab-ejecutivo')?.classList.contains('hidden'))return;
-            if(!r?.OM5||!r?.UIA||!Number.isFinite(Number(r.OM5.total))||!Number.isFinite(Number(r.UIA.total)))throw Error('Respuesta incompleta de indicadores.');
-            hdExecText_('hdKpiOM5',Number(r.OM5.total).toLocaleString('es-PE'));
-            hdExecText_('hdKpiUIA',Number(r.UIA.total).toLocaleString('es-PE'));
+            if(['OM5','UIA'].some(k=>hdPuedeModulo_(k)&&!Number.isFinite(Number(r?.[k]?.total))))throw Error('Respuesta incompleta de indicadores.');
+            if(hdPuedeModulo_('OM5'))hdExecText_('hdKpiOM5',Number(r.OM5.total).toLocaleString('es-PE'));
+            if(hdPuedeModulo_('UIA'))hdExecText_('hdKpiUIA',Number(r.UIA.total).toLocaleString('es-PE'));
             hdExecText_('hdExecutiveUpdated','Actualizado: '+new Date().toLocaleString('es-PE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}));
             hdExecText_('hdExecutiveStatus','Indicadores consultados correctamente.');
           }catch(err){
@@ -5784,21 +5796,21 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         async function switchTab(tabId) {
             const navSeq = ++hdTabSwitchSeq_;
             if(tabId==='informes279'){
-                if(!window.hidraSessionToken||!window.HDMenu214?.canTab('inspecciones-om5')||!window.HDInspecciones?.allowed())return;
+                if(!window.hidraSessionToken||!window.HDMenu214?.canTab('informes279'))return;
             }else
             if(window.HDMenu214 && !window.HDMenu214.canTab(tabId))return;
-            if(currentUser && hdEsSoloOM5_(currentUser.tipo) && ['documentos','dashboard','catalogos'].includes(tabId))return;
+            if(!currentUser||!window.HDMenu214?.canTab(tabId))return;
             const targetSection = document.getElementById('tab-'+tabId);
             if (!targetSection) return;
             // Una elección expresa del usuario prevalece sobre la apertura inicial
             // automática que puede terminar cuando se completa la lectura de datos.
             if (currentUser && window.hidraSessionToken) window.hdExecInitialShown = true;
-            if (['inspecciones-om5','dash-insp-om5'].includes(tabId) && (!window.HDInspecciones?.allowed() || (tabId==='dash-insp-om5'&&!window.HDInspecciones?.supervisor()))) return;
+            if(tabId==='inspecciones-om5'&&!window.HDInspecciones?.allowed())return;
             if (tabId === 'reportes' && !(hdPuedeModulo_('Documentos')||hdPuedeModulo_('OM5')))return;
             if (tabId === 'personal' && !hdPuedeAdministrarUsuarios_()) return;
             if (tabId === 'copias' && !hdPuedeRespaldar_()) return;
-            if(currentUser && ['om5','uia','ocr'].includes(tabId) && !['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Visitante OM5','Operador Montaje OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(currentUser.tipo))return;
-            if (tabId === 'catalogos' && (!currentUser || !['Administrador','Administrador Total'].includes(String(currentUser.tipo)))) return;
+            if(tabId==='ocr')window.hdSmartScope25?.();
+            if(tabId==='catalogos'&&!window.HDMenu214?.canTab('catalogos'))return;
 
             const hdiLeaving=['inspecciones-om5','dash-insp-om5'].some(k=>k!==tabId&&!document.getElementById('tab-'+k)?.classList.contains('hidden'));
             if(hdiLeaving&&window.HDInspecciones&&!(await window.HDInspecciones.canLeave()))return;
@@ -5831,7 +5843,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             document.querySelectorAll('.hd-side-item').forEach(btn=>btn.classList.toggle('hd-side-active',btn.id===activeMenuId));
             hdCloseMenu();
             const headDoc=document.getElementById('btnNuevoDocHeader');
-            if(headDoc)headDoc.style.display=tabId==='documentos' && currentUser && hdRolDocJS_(currentUser.tipo)!=='Visita' && !hdEsSoloOM5_(currentUser.tipo)?'inline-flex':'none';
+            if(headDoc)headDoc.style.display=tabId==='documentos'&&window.HDMenu214?.write('documentos')?'inline-flex':'none';
             document.querySelectorAll('[data-mobile-tab]').forEach(btn => btn.classList.toggle('is-active', btn.dataset.mobileTab === tabId));
 
             // OM5 y UIA conservan su consulta propia bajo demanda. Para las demás
@@ -5867,7 +5879,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 document.getElementById('duPerson').disabled=document.getElementById('duOrigin').disabled=false;
             }
             if (tabId === 'catalogos' || tabId === 'personal') renderCatalogsManagement();
-            if (tabId === 'catalogos' && !window.hdAmplCatReady) hdAmplCatCargar();
+            if(tabId==='catalogos')hdCatalogoGrupo(window.HDMenu214.level('catalogos')==='O'?'ampliaciones':'documentos');
             if (tabId === 'geo-om5') window.DukeTimeline?.open();
             if (tabId === 'adicionales-om5') {
                 if (window.DukeAdicionalesOM5) window.DukeAdicionalesOM5.open();
@@ -6089,9 +6101,9 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 }
 </style>
 <script src="./planos-om5.js?v=REV274"></script>
-<script src="./ampliaciones-ui.js?v=REV292"></script>
+<script src="./ampliaciones-ui.js?v=DUKE25R1"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
-<script src="./memorandos-masivos.js?v=GRUPO20261222"></script>
+<script src="./memorandos-masivos.js?v=DUKE25R1"></script>
 <style>
 body #hdExecutiveSidebar #tab-btn-informes279{position:relative!important;background:#18365f!important;border-left:0!important;border-radius:0 10px 10px 0!important}
 body #hdExecutiveSidebar #tab-btn-informes279:before{content:"";position:absolute;left:-6px;top:0;bottom:0;width:3px;background:#4b78aa}
@@ -6102,8 +6114,8 @@ body #hdExecutiveSidebar #tab-btn-informes279[aria-busy="true"]{background:#155b
 @keyframes hdSpin291{to{transform:rotate(360deg)}}
 #hdExecutiveSidebar.hd197-collapsed #tab-btn-informes279,#hdExecutiveSidebar #tab-btn-informes279[hidden]{display:none!important}
 </style>
-<script defer src="./entrada-informes-om5.js?v=GEO304"></script>
-<script src="./emision-cartas-om5.js?v=TOP009"></script>
+<script defer src="./entrada-informes-om5.js?v=DUKE25R1"></script>
+<script src="./emision-cartas-om5.js?v=DUKE25R1"></script>
 <script>
 
 /* REV28: búsqueda autónoma; el módulo de ampliaciones y sus datos no se modifican. */
@@ -6116,10 +6128,10 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const key=x=>clean(x).replace(/[^a-z0-9]/g,'');
 let resultRows=[], queryId=0, currentFile=null,image=null,selection=null,origin=null,ocrWorker=null,fromSearch=false,photoRequest=0;
 let cached={OM5:null,UIA:null};
-const fieldOptions={OM5:[['todos','Todos'],['sol','N.º de solicitud'],['nombre','Solicitante'],['sector','Nombre del sector']],UIA:[['todos','Todos'],['sol','N.º de solicitud'],['nombre','Nombre']]};
+const fieldOptions={Documentos:[['todos','Todos'],['numero','N.º de documento'],['asunto','Asunto'],['responsable','Responsable'],['origen','Origen']],OM5:[['todos','Todos'],['sol','N.º de solicitud'],['nombre','Solicitante'],['sector','Nombre del sector']],UIA:[['todos','Todos'],['sol','N.º de solicitud'],['nombre','Nombre']]};
 function base(){return document.querySelector('input[name="hdSmartBase"]:checked')?.value||'OM5';}
 function status(msg,error=false){const el=$('hdSmartStatus');if(el){el.textContent=msg;el.dataset.error=String(error);}}
-function opts(){const sel=$('hdSmartField');sel.innerHTML=fieldOptions[base()].map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');sel.value='todos';resultRows=[];$('hdSmartResults').replaceChildren();status('');}
+function opts(){$('hdSmartQuery').placeholder=base()==='Documentos'?'N.º, asunto, responsable u origen':'Número de solicitud, nombre o sector';const sel=$('hdSmartField');sel.innerHTML=fieldOptions[base()].map(([value,label])=>'<option value="'+value+'">'+label+'</option>').join('');sel.value='todos';resultRows=[];$('hdSmartResults').replaceChildren();status('');}
 function normalizedHeader(h){return key(h);}
 function column(data,...aliases){const hs=data.headers||[];return hs.find(h=>aliases.some(a=>normalizedHeader(h)===key(a)))||'';}
 function value(row,data,...aliases){const c=column(data,...aliases);return c?String(row[c]??''):'';}
@@ -6137,13 +6149,46 @@ function hasMatch(row,data,type,term){
  const c=type==='nombre'?(base()==='OM5'?'Solicitante':'Nombre'):'NombreSector';
  const raw=value(row,data,c);return raw&&clean(raw).includes(clean(term))?c:null;
 }
+let scope25='';
+window.hdSmartScope25=()=>{
+ const radios=Array.from(document.querySelectorAll('input[name="hdSmartBase"]'));
+ const choices=radios.filter(r=>{
+   const ok=hdPuedeModulo_(r.value)&&window.HDMenu214?.canTab('ocr');
+   r.disabled=!ok;r.parentElement.style.setProperty('display',ok?'':'none','important');return ok;
+ });
+ const signature=(window.hidraSessionToken||'')+'|'+choices.map(r=>r.value).join(',');
+ if(signature===scope25)return;
+ scope25=signature;queryId++;photoRequest++;cached={OM5:null,UIA:null};
+ if(choices.length)choices[0].checked=true;
+ $('hdSmartQuery').value='';$('hdSmartPhoto').value='';image=selection=origin=currentFile=null;
+ $('hdSmartCropWrap').hidden=true;$('hdSmartOCRStatus').textContent='';status('');opts();
+};
+async function searchDocs25(field,term,t){
+ if(!await hdAsegurarDatosSesion_())throw Error('No se pudieron consultar los documentos.');
+ if(queryId!==t||!hdPuedeModulo_('Documentos'))return;
+ const box=$('hdSmartResults'),keys={numero:['Numero_Documento',1],asunto:['Asunto',3],responsable:['Responsable',8],origen:['Origen_Tipo',2],estado:['Estado',9]};
+ const matches=[];
+ appData.Documentos.forEach((d,i)=>{
+   const row=Object.fromEntries(Object.entries(keys).map(([k,cols])=>[k,String(getProp(d,cols)||'')]));
+   if((field==='todos'?Object.keys(keys):[field]).some(k=>clean(row[k]).includes(clean(term))))matches.push({i,row});
+ });
+ box.innerHTML='<div class="hd-smart-result-heading"><h3>Documentos</h3><span class="hd-smart-result-count">'+matches.length+' coincidencias</span></div>';
+ if(matches.length){
+  const table=document.createElement('table');table.className='hd-smart-table';
+  table.innerHTML='<thead><tr><th>Documento</th><th>Origen</th><th>Asunto</th><th>Responsable</th><th>Estado</th><th>Ficha</th></tr></thead><tbody>'+matches.map(({row,i})=>'<tr>'+['numero','origen','asunto','responsable','estado'].map(k=>'<td>'+esc(row[k])+'</td>').join('')+'<td><button class="hd-smart-open-btn" data-doc25="'+i+'">Consultar</button></td></tr>').join('')+'</tbody>';
+  table.onclick=e=>{const b=e.target.closest('[data-doc25]');if(b&&t===queryId&&hdPuedeModulo_('Documentos'))verAdjuntosDocumento(Number(b.dataset.doc25))};
+  const wrap=document.createElement('div');wrap.style.overflowX='auto';wrap.appendChild(table);box.appendChild(wrap);
+ }
+ status(matches.length?'Consulta terminada.':'No se encontraron documentos con esos criterios.');
+}
 async function load(mod){
+ const scope=scope25;
  const existing=window.Ampliaciones?.getData?.(mod);
  if(existing&&Array.isArray(existing.registros)){cached[mod]=existing;return existing;}
  if(cached[mod]&&Array.isArray(cached[mod].registros))return cached[mod];
  const data=await window.postGateway({action:'amplRead',modulo:mod},110000);
  if(!data||!Array.isArray(data.registros))throw new Error('El servidor no entregó expedientes válidos de '+mod+'.');
- cached[mod]=data;return data;
+ if(scope===scope25)cached[mod]=data;return data;
 }
 let smartBusyButton=null;
 function smartStartButton(btn){
@@ -6162,6 +6207,8 @@ async function search(){
  if(!term){status('Ingresa un texto o número antes de buscar.',true);$('hdSmartQuery').focus();return;}
  const btn=$('hdSmartSearchButton');const finish=smartStartButton(btn);status('Consultando la base de datos '+mod+'…');$('hdSmartResults').replaceChildren();const thisQuery=++queryId;
  try{
+  if(!hdPuedeModulo_(mod)||!window.HDMenu214?.canTab('ocr'))throw Error('Fuente no disponible para este perfil.');
+  if(mod==='Documentos')return await searchDocs25(field,term,thisQuery);
   const data=await load(mod);if(thisQuery!==queryId)return;
   const allowed=field==='todos'?(mod==='OM5'?['sol','nombre','sector']:['sol','nombre']):[field];
   resultRows=data.registros.map((row,i)=>({row,i,matched:allowed.map(t=>hasMatch(row,data,t,term)).filter(Boolean)})).filter(x=>x.matched.length);
@@ -6182,7 +6229,7 @@ async function search(){
     buttons[0].addEventListener('click',()=>smartRunButton(buttons[0],()=>openResult(idx,mod)));
     buttons[1].addEventListener('click',()=>shareResult(idx,mod));
     buttons[2].addEventListener('click',()=>downloadAttachments(idx,mod,buttons[2]));
-    if(mod==='OM5'){
+    if(mod==='OM5'&&window.HDMenu214?.canTab('informes279')){
      const report=document.createElement('button');report.type='button';report.className='hd-smart-report-btn';report.title='Consultar informes aprobados';report.setAttribute('aria-label','Consultar informes aprobados');report.innerHTML='<i class="fa-solid fa-file-lines"></i><span>Informe</span>';
      report.addEventListener('click',()=>openReportFormat(idx,mod,report));
      buttons[2].after(report);
@@ -6487,11 +6534,11 @@ document.addEventListener('DOMContentLoaded',init);
   const LABELS=[['A','Modalidad'],['B','Tipo de suministro'],['C','Departamento'],['D','Provincia'],['E','Distrito'],['F','Estado Expediente'],['G','Estado Inspección Ventas'],['H','Estado UMD'],['I','Estado de Captación de Clientes'],['J','UUEE'],['K','CheckList Inspección de Campo']];
   let data={},loaded=false,busy=false;
   const $=id=>document.getElementById(id);
-  const isAdmin=()=>typeof currentUser!=='undefined'&&currentUser&&['Administrador','Administrador Total'].includes(String(currentUser.tipo));
+  const isAdmin=()=>['G','O'].includes(window.HDMenu214?.level('catalogos'));
   const status=(text,error=false)=>{const el=$('hdAmplCatStatus');if(el){el.textContent=text;el.style.color=error?'#b91c1c':'#36537d';}};
   const ensureAdmin=()=>{if(isAdmin())return true;status('Acceso exclusivo del Administrador.',true);return false;};
   function toggle(group){
-    if(!ensureAdmin())return;
+    const scope=window.HDMenu214?.level('catalogos');if(!scope)return;if(scope==='D')group='documentos';if(scope==='O')group='ampliaciones';
     const docs=group!=='ampliaciones';$('hdDocsCatalogArea').classList.toggle('hidden',!docs);$('hdAmplCatalogArea').classList.toggle('hidden',docs);
     for(const [id,selected] of [['hdCatDocTab',docs],['hdCatAmplTab',!docs]]){
       const el=$(id);el.classList.toggle('bg-blue-700',selected);el.classList.toggle('text-white',selected);el.classList.toggle('border',!selected);
@@ -7047,7 +7094,7 @@ document.addEventListener('DOMContentLoaded',init);
 <script src="./planos-informe-om5.js?v=REV277"></script>
 <link rel="stylesheet" href="./geo-om5.css?v=MAPA306">
 <script src="./geo-sector-om5.js?v=GEO304"></script>
-<script defer src="./linea-tiempo-om5.js?v=MAPA307"></script>
+<script defer src="./linea-tiempo-om5.js?v=DUKE25R1"></script>
 <script src="./informes-inspeccion-om5.js?v=GEO304"></script>
 <style id="hd-plano-electrico-275">
 [data-hdi-root] .hdp275{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:4px 0}
@@ -7060,7 +7107,7 @@ document.addEventListener('DOMContentLoaded',init);
 @media(max-width:650px){[data-hdi-root] .hdp275-name{flex-basis:100%}[data-hdi-root] .hdp275 .hdi-btn{flex:1 1 auto}}
 </style>
 <script src="./plano-electrico-om5.js?v=REV275"></script>
-<script src="./inspecciones-om5.js?v=ae822911e449"></script>
+<script src="./inspecciones-om5.js?v=DUKE25R1"></script>
 <script defer src="./consulta-informes-om5.js?v=GEO304"></script>
 <link rel="stylesheet" href="./campo-om5.css?v=REV222">
 <script src="./campo-om5.js?v=GEO304" defer></script>
@@ -7076,11 +7123,11 @@ window.hdNotif191OpenRecord_=async function(n){
 };
 </script>
 <script src="./notificaciones-ui.js?v=REV221"></script>
-<script src="./observaciones-om5.js?v=GEO304"></script>
+<script src="./observaciones-om5.js?v=DUKE25R1"></script>
 <script src="./bandeja-trabajo.js?v=REV261-1226fbc8d179c2"></script>
 <style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#tab-btn-geo-om5,#hdMemoLaunch,#tab-btn-adicionales-om5,#hdCartasOM5Launch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
-<script src="./roles-permisos.js?v=DUKE2212B"></script>
+<script src="./roles-permisos.js?v=DUKE25R1"></script>
 
 <style id="hd210-personal-style">
 #catalogModal .hd210-only{display:none!important}
@@ -7128,12 +7175,12 @@ window.hdNotif191OpenRecord_=async function(n){
 html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
 html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
-<script src="permisos-menu.js?v=DUKE2212B"></script>
-<script defer src="./documentos-adicionales.js?v=ADOM53"></script>
+<script src="permisos-menu.js?v=DUKE25R1"></script>
+<script defer src="./documentos-adicionales.js?v=DUKE25R1"></script>
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
 
-<script src="./revision-om5.js?v=REV269-f64315f81ae803"></script>
+<script src="./revision-om5.js?v=DUKE25R1"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
 <script src="./calculo-caida-tension.js?v=REV005"></script>

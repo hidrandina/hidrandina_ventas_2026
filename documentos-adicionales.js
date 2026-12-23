@@ -1,11 +1,13 @@
 /* DUKE · Documentos adicionales OM5. Vista autónoma con estilos aislados. */
-window.DukeAdicionalesOM5=(()=>{
+(()=>{
+const scriptUrl=document.currentScript.src;
+function createView(host,cartas){
  'use strict';
- const host=document.getElementById('tab-adicionales-om5');
+ const tab=cartas?'cartas-om5':'adicionales-om5';
  const scope=host.attachShadow({mode:'open'});
  const style=document.createElement('link');
  style.rel='stylesheet';
- style.href=new URL('./documentos-adicionales.css?v=ADOM52',document.currentScript.src).href;
+ style.href=new URL('./documentos-adicionales.css?v=ADOM52',scriptUrl).href;
  const root=document.createElement('div');
  scope.append(style,root);
  const $=id=>scope.getElementById(id);
@@ -80,7 +82,7 @@ const types=[
 const stageOrder=[0,1,4,2,3];
 let session='',gen=0,running=false,items=null,hits=[],page=0,selected=null,editable=false,previousScroll=0;
 const size=20, urls=new Set();
-const valid=t=>t===gen&&!!session&&session===window.hidraSessionToken&&!host.classList.contains('hidden')&&window.HDMenu214?.canTab('adicionales-om5');
+const valid=t=>t===gen&&!!session&&session===window.hidraSessionToken&&!host.classList.contains('hidden')&&window.HDMenu214?.canTab(tab);
 const compare=(a,b)=>(a.date||'9999-99').localeCompare(b.date||'9999-99')||a.number.localeCompare(b.number,'es',{numeric:true});
 const filled=(c,i)=>!!types[i]?.cap&&c.used[i]>=types[i].cap;
 const permitted=c=>types.some((_,i)=>filled(c,i));
@@ -93,7 +95,7 @@ function clear(){
  urls.clear();root.replaceChildren();
 }
 const observer=new MutationObserver(()=>{if(session&&!valid(gen))clear()});
-for(const [target,key] of [[host,'class'],[document.body,'data-hd-auth-state'],[document.getElementById('tab-btn-adicionales-om5'),'data-hd214-denied']]){
+for(const [target,key] of [[host,'class'],[document.body,'data-hd-auth-state'],[document.getElementById(cartas?'hdCartasOM5Launch':'tab-btn-adicionales-om5'),'data-hd214-denied']]){
  if(target)observer.observe(target,{attributes:true,attributeFilter:[key]});
 }
 function open(){
@@ -101,6 +103,12 @@ function open(){
  clear();session=window.hidraSessionToken;
  if(!valid(gen)){clear();return}
  root.innerHTML=template;
+ if(cartas){
+   root.querySelector('.crumb b').textContent='Consulta de cartas';
+   root.querySelector('h1').textContent='Cartas registradas';
+   root.querySelector('.heading p').textContent='Consulta los archivos registrados en los expedientes OM5. Los documentos generados en Word solo aparecen si se adjuntaron al expediente.';
+   $('new').hidden=true;
+ }
  root.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)));
  $('filterType').innerHTML=opt('','Todas las etapas')+stageOrder.map(i=>opt(i,types[i].name)).join('');
  $('dialog').oncancel=e=>{if(running)e.preventDefault()};
@@ -126,17 +134,17 @@ function open(){
   const d=selected.docs.find(doc=>doc.uid===b.dataset.uid);if(!d)return;
   if(b.dataset.act==='view')preview(d,b,Number(b.dataset.idx));
   else if(d.ad&&editable&&b.dataset.act==='edit')edit(d.type,d);
-  else if(d.ad&&editable&&b.dataset.act==='delete')removeDoc(d);
+  else if(d.ad&&editable&&window.HDMenu214.manage(tab)&&b.dataset.act==='delete')removeDoc(d);
  };
 }
 async function call(op,params={},t=gen){
  if(!valid(t))throw Error('La sesión ya no está activa.');
- const res=await window.postGateway({action:'hdAdicionalesOM5',op,...params},['crear','editar','archivo'].includes(op)?180000:95000);
+ const res=await window.postGateway({action:'hdAdicionalesOM5',op,...params,...(cartas?{vista:'cartas'}:{})},['crear','editar','archivo'].includes(op)?180000:95000);
  if(!valid(t))throw Error('Se cerró la consulta.');
  if(!res?.success||!Array.isArray(res.caps))throw Error('Verifica la implementación de Documentos adicionales en Apps Script.');
  if(res.caps[4]!==1)throw Error('Actualiza la implementación de HD_DocumentosAdicionales.gs para habilitar Memorando Respuesta GC.');
  res.caps.forEach((cap,i)=>{if(types[i])types[i].cap=cap});
- editable=res.editable===true;
+ editable=!cartas&&res.editable===true;
  return res;
 }
 function message(el,txt,error=false){
@@ -190,7 +198,7 @@ function search(force){
    if(res.items.some(c=>!Number.isInteger(c.totalCartas)||c.totalCartas<0)){
      throw Error('Para ver el número de cartas, actualiza HD_DocumentosAdicionales.gs e implementa la nueva versión de Apps Script.');
    }
-   return ()=>{items=res.items;options();$('refresh').hidden=false;applyFilters()};
+   return ()=>{items=cartas?res.items.filter(c=>c.totalCartas>0):res.items;options();$('refresh').hidden=false;applyFilters()};
  },$('searchStatus'));
 }
 function applyFilters(){
@@ -252,7 +260,7 @@ function letters(){
  $('new').innerHTML=!editable?icon('lock')+'Solo consulta':permitted(c)?icon('plus')+'Agregar documento':icon('lock')+'Ver disponibilidad';
  $('rows').innerHTML=rows.map((d,i)=>{
   const files=d.files.map((file,n)=>action('view',d.uid,'eye','Ver archivo · '+file.name,'view',n,d.files.length===1?'Ver':'Ver '+(n+1))).join('');
-  const editButtons=editable&&d.ad?(filled(c,d.type)?action('edit',d.uid,'pen','Editar adicional','plain'):'')+action('delete',d.uid,'bin','Eliminar adicional','danger plain'):'';
+  const editButtons=editable&&d.ad?(filled(c,d.type)?action('edit',d.uid,'pen','Editar adicional','plain'):'')+(window.HDMenu214.manage(tab)?action('delete',d.uid,'bin','Eliminar adicional','danger plain'):''):'';
   return `<tr><td>${i+1}</td><td class="date mono">${day(d.date)}${d.uploaded?'<small>Carga</small>':''}</td><td>${types[d.type].name}</td>
   <td class="wraptext"><strong>${esc(d.number||'Sin número')}</strong></td>
   <td>${d.ad?'<span class="badge good">Adicional</span>':'<span class="badge">'+icon('lock')+'OM5</span>'}</td>
@@ -407,5 +415,22 @@ function displayFile(file,doc,draft){
  },{once:true});
  viewer.showModal();
 }
-return Object.freeze({open});
+return Object.freeze({open,clear});
+}
+window.DukeAdicionalesOM5=createView(document.getElementById('tab-adicionales-om5'),false);
+let reader=null;
+window.dukeCartasConsulta25=function(){
+ const mount=document.getElementById('hdCartasMount');
+ let panel=document.getElementById('hdConsultaCartas25');
+ const read=window.HDMenu214?.level('cartas-om5')==='C';
+ if(!panel&&read){
+  panel=document.createElement('div');panel.id='hdConsultaCartas25';mount.after(panel);
+  reader=createView(panel,true);
+  new MutationObserver(()=>{if(document.getElementById('tab-cartas-om5').classList.contains('hidden'))reader.clear()})
+   .observe(document.getElementById('tab-cartas-om5'),{attributes:true,attributeFilter:['class']});
+ }
+ mount.hidden=read;mount.style.display=read?'none':'';
+ if(panel){panel.hidden=!read;if(read)reader.open();else reader.clear();}
+ return read;
+};
 })();

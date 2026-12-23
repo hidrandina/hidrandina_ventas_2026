@@ -2,6 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),token=()=>window.hidraSessionToken;
+const accion25=()=>window.HDMenu214?.manage('revision-om5')?'Revisar':'Consultar';
 const allowed=()=>!!token()&&!!window.HDMenu214?.canTab('revision-om5');
 const key=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const isMemo=field=>/^memoobsgc[1-3]$/.test(key(field));
@@ -67,7 +68,7 @@ async function open(id,btn){
   }
  }finally{
   busy=false;setButtons(false);
-  if(btn){btn.classList.remove('is-loading');btn.textContent='Revisar';}
+  if(btn){btn.classList.remove('is-loading');btn.textContent=accion25();}
  }
 }
 function cardFor(x,i){
@@ -82,7 +83,7 @@ function cardFor(x,i){
  body.append(title,node('p','Solicitante: '+(x.applicant||'—')+' · UUEE: '+(x.unit||'—')));
  const meta=node('div',undefined,'hdr221-meta');
  meta.append(node('span',x.state,'hdr221-state '+(x.state==='Observado'?'is-observed':'is-pending')),node('time',dateText(x.date)));
- const openBtn=button('Revisar',()=>open(x.id,openBtn));
+ const openBtn=button(accion25(),()=>open(x.id,openBtn));
  openBtn.classList.add('hdr221-open');card.append(body,meta,openBtn);
  return card;
 }

@@ -13,7 +13,7 @@
     seq++;frame=null;session='';area.replaceChildren();loading291(false);
   }
   function sync(){
-    const ok=!!window.hidraSessionToken&&!!window.HDMenu214?.canTab('inspecciones-om5')&&!!window.HDInspecciones?.allowed();
+    const ok=!!window.hidraSessionToken&&!!window.HDMenu214?.canTab('informes279');
     button.hidden=!ok;
     if(session&&(!ok||session!==window.hidraSessionToken))clear();
   }
@@ -35,8 +35,8 @@
     const ticket=++seq;session=window.hidraSessionToken;
     loading291(true);area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
     try{
-      const route='./elaboracion-om5.html?v=GEO304';
-      const marker='<meta name="duke-informes" content="GEO304">';
+      const route='./elaboracion-om5.html?v=PERFILES25';
+      const marker='<meta name="duke-informes" content="PERFILES25">';
       let page='';
       // Un service worker anterior puede conservar HTML aun con cache: no-store.
       // Solo si la publicación está incompleta, realizar un segundo intento.

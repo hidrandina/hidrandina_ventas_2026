@@ -37,12 +37,12 @@ const id=(d)=>d.__HD_ID||'';
 const adm=()=>['Administrador','Administrador Total','Administrador OM5'].includes((typeof currentUser !== 'undefined' && currentUser ? currentUser.tipo : ''));
 const asis=()=>['Asistente OM5','Asistente Documentos/OM5/UIA'].includes((typeof currentUser !== 'undefined' && currentUser ? currentUser.tipo : ''));
 const oper=()=>['Operador OM5','Operador Documentos/OM5/UIA'].includes((typeof currentUser !== 'undefined' && currentUser ? currentUser.tipo : ''));
-const montaje209=()=>typeof currentUser!=='undefined'&&currentUser?.tipo==='Operador Montaje OM5';
+const montaje209=()=>window.HDMenu214?.level('om5')==='M';
 const montajeCampo209=h=>['fechaprogramadaejecucionumd','tipoom','nroom','fechaejecutacionumd','fechaejecucionumd','estadoumd'].includes(key(h));
-const view=()=>montaje209()||adm()||asis()||oper()||['Visitante OM5','Visitante Total'].includes((typeof currentUser !== 'undefined' && currentUser ? currentUser.tipo : ''));
-const edit=()=>adm()||asis()||oper();
+const view=()=>!!(window.HDMenu214?.canTab('om5')||window.HDMenu214?.canTab('uia'));
+const edit=(mod=activeAmplModule()||curso)=>!!window.HDMenu214?.write(String(mod).toLowerCase());
 // REV212: permiso de edición ligado al módulo y al expediente real.
-const canEdit212=(mod,row)=>edit()||(montaje209()&&mod==='OM5'&&!!row&&key(get(row,sheet(mod).headers,'EstadoInspeccionVentas'))==='conforme');
+const canEdit212=(mod,row)=>edit(mod)||(montaje209()&&mod==='OM5'&&!!row&&key(get(row,sheet(mod).headers,'EstadoInspeccionVentas'))==='conforme');
 const metaFormPromises={OM5:null,UIA:null};
 async function ensureFormMeta212(mod){
  if(STORE[mod]?._metaLoaded)return true;
@@ -67,7 +67,7 @@ async function openNewForModule(mod){
  mod=String(mod||'').toUpperCase();
  if(!['OM5','UIA'].includes(mod))throw Error('Módulo no válido para nuevo expediente.');
  if(!rolesReady())throw Error('No tienes acceso a este módulo.');
- if(!edit())throw Error('No tienes permiso para registrar expedientes.');
+ if(!edit(mod))throw Error('No tienes permiso para registrar expedientes.');
  if(activeAmplModule()!==mod)return false;
  const newButton=mod==='OM5'?$('amplNew'):null;
  if(newButton?.disabled)return false;
@@ -232,7 +232,10 @@ function fieldsByStage(mod,stage){
 function rolesReady(){return typeof currentUser !== 'undefined' && !!currentUser && view();}
 function activeAmplModule(){const parent=$('amplWorkspace')?.parentElement?.id;return parent==='tab-uia'?'UIA':parent==='tab-om5'?'OM5':null;}
 async function enter(mod){
+ if(!window.HDMenu214?.canTab(String(mod).toLowerCase()))return;
  curso=mod;
+ $('amplNew').hidden=!edit(mod);
+ $('amplDelete').hidden=!window.HDMenu214.manage(mod.toLowerCase());
  if(!rolesReady()){update('No tienes acceso a este módulo.');return;}
  // OM5 y UIA: no descargar ni mostrar expedientes al ingresar.
  // La consulta se ejecuta exclusivamente cuando el usuario pulsa "Consultar".
@@ -408,7 +411,7 @@ function render(mod){
    return '<button type="button" style="background:'+color+'" title="'+safe(et[0]+': '+label)+'" '+(selected?'':'disabled')+' onclick="Ampliaciones.openList212(\''+safe(n.selected)+'\','+i+',false)">'+safe(et[0])+'</button>';
   }).join(''):'<span class="hd-ampl-muted">UIA no utiliza etapas</span>';
  }
- $('amplNew').hidden=!edit();$('amplDelete').hidden=!edit()||!(adm()||asis()||oper());
+ $('amplNew').hidden=!edit(mod);$('amplDelete').hidden=!window.HDMenu214?.manage(mod.toLowerCase());
 }
 
 function select(idValue){const mod=activeAmplModule();if(!mod)return;curso=mod;NAV[curso].selected=idValue;render(curso);}
@@ -563,7 +566,7 @@ function switchStage(next){
  const scrollPanel=$('amplModal')?.querySelector('.hd-ampl-panel');
  // En el acceso desde Revisar, solo la etapa 2 (índice 1) conserva edición.
  // Las demás etapas se reconstruyen en consulta, sin perder los borradores de revisión.
- open(old.id,next,old.reviewMode?true:old.editable,old.drafts,old.pendingFiles,old.baselines,old.expandedDocs,old.postSaveNew,old.reviewMode,old.retired);
+ open(old.id,next,old.reviewMode?true:old.editor25,old.drafts,old.pendingFiles,old.baselines,old.expandedDocs,old.postSaveNew,old.reviewMode,old.retired);
  if(scrollPanel)scrollPanel.scrollTop=0;
 }
 function renderStageTabs(){
@@ -575,11 +578,13 @@ function renderStageTabs(){
 
 /* REV08: formularios compactos según estructura real de Google Sheets. */
 function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,carriedBaselines=null,carriedExpandedDocs=null,carriedPostSaveNew=false,reviewMode=false,retired=new Set()){
+ const editor25=editable;
+ if(curso==='OM5'&&stage===1&&!window.HDMenu214?.manage('revision-om5'))editable=false;
  // Modo Revisar: exclusivamente la etapa 2 (índice 1) es editable.
  // La bandera se conserva al navegar entre etapas y al volver a la etapa 2.
  if(reviewMode){
   if(curso!=='OM5'||reviewMode.id!==rid||!window.HDMenu214?.canTab('revision-om5')||!reviewMode.valid())throw Error('Sin permiso de revisión OM5.');
-  editable=stage===1;
+  editable=stage===1&&window.HDMenu214.manage('revision-om5');
  }
  let row=rid?(reviewMode?reviewMode.data:sheet(curso)).registros.find(r=>id(r)===rid):null;
  if(rid&&!row){update('Expediente no disponible.');return;}
@@ -587,7 +592,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
  const drafts=carriedDrafts||{},pendingFiles=carriedFiles||{},baselines=carriedBaselines||{};
  const expandedDocs=carriedExpandedDocs||{};
  const displayRow={...(row||{}),...Object.assign({},...Object.values(drafts))};
- registro={retired,id:rid||'',version:row?row.__HD_VERSION:0,editable:!!editable,stage,row:displayRow,originalRow:row||{},mod:curso,drafts,pendingFiles,baselines,expandedDocs,postSaveNew:!!carriedPostSaveNew,reviewMode};
+ registro={editor25,retired,id:rid||'',version:row?row.__HD_VERSION:0,editable:!!editable,stage,row:displayRow,originalRow:row||{},mod:curso,drafts,pendingFiles,baselines,expandedDocs,postSaveNew:!!carriedPostSaveNew,reviewMode};
  // REV213: conservar la sesión de edición y los borradores al navegar en consulta.
  if(montaje209()&&stage!==3)editable=false;
  const isNewOM5Entry=curso==='OM5'&&stage===0&&(!rid||!editable||registro.postSaveNew);
@@ -1291,7 +1296,7 @@ async function removeFile(aid){
  registro.retired.add(String(aid));
  renderAttachments();
 }
-async function removeExp(){if(registro?.reviewMode||!edit())return update('Sin permiso para eliminar expedientes.');let mod=activeAmplModule()||curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod,false);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
+async function removeExp(){if(registro?.reviewMode||!window.HDMenu214?.manage((activeAmplModule()||curso).toLowerCase()))return update('Sin permiso para eliminar expedientes.');let mod=activeAmplModule()||curso,row=sheet(mod).registros.find(r=>id(r)===NAV[mod].selected);if(!row)return update('Selecciona un expediente.');if(!await hdConfirm172_('¿Eliminar expediente '+(get(row,sheet(mod).headers,mod==='OM5'?'NombreSector':'Nombre')||'seleccionado')+' y enviar sus archivos a papelera?'))return;try{await api('amplDelete',{modulo:mod,expedienteId:id(row),confirmar:'ELIMINAR'});NAV[mod].selected='';await refresh(mod,false);update('Expediente eliminado correctamente.');aviso171('Expediente '+mod+' eliminado satisfactoriamente.','success');}catch(e){const msg=mod==='OM5'&&/^No se puede eliminar:/i.test(e.message)?e.message.replace(/^No se puede eliminar:/i,'No se puede eliminar el expediente:').replace(/: el expediente tiene/i,': tiene'):'No se pudo eliminar el expediente: '+e.message;update(msg);aviso171(msg,/^No se puede eliminar:/i.test(e.message)||e.respuestaServidor?'error':'uncertain')}}
 
 // REV13: Vista previa local y de Drive sin modificar ni subir archivos.
 let previewObjectUrl=null, previewGeneration=0, previewPdf=null, previewPage=1;

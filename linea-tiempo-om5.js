@@ -10,7 +10,7 @@ window.DukeTimeline=(()=>{
  const badge=s=>'<span class="dg-state" style="color:'+color(s)+'">'+esc(s||'Sin estado')+'</span>';
  let owner='',seq=0,mapRev=0,busy=false,rows=[],selected=-1,all=null,map,marker,resize,leaflet;
  const cache=new Map();
- const allowed=()=>window.hidraSessionToken&&window.HDMenu214?.canTab('geo-om5')&&window.HDInspecciones?.allowed();
+ const allowed=()=>window.hidraSessionToken&&window.HDMenu214?.canTab('geo-om5');
  const current=t=>t===seq&&owner&&owner===window.hidraSessionToken&&allowed()&&!root.classList.contains('hidden');
  function clear(){
    ++seq;++mapRev;owner='';busy=false;all=null;rows=[];selected=-1;cache.clear();

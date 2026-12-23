@@ -9,7 +9,7 @@ const modeOf=r=>String(r.Modalidad||r.modalidad||'').trim();
 const api=(action,data={})=>window.postGateway({action,...data},110000);
 let memos=[],items=[],modalOpen=false,editId='',busy=false,pdfUrl=null,localPdfUrl=null,serverReady=false;
 const role=()=>{try{const u=(typeof currentUser!=='undefined'?currentUser:window.currentUser);return String(u?.tipo||u?.rol||'').trim()}catch(_){return ''}};
-const mayEdit=()=>['Administrador','Administrador OM5','Asistente OM5','Operador OM5','Operador Documentos/OM5/UIA','Asistente Documentos/OM5/UIA'].includes(role());
+const mayEdit=()=>!!window.HDMenu214?.write('memo'),mayDelete=()=>!!window.HDMenu214?.manage('memo');
 // Revalidar los permisos al abrir el módulo: durante DOMContentLoaded la sesión puede no estar restaurada.
 function syncReadOnly211(){
  const allowed=mayEdit(),modal=$('hdMemoModal');if(!modal)return;
@@ -84,7 +84,7 @@ function renderItems(){
 }
 function renderMemos(){
  const mod=selectModalidad(),matched=memos.filter(m=>normalize(m.modalidad)===normalize(mod));
- $('hdMemoHistory').innerHTML=matched.map(m=>'<tr><td>'+esc(m.numero)+'</td><td>'+esc(m.fecha)+'</td><td>'+m.expedientes.length+'</td><td>'+esc(m.asunto)+'</td><td class="hd-memo-actions"><button data-memo-view="'+esc(m.id)+'">Consultar</button>'+(m.archivo?'<button data-memo-pdf="'+esc(m.id)+'">Ver archivo</button>':'')+(mayEdit()?'<button data-memo-edit="'+esc(m.id)+'">Editar</button><button data-memo-remove="'+esc(m.id)+'">Eliminar</button>':'')+'</td></tr>').join('')||'<tr><td colspan="5">Esta modalidad aún no tiene memorandos registrados.</td></tr>';
+ $('hdMemoHistory').innerHTML=matched.map(m=>'<tr><td>'+esc(m.numero)+'</td><td>'+esc(m.fecha)+'</td><td>'+m.expedientes.length+'</td><td>'+esc(m.asunto)+'</td><td class="hd-memo-actions"><button data-memo-view="'+esc(m.id)+'">Consultar</button>'+(m.archivo?'<button data-memo-pdf="'+esc(m.id)+'">Ver archivo</button>':'')+(mayEdit()?'<button data-memo-edit="'+esc(m.id)+'">Editar</button>':'')+(mayDelete()?'<button data-memo-remove="'+esc(m.id)+'">Eliminar</button>':'')+'</td></tr>').join('')||'<tr><td colspan="5">Esta modalidad aún no tiene memorandos registrados.</td></tr>';
  $('hdMemoHistory').querySelectorAll('[data-memo-view]').forEach(b=>b.addEventListener('click',()=>viewMemo(b.dataset.memoView)));
  $('hdMemoHistory').querySelectorAll('[data-memo-pdf]').forEach(b=>b.addEventListener('click',()=>memoButtonOperation(b,()=>showPdf(b.dataset.memoPdf))));
  $('hdMemoHistory').querySelectorAll('[data-memo-edit]').forEach(b=>b.addEventListener('click',()=>editMemo(b.dataset.memoEdit)));
@@ -171,7 +171,7 @@ async function save(){if(busy){alertBox('Ya se está procesando el memorando. Ev
  }catch(e){alertBox((registered?'El memorando se guardó, pero quedó pendiente el archivo adjunto o la actualización visual. No vuelvas a registrarlo sin consultar el historial. ':'No se pudo guardar. ')+e.message,'error');aviso171(registered?'Memorando guardado con incidencias.':'No se pudo confirmar el guardado del memorando.',registered?'warning':e.respuestaServidor?'error':'uncertain',e.message+' Verifica el historial antes de repetir.');}
  finally{restore();setBusy(false);}
 }
-async function removeMemo(id,button){if(busy||!mayEdit()||!serverReady)return;const m=memos.find(x=>x.id===id);if(!m)return;
+async function removeMemo(id,button){if(busy||!mayDelete()||!serverReady)return;const m=memos.find(x=>x.id===id);if(!m)return;
  if(!await hdConfirm172_('¿Confirma que desea eliminar el memorando '+m.numero+' de '+m.expedientes.length+' expedientes?'))return;
  setBusy(true);const restore=memoProcessing(button);try{await api('amplMemoWrite',{operacion:'eliminar',memoId:id,confirmar:'ELIMINAR_MEMORANDO'});
  await Promise.all([window.Ampliaciones.refresh('OM5'),load()]);if(editId===id)resetForm();renderModalities();renderItems();renderMemos();alertBox('Memorando eliminado correctamente.','success');aviso171('Memorando masivo eliminado satisfactoriamente.','success');
