@@ -2169,7 +2169,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
               </div>
             </div>
             <div id="hdDocsCatalogArea">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                 <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                         <div class="flex items-center space-x-2 text-blue-600 font-extrabold text-sm"><i class="fa-solid fa-users"></i><span>Usuarios registrados</span></div>
@@ -2192,14 +2192,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                         <button id="btnAñadirOrigenes" onclick="openCatalogModal('Origenes')" class="text-xs bg-emerald-50 text-emerald-600 hover:bg-emerald-100 px-3 py-1.5 rounded-xl font-bold transition shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Añadir</button>
                     </div>
                     <div id="manageOrigenesList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1"></div>
-                </div>
-
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                        <div class="flex items-center space-x-2 text-rose-600 font-extrabold text-sm"><i class="fa-solid fa-bell"></i><span>Alarmas / Plazos</span></div>
-                        <button id="btnAñadirAlarmas" onclick="openCatalogModal('Alarmas')" class="text-xs bg-rose-50 text-rose-600 hover:bg-rose-100 px-3 py-1.5 rounded-xl font-bold transition shadow-sm"><i class="fa-solid fa-plus mr-1"></i> Añadir</button>
-                    </div>
-                    <div id="manageAlarmasList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1"></div>
                 </div>
             </div>
             </div><!-- /hdDocsCatalogArea -->
@@ -3340,7 +3332,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const btnConfig = document.getElementById('btnConfigAppsScript');
             if (btnConfig) { btnConfig.classList.remove('hidden'); btnConfig.style.display = isAdmin ? 'inline-flex' : 'none'; }
 
-            ['btnAñadirPersonal', 'btnAñadirEstados', 'btnAñadirOrigenes', 'btnAñadirAlarmas'].forEach(btnId => {
+            ['btnAñadirPersonal', 'btnAñadirEstados', 'btnAñadirOrigenes'].forEach(btnId => {
                 const btn = document.getElementById(btnId);
                 if (btn) btn.style.display = (isAdmin||btnId!=='btnAñadirPersonal'&&window.HDMenu214?.level('catalogos')==='D') ? 'inline-flex' : 'none';
             });
@@ -4092,7 +4084,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             const personalNombres = appData.Personal.map(p => typeof p === 'object' ? getProp(p, ['Nombre_Completo', 'Nombre', 1]) : p).filter(Boolean);
             const estadosNombres = appData.Estados.map(e => typeof e === 'object' ? getProp(e, ['Nombre_Estado', 1]) : e).filter(Boolean);
             const origenesNombres = appData.Origenes.map(o => typeof o === 'object' ? getProp(o, ['Tipo_Origen', 1]) : o).filter(Boolean);
-            const alarmasNombres = appData.Alarmas.map(a => typeof a === 'object' ? getProp(a, ['Nombre_Alarma', 1]) : a).filter(Boolean);
 
             persSel.innerHTML = '<option value="">Todo el Personal</option>' + personalNombres.map(p => `<option value="${p}">${p}</option>`).join('');
             estadoSel.innerHTML = '<option value="">Todos los Estados</option>' + estadosNombres.map(e => `<option value="${e}">${e}</option>`).join('');
@@ -5209,24 +5200,6 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                         ${isAdmin ? `<div class="space-x-1 flex items-center">
                             <button onclick="editCatalogItem('Origenes', ${i})" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar"><i class="fa-solid fa-pen"></i></button>
                             <button onclick="deleteCatalogItem('Origenes', ${i})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
-                        </div>` : ''}
-                    </div>`;
-                }).join('');
-
-            document.getElementById('manageAlarmasList').innerHTML = (!appData.Alarmas || appData.Alarmas.length === 0) ? '<p class="text-xs text-slate-400 py-3 text-center">Sin registros</p>' :
-                appData.Alarmas.map((a, i) => {
-                    const nom = typeof a === 'object' ? (a.Nombre_Alarma || a[1] || '') : a;
-                    const min = typeof a === 'object' ? (a.Dias_Min || a[2] || 0) : 0;
-                    const max = typeof a === 'object' ? (a.Dias_Max || a[3] || 0) : 0;
-                    const col = typeof a === 'object' ? (a.Color_Hex || a[4] || '#ef4444') : '#ef4444';
-                    return `<div class="py-3 flex justify-between items-center text-xs">
-                        <div>
-                            <div class="flex items-center space-x-2"><span class="w-3 h-3 rounded-full shadow-sm" style="background-color: ${col}"></span><span class="font-bold text-slate-800">${nom}</span></div>
-                            <span class="text-slate-400 text-[11px] font-medium mt-0.5 block">Rango: ${min} - ${max} días</span>
-                        </div>
-                        ${isAdmin ? `<div class="space-x-1 flex items-center">
-                            <button onclick="editCatalogItem('Alarmas', ${i})" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Editar"><i class="fa-solid fa-pen"></i></button>
-                            <button onclick="deleteCatalogItem('Alarmas', ${i})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Eliminar"><i class="fa-solid fa-trash"></i></button>
                         </div>` : ''}
                     </div>`;
                 }).join('');
@@ -7454,5 +7427,16 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
  new MutationObserver(()=>{if(document.body.dataset.hdAuthState!=='app'&&opened())hdCloseMenu();}).observe(document.body,{attributes:true,attributeFilter:['data-hd-auth-state']});
 })();
 </script>
+<style>
+#hdDocsCatalogArea > .grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#hdDocsCatalogArea > .grid > div {min-width:0}
+#hdDocsCatalogArea :is(#manageEstadosList,#manageOrigenesList) {max-height:clamp(320px,50vh,620px);overflow-y:auto}
+#hdDocsCatalogArea :is(#manageEstadosList,#manageOrigenesList)>div {gap:12px;overflow-wrap:anywhere}
+#hdDocsCatalogArea :is(.space-x-1,.rounded-full,button) {flex-shrink:0}
+@media(max-width:767px){
+#hdDocsCatalogArea > .grid {grid-template-columns:minmax(0,1fr);gap:14px}
+#hdDocsCatalogArea > .grid > div {padding:14px}
+}
+</style>
 </body>
 </html>
