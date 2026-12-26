@@ -155,6 +155,13 @@ main h1 .revision283{display:inline-block;vertical-align:middle;margin-left:7px;
 #move287 .pair282{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:12px;margin-bottom:10px}
 #move287 textarea{width:100%;min-height:64px}
 #move287 .row{justify-content:flex-end;flex-wrap:wrap}
+#discardReport{width:min(470px,94vw);max-height:92dvh;border:0;border-radius:14px;padding:0;color:#173855;box-shadow:0 12px 36px #08254933}
+#discardReport::backdrop{background:#08254988}
+#discardReport .band{display:flex;justify-content:space-between;align-items:center;background:#1555a8;color:white;padding:12px 18px;font-size:16px}
+#discardReport .band button{background:transparent;color:white;font-size:22px;padding:0;min-width:32px;min-height:32px;border:0}
+#discardReport p{margin:0;padding:20px;line-height:1.55}
+#discardReport .row{justify-content:flex-end;flex-wrap:wrap;padding:14px 18px;border-top:1px solid #d1deeb;background:#f6f9fd;gap:10px}
+@media(max-width:405px){#discardReport .row button{width:100%}}
 #delete303{width:min(515px,94vw);border:0;border-radius:14px;color:#173855;padding:0;overflow-wrap:anywhere;max-height:92dvh}
 #delete303::backdrop{background:#08254988}
 #delete303 .band{padding:16px 20px;background:#153e73;color:white}
@@ -213,7 +220,14 @@ main h1 .revision283{display:inline-block;vertical-align:middle;margin-left:7px;
 <p id="err303" role="alert"></p>
 <div class="row"><button type="button" class="light" onclick="if(!busy)this.closest('dialog').close()">Cancelar</button>
 <button type="button" class="danger" onclick="confirmDelete303(this)">Confirmar eliminación</button></div>
-</div></dialog><main></main><dialog id="imageBox"><button onclick="this.parentElement.close()">Cerrar</button><img id="photo" alt="Evidencia de campo" style="display:block;max-width:80vw;max-height:74vh"></dialog><!-- ISC License
+</div></dialog><dialog id="discardReport" aria-labelledby="discardTitle" aria-describedby="discardText">
+ <div class="band"><strong id="discardTitle">Cambiar de informe</strong><button type="button" aria-label="Cerrar" onclick="this.closest('dialog').close()">×</button></div>
+ <p id="discardText"></p>
+ <div class="row">
+  <button type="button" class="light" autofocus onclick="this.closest('dialog').close()">Cancelar</button>
+  <button type="button" onclick="this.closest('dialog').close('discard')">Descartar y continuar</button>
+ </div>
+</dialog><main></main><dialog id="imageBox"><button onclick="this.parentElement.close()">Cerrar</button><img id="photo" alt="Evidencia de campo" style="display:block;max-width:80vw;max-height:74vh"></dialog><!-- ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
 
@@ -977,15 +991,22 @@ async function readPhoto(id){
 }
 function inspectPhoto(i){return run(async()=>{$('#photo').src=(await readPhoto(x.assets[i].id)).src;$('#imageBox').showModal()})}
 async function leave(){if(await window.puedeSalir279()){dirty=false;home()}}
-async function selectDoc(j,trigger=origin291()){
+async function selectDoc(j){
  if(kind===j||busy||!state.visible[j])return;
- if(dirty&&supervisor){if(!await window.puedeSalir279())return;dirty=false}
- if(dirty){
-  if(!await confirmar284('¿Desea guardar el borrador de '+types[kind]+' antes de cambiar de informe? Si selecciona «Cancelar», la ficha permanecerá abierta.'))return;
-  await save(false,trigger);
-  if(dirty)return;
- }
- renderSheet(j)
+ if(!dirty)return renderSheet(j);
+ const box=$('#discardReport');
+ if(box.open)return;
+ $('#discardText').textContent='Hay cambios sin guardar en «'+types[kind]+'». ¿Desea descartarlos y pasar a «'+types[j]+'»? Se conservará la última versión guardada.';
+ box.returnValue='';
+ box.onclose=()=>{
+  box.onclose=null;
+  if(box.returnValue!=='discard'||busy||!state.visible[j])return;
+  // Reconstruir también los campos comunes desde la última lectura local.
+  dirty=false;
+  kind=j;
+  start()
+ };
+ box.showModal()
 }
 function canEdit296(j){
  const doc=state.docs[j];
