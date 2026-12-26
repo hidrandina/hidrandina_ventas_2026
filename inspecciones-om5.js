@@ -61,7 +61,7 @@ function timing(r,todayOverride){const today=todayOverride||data?.hoy||'',presen
 function hasKind(r,k,t=timing(r)){const done=r.estado==='Conforme',work=!done&&(r.estado!=='Por revisar'||reopenedPending187(r));if(r.estado==='Anulado')return false;return k==='all'||k==='done'&&done||k==='pending'&&!done||k==='late'&&work&&t.excess>0||k==='review'&&r.estado==='Por revisar'||k==='within'&&work&&t.delta>2||k==='near'&&work&&t.delta>0&&t.delta<=2||k==='today'&&work&&t.delta===0||k==='timely'&&done&&t.excess===0||k==='delayed'&&done&&t.excess>0;}
 function search(r,q,field='*'){if(!q)return true;let v=field==='*'?Object.values(r.expediente||{}).join(' ')+' '+txt(r.nombre)+' '+txt(r.responsable)+' '+txt(r.actividad):prop(r.expediente,field);return txt(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());}
 const opt=(v,l,s)=>`<option value="${esc(v)}"${String(v)===String(s)?' selected':''}>${esc(l)}</option>`;
-const approvedVisualOM5=(b)=>!!b?.closest('#hdiOpsBody')&&(['refresh-process','detail','derive','save','submit','super','preview','photo-local'].includes(b.dataset.hdiAct)||(view==='super'&&['filter','export'].includes(b.dataset.hdiAct)));
+const approvedVisualOM5=(b)=>!!b?.closest('#hdiOpsBody')&&(['refresh-process','detail','derive','save','submit','super','preview','photo-local','export'].includes(b.dataset.hdiAct)||(view==='super'&&['filter','export'].includes(b.dataset.hdiAct)));
 const button=(a,t,cls='',attrs='')=>`<button type="button" data-hdi-act="${esc(a)}" class="hdi-btn ${cls}" ${attrs}>${t}</button>`;
 const inp=(id,v,placeholder='',type='text',attrs='')=>`<input id="${id}" type="${type}" value="${esc(v)}" placeholder="${esc(placeholder)}" ${attrs}>`;
 const sel=(id,options,v)=>`<select id="${id}">${options.map(o=>opt(o[0],o[1],v)).join('')}</select>`;
@@ -100,7 +100,10 @@ function listFilter(){return filters[activePage==='dash'?'dash':view];}
 function dashDefaults(){return {q:'',person:'',scopePerson:'',kind:'todos',stage:'',detailPerson:'',unit:'',mode:'',from:'',to:'',page:0};}
 function dashMetric176(k,n){const icons={all:'fa-clipboard-list',done:'fa-circle-check',pending:'fa-clock',review:'fa-clipboard-check',within:'fa-calendar-check',near:'fa-calendar-day',today:'fa-clock',late:'fa-circle-exclamation',timely:'fa-circle-check',delayed:'fa-calendar-xmark'};return '<div class="hdi-metric" data-kind="'+k+'"><small>'+esc(kinds.find(x=>x[0]===k)?.[1]||k)+'<i class="fa-solid '+icons[k]+'" aria-hidden="true"></i></small><strong class="'+(['late','delayed'].includes(k)?'hdi-red':'')+'">'+n+'</strong></div>';}
 function inPeriod(date,f){return (!f.from&&!f.to)||(/^\d{4}-\d{2}-\d{2}$/.test(txt(date))&&(!f.from||date>=f.from)&&(!f.to||date<=f.to));}
-function periodControls(f,derive=false){return `<div class="hdi-filters hdi170-period">${fld('Fecha de inicio',inp('hdiFrom',f.from,'','date'))}${fld('Fecha de fin',inp('hdiTo',f.to,'','date'))}${button('clear-filter','Limpiar','hdi-outline')}${button('filter','Buscar','hdi-outline')}${button('export','<i class="fa-solid fa-file-excel"></i> Excel','hdi-outline')}</div>`;}
+function botonExcelBandeja(){
+ return button('export','<i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar a Excel','hdi-excel-tabla');
+}
+function periodControls(f,derive=false){return `<div class="hdi-filters hdi170-period">${fld('Fecha de inicio',inp('hdiFrom',f.from,'','date'))}${fld('Fecha de fin',inp('hdiTo',f.to,'','date'))}${button('clear-filter','Limpiar','hdi-outline')}${button('filter','Buscar','hdi-outline')}${botonExcelBandeja()}</div>`;}
 const vistaGeneral25=()=>data?.admin||window.HDMenu214?.level('inspecciones-om5')==='C';
 function currentList(){if(!data)return [];if(activePage==='dash')return [];if(view==='derive'){return data.disponibles;}if(view==='mine'){const f=filters.mine;return data.asignaciones.filter(r=>inPeriod(r.inicio,f)&&(vistaGeneral25()||r.responsable===data.usuario)&&(f.kind==='cancel'?r.estado==='Anulado':tipo254(r,f.kind))&&(!f.stage||stage(r)===f.stage)&&search(r,f.q));}const f=filters.super;return data.asignaciones.filter(r=>(f.state==='Anulado'||r.estado!=='Anulado')&&inPeriod(r.inicio,f)&&(!f.person||r.responsable===f.person)&&(!f.state||r.estado===f.state)&&(!f.stage||stage(r)===f.stage)&&search(r,f.q));}
 function units(rs){return [['','Todas las UUEE'],...[...new Set([...(data?.unidades||[]),...rs.map(unit)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es')).map(v=>[v,v])];}
@@ -110,7 +113,7 @@ let navPending=null;
 function navDisabled(b){return !!navPending||processLoading.size>0||(b.dataset.hdiAct==='refresh-process'&&b.dataset.refreshProcess!==view);}
 function syncNavButtons(){document.querySelectorAll('#hdiOpsBody .hdi-tabs [data-hdi-act="view"],#hdiOpsBody .hdi-tabs [data-hdi-act="refresh-process"]').forEach(b=>{b.disabled=navDisabled(b);});}
 function navigation(){const processes=[['derive','Derivación'],['mine',vistaGeneral25()?'Inspecciones asignadas':'Mis inspecciones'],['super','Seguimiento y supervisión']].filter(x=>x[0]==='mine'||data.supervisor);return `<div class="hdi-tabs">${processes.map(([k,l])=>{const loading=processLoading.has(k);return `<div class="hdi-process-group">${button('view',esc(l),view===k?'hdi-active':'hdi-outline',`data-view="${k}" ${navPending||processLoading.size?'disabled':''}`)}${button('refresh-process',loading?'<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Procesando...':'<i class="fa-solid fa-rotate" aria-hidden="true"></i> Actualizar','hdi-outline',`aria-label="Actualizar ${esc(l)}" title="Actualizar únicamente ${esc(l)}" data-refresh-process="${k}" ${loading?'disabled aria-busy="true"':navPending||processLoading.size||view!==k?'disabled':''}`)}</div>`;}).join('')}</div>`;}
-function renderDerive(){const f=filters.derive,rs=currentList(),p=page(rs,f),people=staffOptions();return panel('01 · Resumen de expedientes',`<div class="hdi-metrics"><div><small>Disponibles</small><strong>${rs.length}</strong></div><div><small>Seleccionados</small><strong>${derivePick.size}</strong></div></div>`)+panel('02 · Expedientes disponibles',`<label class="hdi-check"><input type="checkbox" data-hdi-all="derive" ${rs.length&&rs.every(r=>derivePick.has(r.id))?'checked':''}> Seleccionar todos los resultados (${rs.length})</label>${tableFit(['Elegir','Ítem','Consulta','Solicitante','Sector','UUEE','Distrito','Clientes a captar'],p.rs.map((r,i)=>row([`<input type="checkbox" data-hdi-pick="derive" data-id="${esc(r.id)}" ${derivePick.has(r.id)?'checked':''}>`,esc(f.page*25+i+1),button('detail','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(r.id)}"`),esc(prop(r.expediente,'Solicitante')),esc(sector(r)),esc(unit(r)),esc(prop(r.expediente,'Distrito')),esc(prop(r.expediente,'ClientesCaptar'))])))}${p.foot}`)+panel('03 · Datos de derivación',`<div class="hdi-filters hdi168-assignment">${fld('Personal responsable',sel('hdiDerivePerson',[['','Seleccionar…'],...people],form.derivePerson))}${fld('Fecha de derivación',inp('hdiStart',data.hoy,'','date','disabled'))}${fld('Fecha máxima de atención',inp('hdiDue',form.due||data.hoy,'','date',`min="${esc(data.hoy)}"`))}</div>${fld('Instrucciones adicionales',`<textarea id="hdiInstructions" rows="2" maxlength="3000">${esc(form.instructions)}</textarea>`)}<div class="hdi-actions">${button('derive','<i class="fa-solid fa-paper-plane"></i> Derivar '+derivePick.size+' expediente(s)','',derivePick.size&&people.length?'':'disabled')}</div>`);}
+function renderDerive(){const f=filters.derive,rs=currentList(),p=page(rs,f),people=staffOptions();return panel('01 · Resumen de expedientes',`<div class="hdi-metrics"><div><small>Disponibles</small><strong>${rs.length}</strong></div><div><small>Seleccionados</small><strong>${derivePick.size}</strong></div></div>`)+panel('02 · Expedientes disponibles',`<div class="hdi-barra-excel"><label class="hdi-check"><input type="checkbox" data-hdi-all="derive" ${rs.length&&rs.every(r=>derivePick.has(r.id))?'checked':''}> Seleccionar todos los resultados (${rs.length})</label>${botonExcelBandeja()}</div>${tableFit(['Elegir','Ítem','Consulta','Solicitante','Sector','UUEE','Distrito','Clientes a captar'],p.rs.map((r,i)=>row([`<input type="checkbox" data-hdi-pick="derive" data-id="${esc(r.id)}" ${derivePick.has(r.id)?'checked':''}>`,esc(f.page*25+i+1),button('detail','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(r.id)}"`),esc(prop(r.expediente,'Solicitante')),esc(sector(r)),esc(unit(r)),esc(prop(r.expediente,'Distrito')),esc(prop(r.expediente,'ClientesCaptar'))])))}${p.foot}`)+panel('03 · Datos de derivación',`<div class="hdi-filters hdi168-assignment">${fld('Personal responsable',sel('hdiDerivePerson',[['','Seleccionar…'],...people],form.derivePerson))}${fld('Fecha de derivación',inp('hdiStart',data.hoy,'','date','disabled'))}${fld('Fecha máxima de atención',inp('hdiDue',form.due||data.hoy,'','date',`min="${esc(data.hoy)}"`))}</div>${fld('Instrucciones adicionales',`<textarea id="hdiInstructions" rows="2" maxlength="3000">${esc(form.instructions)}</textarea>`)}<div class="hdi-actions">${button('derive','<i class="fa-solid fa-paper-plane"></i> Derivar '+derivePick.size+' expediente(s)','',derivePick.size&&people.length?'':'disabled')}</div>`);}
 let form={derivePerson:'',due:'',instructions:'',reason:'',newPerson:'',newDue:''};
 // REV262. El técnico puede terminar y presentar una orden vencida hasta enviarla a revisión.
 function canEdit(r){
@@ -437,21 +440,27 @@ const etiquetaPlazoOM5=o=>o.cierrePorReduccion?'Cerrado por reducción de plazo'
   o.cierrePorAmpliacion?'Cerrado por ampliación de plazo':o.estado;
 const nombreCambioOM5=o=>o.reduccion?'Reducción':'Ampliación';
 const condicionCierreOM5=o=>o.tarde?'Fuera de plazo':'Dentro de plazo';
-function fechasCompartidas(r){
+function fechasCompartidas(r,texto=false){
  if(r.estado==='Anulado')return [esc(fmt(r.limite)),'—'];
  const fechas=[],plazos=[];
  for(const o of Ordenes.evaluar(r,data.hoy)){
    const leyenda=o.numero?(o.reduccion?'Reducción ':'Amp. ')+o.numero:'Plazo original';
    const contexto=leyenda+' desde el '+fmt(o.inicio)+' · '+nombre254(o.responsable);
-   fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
+   if(!texto)fechas.push('<div class="hd252-linea" title="'+esc(contexto)+'"><b>'+fmt(o.limite)+'</b><small>'+leyenda+'</small></div>');
    const ayuda='Ver cálculo de '+leyenda.toLowerCase()+' · '+sector(r);
    const etiqueta=etiquetaPlazoOM5(o);
    const pista=o.atendida?'Entrega del '+fmt(o.presentacion):
      cierreOM5(o)?condicionCierreOM5(o)+' · '+fmt(o.fin):'';
+   if(texto){
+     fechas.push(fmt(o.limite)+' · '+leyenda);
+     plazos.push(etiqueta+(pista?' · '+pista:''));
+     continue;
+   }
    const clase=(cierreOM5(o)?'hd260-cierre ':'')+(o.tarde?'hdi-red':'');
    plazos.push('<div class="hd252-linea"><button class="hdi-tag ver-calculo '+clase+'" data-calculo="'+esc(r.id)+'" data-orden="'+esc(o.id)+'" title="'+esc(ayuda)+'" aria-label="'+esc(etiqueta+'. '+(pista?pista+'. ':'')+ayuda)+'">'+esc(etiqueta)+'</button>'+(pista?'<small>'+pista+'</small>':'')+'</div>');
  }
- return [fechas.join(''),plazos.join('')];
+ const sep=texto?'\n':'';
+ return [fechas.join(sep),plazos.join(sep)];
 }
 function verCalculo(id,clave){
  const r=data.asignaciones.find(x=>x.id===id);if(!r)return;const o=Ordenes.evaluar(r,data.hoy).find(x=>x.id===clave);
@@ -505,22 +514,25 @@ function detalleAsignado(r){
 function subsanacion257(r){
   return r.estado==='Observado'&&stage(r)==='Subsanación de observaciones'&&!!r.plazosOM5?.filas.length;
 }
+function actividadBandeja(r){return stage(r)==='Subsanación documental'||subsanacion257(r)?'Subsanación de observaciones de campo':stage(r);}
+function estadoBandeja(r){return (subsanacion257(r)||stage(r)==='Subsanación documental'||stage(r)==='Subsanación de observaciones de campo')?'Observado / Subsanación de observaciones de campo':[r.estado,stage(r)].join(' / ');}
 function renderMineRow(r,i,f){
  const vencida=Ordenes.vencida(r,data.hoy);
  const titulo=!canEdit(r)?'Solo consulta · '+sector(r):'Trabajar en '+sector(r);
  const ojo=button('detail','<i class="fa-regular fa-eye" aria-hidden="true"></i>','hdi-outline','data-id="'+esc(r.id)+'" aria-label="'+esc(titulo)+'" title="'+esc(titulo)+'"');
  const accion=vencida&&!Ordenes.actual(r,data.hoy).atendida?'<span class="cerrado">'+ojo+'<small>Vencida</small></span>':ojo;
- const actividad=esc(stage(r)==='Subsanación documental'||subsanacion257(r)?'Subsanación de observaciones de campo':stage(r));
+ const actividad=esc(actividadBandeja(r));
  return row([esc(f.page*25+i+1),accion,esc(sector(r)),...(data.admin?[esc(r.nombre)]:[]),actividad,checkResumen(r),fmt(r.inicio),...fechasCompartidas(r)]).replace('<tr>','<tr data-hdi-assignment="'+esc(r.id)+'">');
 }
-function checkResumen(r){
+function checkResumen(r,texto=false){
  const n=Ordenes.actual(r,data.hoy).datos;
+ if(texto)return n.evaluados+'/16'+(n.conformes<n.evaluados?'\n'+(n.evaluados-n.conformes)+' obs.':'');
  return '<span title="'+n.conformes+' conformes y '+(n.evaluados-n.conformes)+' observados">'+n.evaluados+'/16</span>'+(n.conformes<n.evaluados?'<small class="obsCampo">'+(n.evaluados-n.conformes)+' obs.</small>':'');
 }
 function renderMine(){
  const f=filters.mine,rs=currentList(),p=page(rs,f),mine=data.asignaciones.filter(r=>r.estado!=='Anulado'&&(data.admin||r.responsable===data.usuario)&&inPeriod(r.inicio,f)&&(!f.stage||stage(r)===f.stage)&&search(r,f.q)),r=mine.find(x=>x.id===detailId);
  return panel('01 · Resumen de inspecciones asignadas','<div class="hdi-metrics">'+['all','done','pending','late'].map(k=>metric(k,mine.filter(r=>tipo254(r,k)).length,'mine-kind',f.kind===k)).join('')+'</div>')+
-   panel('02 · Bandeja de inspecciones',tableFit(['Ítem','Acción','Sector',...(data.admin?['Responsable']:[]),'Actividad pendiente','Checklist','Derivación','Fecha máxima','Plazo'],p.rs.map((x,i)=>renderMineRow(x,i,f)))+p.foot)+
+   panel('02 · Bandeja de inspecciones','<div class="hdi-barra-excel">'+botonExcelBandeja()+'</div>'+tableFit(['Ítem','Acción','Sector',...(data.admin?['Responsable']:[]),'Actividad pendiente','Checklist','Derivación','Fecha máxima','Plazo'],p.rs.map((x,i)=>renderMineRow(x,i,f)))+p.foot)+
    detalleAsignado(r);
 }
 
@@ -789,7 +801,7 @@ const plazosOM5=(()=>{
   }
   return {elegir,actualizar,fechas,gestionar,abrir,leer,guardar,bloquear:ajustar,limpiar,alCambiarSeleccion,operaciones};
 })();
-function renderSuper(){const f=filters.super,rs=currentList(),p=page(rs,f),r=rs.find(x=>x.id===detailId),chosen=data.asignaciones.filter(x=>supPick.has(x.id));const seccionPlazos=plazosOM5.gestionar(chosen);return panel('01 · Filtros de supervisión',`<div class="hdi-filters hdi168-search">${fld('Responsable',sel('hdiPerson',personOptions(),f.person))}${fld('Estado',sel('hdiState',[['','Todos'],...states.map(x=>[x,x])],f.state))}${fld('Actividad',sel('hdiStage',[['','Todas'],...stages.map(x=>[x,x])],f.stage))}${fld('Buscar',inp('hdiQuery',f.q,'Ítem, sector…'))}</div>${periodControls(f)}`)+panel('02 · Expedientes en seguimiento',`<label class="hdi-check"><input type="checkbox" data-hdi-all="super" ${rs.length&&rs.every(r=>supPick.has(r.id))?'checked':''}> Seleccionar todos (${rs.length}) · ${supPick.size} ${supPick.size===1?"seleccionado":"seleccionados"}</label>${tableFit(['Elegir','Ítem','Consulta','Sector','Responsable','Estado / actividad','Checklist','Fecha máxima','Plazo'],p.rs.map((r,i)=>row([`<input type="checkbox" data-hdi-pick="super" data-id="${esc(r.id)}" ${supPick.has(r.id)?'checked':''}>`,esc(f.page*25+i+1),button('detail','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(r.id)}" aria-label="Consultar ${esc(sector(r))}"`),esc(sector(r)),esc(r.nombre),esc((subsanacion257(r)||stage(r)==='Subsanación documental'||stage(r)==='Subsanación de observaciones de campo')?'Observado / Subsanación de observaciones de campo':[r.estado,stage(r)].join(' / ')),checkResumen(r),...plazosOM5.fechas(r)])))}${p.foot}`)+(r&&Array.isArray(r.checklist)?'<div id="detalleSuper">'+readDetail(r,rs.findIndex(x=>x.id===r.id)+1,{checklistPhotos:true})+'</div>':'')+seccionPlazos;}
+function renderSuper(){const f=filters.super,rs=currentList(),p=page(rs,f),r=rs.find(x=>x.id===detailId),chosen=data.asignaciones.filter(x=>supPick.has(x.id));const seccionPlazos=plazosOM5.gestionar(chosen);return panel('01 · Filtros de supervisión',`<div class="hdi-filters hdi168-search">${fld('Responsable',sel('hdiPerson',personOptions(),f.person))}${fld('Estado',sel('hdiState',[['','Todos'],...states.map(x=>[x,x])],f.state))}${fld('Actividad',sel('hdiStage',[['','Todas'],...stages.map(x=>[x,x])],f.stage))}${fld('Buscar',inp('hdiQuery',f.q,'Ítem, sector…'))}</div>${periodControls(f)}`)+panel('02 · Expedientes en seguimiento',`<label class="hdi-check"><input type="checkbox" data-hdi-all="super" ${rs.length&&rs.every(r=>supPick.has(r.id))?'checked':''}> Seleccionar todos (${rs.length}) · ${supPick.size} ${supPick.size===1?"seleccionado":"seleccionados"}</label>${tableFit(['Elegir','Ítem','Consulta','Sector','Responsable','Estado / actividad','Checklist','Fecha máxima','Plazo'],p.rs.map((r,i)=>row([`<input type="checkbox" data-hdi-pick="super" data-id="${esc(r.id)}" ${supPick.has(r.id)?'checked':''}>`,esc(f.page*25+i+1),button('detail','<i class="fa-regular fa-eye"></i>','hdi-outline',`data-id="${esc(r.id)}" aria-label="Consultar ${esc(sector(r))}"`),esc(sector(r)),esc(r.nombre),esc(estadoBandeja(r)),checkResumen(r),...plazosOM5.fechas(r)])))}${p.foot}`)+(r&&Array.isArray(r.checklist)?'<div id="detalleSuper">'+readDetail(r,rs.findIndex(x=>x.id===r.id)+1,{checklistPhotos:true})+'</div>':'')+seccionPlazos;}
 function metric(k,n,a,selected=false){return `<button type="button" class="hdi-metric ${selected?'hdi-metric-active':''}" data-hdi-act="${a}" data-kind="${k}"><small>${esc(kinds.find(x=>x[0]===k)?.[1]||k)}</small><strong class="${['late','delayed'].includes(k)?'hdi-red':''}">${n}</strong></button>`;}
 function dashSummaryTable(headers,rows){return table(headers,rows).replace('class="hdi-table-wrap"','class="hdi-table-wrap" style="max-height:none"');}
 // Esta pantalla no comparte datos ni solicitudes con las bandejas operativas.
@@ -1132,28 +1144,63 @@ async function preview(id,mode,trigger=null){
  }
 }
 
-/* Exportador exclusivo de inspecciones. Reutiliza los estilos Tahoma 11 y las
- * funciones institucionales de ancho/alto; no modifica el exportador general. */
-const extraHeaders=['Estado expediente','ID derivación','Lote de derivación','Responsable de inspección','Usuario responsable','Derivado por','Fecha derivación','Fecha máxima original','Fecha máxima vigente','Instrucciones','Estado inspección','Actividad pendiente','Total requisitos','Requisitos conformes','Requisitos observados','Requisitos sin evaluar','Avance checklist (%)','Redes MT (m)','Postes MT (und.)','SED (und.)','Postes BT (und.)','Redes BT (m)','Fecha inicio efectivo','Fecha inspección','Fecha presentación','Presentación anterior','Fecha subsanación','Fecha conformidad','Días de plazo original','Días de plazo vigente','Días transcurridos','Días restantes','Días de exceso','Días en supervisión','Condición del plazo','Resultado cumplimiento',tituloReferencia292,'Latitud del sector','Longitud del sector','Precisión GPS','Google Maps','Observaciones técnicas','Observaciones del supervisor','Expediente original'];
-function exportDetail(r,i,fields=data.camposRegistro){const t=tiempo254(r),n=r.checklist.length,c=countCheck(r),o=countCheck(r,'Observado');return [...fields.map(k=>canon(k)==='item'?i+1:/^fecha/i.test(k)?fmt(r.expediente[k])==='—'?'':fmt(r.expediente[k]):r.expediente[k]??''),prop(r.expediente,'EstadoExpVentas'),r.id,r.lote,r.nombre,r.responsable,r.derivadoPor,fmt(r.inicio),fmt(r.limiteOriginal),fmt(r.limite),r.instrucciones,r.estado,stage(r),n,c,o,n-c,n?Math.round(c/n*10000)/100:0,...meters.map(([k])=>r.metrado[k]??''),r.inicioTrabajo?fmt(r.inicioTrabajo):'',r.fechaInspeccion?fmt(r.fechaInspeccion):'',r.presentacion?fmt(r.presentacion):'',r.presentacionAnterior?fmt(r.presentacionAnterior):'',r.subsanacion?fmt(r.subsanacion):'',r.conformidad?fmt(r.conformidad):'',Math.max(0,dayDiff(r.limiteOriginal,r.inicio)),t.plazo,t.elapsed,t.remaining,t.excess,t.supervision,t.condition,r.plazosOM5?t.condition:r.estado==='Conforme'?(t.excess?'Atendido con atraso':'Atendido a tiempo'):r.estado==='Anulado'?'Anulado':t.presented?'Presentado, pendiente de aprobación':'Pendiente',r.referenciaCampo||'Sin registrar',...DukeGeo.cols(r.geoSector),r.observacionTecnica,r.observacion,r.expedienteEliminado?'No disponible':'Disponible'];}
-function filename(s){return txt(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'_').slice(0,75)||'Consulta';}
+// Una hoja por descarga. Usar la misma lista filtrada y el mismo orden que la bandeja.
 function safeExcel(v){if(v===null||v===undefined)return '';if(typeof v==='number')return Number.isFinite(v)?v:'';if(typeof v==='boolean')return v?'Sí':'No';return String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').slice(0,32767);}
 function colName(n){let out='';for(n++;n>0;n=Math.floor((n-1)/26))out=String.fromCharCode(65+(n-1)%26)+out;return out;}
 function xml(v){return txt(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));}
-function filterDescription(){const f=listFilter();return [[activePage==='ops'&&view==='derive'?'Fecha de registro desde':'Fecha de derivación desde',f.from],[activePage==='ops'&&view==='derive'?'Fecha de registro hasta':'Fecha de derivación hasta',f.to],['Búsqueda',f.q],['Campo',f.field&&f.field!=='*'?f.field:''],['Modalidad',f.mode],['Actividad',f.stage],['UUEE',f.unit],['Estado',f.state],['Responsable adicional',f.detailPerson]].filter(x=>x[1]).map(x=>x.join(': ')).join(' | ')||'Sin filtros adicionales';}
-async function workbook(defs,name){if(!window.JSZip||typeof hdExcelStylesXml_!=='function'||typeof hdExcelAnchos_!=='function'||typeof hdExcelAlto_!=='function')throw Error('El exportador institucional no se encuentra disponible.');const session=token(),g=generation,zip=new JSZip(),ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships',prefix='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',cut=fmt(data.hoy),generated=hdExcelFecha_(),createdBy=hdExcelUsuario_(),filterText=filterDescription();let styles=hdExcelStylesXml_();styles=styles.replace('<fonts count="3">','<fonts count="4">').replace('</fonts>','<font><sz val="11"/><name val="Tahoma"/><family val="2"/><b/><color rgb="FFB91C1C"/></font></fonts>').replace('<cellXfs count="5">','<cellXfs count="7">').replace('</cellXfs>','<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf></cellXfs>');zip.file('xl/styles.xml',styles);
- const types=['<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>','<Default Extension="xml" ContentType="application/xml"/>','<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>','<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'],sheets=[],relationships=[];
- for(let i=0;i<defs.length;i++){const d=defs[i],h=d.headers,rs=d.rows.map(r=>r.map(safeExcel)),widths=hdExcelAnchos_(h,rs),last=h.length-1,lastCol=colName(last),groups=d.groups||[[0,last,d.name]],groupRow=Array(h.length).fill('');groups.forEach(([a,b,l])=>groupRow[a]=l);const dataRows=[['HIDRANDINA S.A. — '+d.title],groupRow,h,...rs,[],['Fecha de corte: '+cut+' | Generado: '+generated],['Usuario: '+createdBy],['Módulo: Inspecciones OM5 | Registros: '+rs.length],['Filtros adicionales: '+filterText]],foot=rs.length+5,merges=['A1:'+lastCol+'1',...groups.filter(([a,b])=>b>a).map(([a,b])=>colName(a)+'2:'+colName(b)+'2'),...[foot,foot+1,foot+2,foot+3].map(n=>'A'+n+':'+lastCol+n)].filter(r=>r.split(':')[0]!==r.split(':')[1]),x=d.freeze||0,pane=x?'bottomRight':'bottomLeft',topLeft=colName(x)+'4',heights=[34,28,42,...rs.map(r=>hdExcelAlto_(r,widths)),12,25,25,25,30],red=d.red||[];
- const rowsXml=dataRows.map((r,j)=>{const row=j+1,columns=row===2||row===3||row>=4&&row<=rs.length+3?h.length:r.length,baseStyle=row===1?1:row===2||row===3?3:row>=foot?2:row>=4&&row<=rs.length+3?4:0;let cells='';for(let c=0;c<columns;c++){const v=safeExcel(r[c]),ref=colName(c)+row;let st=baseStyle;if(st===4&&d.name==='Resumen'&&r[0]==='TOTAL')st=6;if((st===4||st===6)&&red.includes(c)&&Number(v)>0)st=5;cells+=typeof v==='number'?`<c r="${ref}" s="${st}"><v>${v}</v></c>`:`<c r="${ref}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;}return `<row r="${row}" ht="${heights[j]}" customHeight="1">${cells}</row>`;}).join('');
- const views=`<sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="90" zoomScaleNormal="90"><pane ${x?'xSplit="'+x+'" ':''}ySplit="3" topLeftCell="${topLeft}" activePane="${pane}" state="frozen"/><selection pane="${pane}" activeCell="${topLeft}" sqref="${topLeft}"/></sheetView></sheetViews>`;
- const cols='<cols>'+widths.map((w,j)=>`<col min="${j+1}" max="${j+1}" width="${Math.max(8,Math.min(255,w))}" customWidth="1"/>`).join('')+'</cols>',auto=rs.length?`<autoFilter ref="A3:${lastCol}${rs.length+3}"/>`:'',merged=merges.length?`<mergeCells count="${merges.length}">${merges.map(r=>`<mergeCell ref="${r}"/>`).join('')}</mergeCells>`:'';
- zip.file('xl/worksheets/sheet'+(i+1)+'.xml',prefix+`<worksheet xmlns="${ns}" xmlns:r="${rel}"><dimension ref="A1:${lastCol}${dataRows.length}"/>${views}<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rowsXml}</sheetData>${auto}${merged}${DukeGeo.sheetLinks(zip,i+1,rs,h,4,colName)}<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>`);
- const rid='rId'+(i+1);types.push(`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);sheets.push(`<sheet name="${xml(d.name)}" sheetId="${i+1}" r:id="${rid}"/>`);relationships.push(`<Relationship Id="${rid}" Type="${rel}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`);}
+function cuadroExcelOM5(v,lista){
+ const persona=data.admin;
+ if(v==='derive')return {
+   sheet:'Derivación',key:'Derivacion',headers:['Ítem','Solicitante','Sector','UUEE','Distrito','Clientes a captar'],
+   widths:[10,40,46,22,24,23],
+   rows:lista.map((r,i)=>[i+1,prop(r.expediente,'Solicitante'),sector(r),unit(r),prop(r.expediente,'Distrito'),prop(r.expediente,'ClientesCaptar')])
+ };
+ const mine=v==='mine';
+ return {
+   sheet:mine?'Inspecciones asignadas':'Seguimiento y supervisión',key:mine?'Inspecciones_asignadas':'Seguimiento_y_supervision',
+   headers:['Ítem','Sector',...(!mine||persona?['Responsable']:[]),mine?'Actividad pendiente':'Estado / actividad','Checklist',...(mine?['Derivación']:[]),'Fecha máxima','Plazo'],
+   widths:[10,43,...(!mine||persona?[28]:[]),32,16,...(mine?[18]:[]),32,42],
+   rows:lista.map((r,i)=>[i+1,sector(r),...(!mine||persona?[r.nombre]:[]),mine?actividadBandeja(r):estadoBandeja(r),checkResumen(r,true),...(mine?[fmt(r.inicio)]:[]),...fechasCompartidas(r,true)])
+ };
+}
+async function exportCurrent(){
+ if(busy||activePage!=='ops'||!['mine','super','derive'].includes(view))return;
+ const lista=currentList();
+ if(!lista.length)throw Error('No existen registros para exportar.');
+ setBusy(true);
+ try{
+   const {sheet,key,headers,widths,rows}=cuadroExcelOM5(view,lista);
+   await libroBandejaOM5(sheet,headers,widths,rows,'OM5_'+key+'_'+data.hoy.replace(/-/g,'')+'.xlsx');
+ }finally{setBusy(false);}
+}
+async function libroBandejaOM5(sheet,headers,widths,rows,name){
+ if(!window.JSZip||typeof hdExcelStylesXml_!=='function')throw Error('El exportador institucional no se encuentra disponible.');
+ const session=token(),g=generation,zip=new JSZip(),ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships',pkg='http://schemas.openxmlformats.org/package/2006/relationships',prefix='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ // Mantener la cabecera institucional y alternar el fondo de las filas solo en este libro.
+ const estilo=(fill,align)=>`<xf numFmtId="0" fontId="0" fillId="${fill}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${align}" vertical="center" wrapText="1"/></xf>`;
+ const styles=hdExcelStylesXml_().replace('<fills count="3">','<fills count="4">')
+   .replace('</fills>','<fill><patternFill patternType="solid"><fgColor rgb="FFF0F5FC"/><bgColor indexed="64"/></patternFill></fill></fills>')
+   .replace('<cellXfs count="5">','<cellXfs count="8">')
+   .replace('</cellXfs>',estilo(3,'left')+estilo(0,'center')+estilo(3,'center')+'</cellXfs>');
+ zip.file('xl/styles.xml',styles);
+  const types=['<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>','<Default Extension="xml" ContentType="application/xml"/>','<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>','<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'],sheets=[],relationships=[];
+
+ const range='A1:'+colName(headers.length-1)+(rows.length+1);
+ const center=new Set(['Ítem','Checklist','Clientes a captar','Derivación']);
+ const cols=widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+ const body=[headers,...rows].map((values,j)=>{
+   let lines=1;
+   const cells=values.map((value,k)=>{
+     const v=safeExcel(value),ref=colName(k)+(j+1),style=j?(center.has(headers[k])?6:4)+(j-1)%2:3;
+     lines=Math.max(lines,String(v).split(/\r?\n/).reduce((n,t)=>n+Math.max(1,Math.ceil(t.length/(widths[k]*0.78))),0));
+     return typeof v==='number'?`<c r="${ref}" s="${style}"><v>${v}</v></c>`:`<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(v)}</t></is></c>`;
+   }).join('');
+   return `<row r="${j+1}" ht="${j?Math.min(409,lines*17+10):32}" customHeight="1">${cells}</row>`;
+ }).join('');
+ zip.file('xl/worksheets/sheet1.xml',prefix+`<worksheet xmlns="${ns}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><dimension ref="${range}"/><sheetViews><sheetView workbookViewId="0" showGridLines="0" zoomScale="85"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${body}</sheetData><autoFilter ref="${range}"/><pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>`);
+  const rid='rId1';types.push(`<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);sheets.push(`<sheet name="${xml(sheet)}" sheetId="1" r:id="${rid}"/>`);relationships.push(`<Relationship Id="${rid}" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/>`);
  relationships.push(`<Relationship Id="rIdStyles" Type="${rel}/styles" Target="styles.xml"/>`);zip.file('[Content_Types].xml',prefix+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+types.join('')+'</Types>');zip.file('_rels/.rels',prefix+`<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);zip.file('xl/workbook.xml',prefix+`<workbook xmlns="${ns}" xmlns:r="${rel}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${sheets.join('')}</sheets></workbook>`);zip.file('xl/_rels/workbook.xml.rels',prefix+`<Relationships xmlns="${pkg}">${relationships.join('')}</Relationships>`);
  const file=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:5},mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});if(session!==token()||g!==generation)throw Error('Sesión modificada. No se generó la descarga.');const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
-async function exportCurrent(){if(busy||activePage==='dash')return;let rs=currentList();if(!rs.length)throw Error('No existen registros para exportar.');setBusy(true);message('Preparando el Excel con los registros de la consulta…');try{
- if(activePage==='ops'&&view==='super'&&rs.some(r=>!Array.isArray(r.checklist)))rs=await consultar254('super','excel',rs);
-if(activePage==='ops'&&view==='derive'){const h=[...data.camposRegistro,'Estado expediente','Fecha de registro (auditoría)'];await workbook([{name:'Expedientes por derivar',title:'EXPEDIENTES OM5 POR DERIVAR',headers:h,rows:rs.map((r,i)=>[...data.camposRegistro.map(k=>canon(k)==='item'?i+1:/^fecha/i.test(k)?r.expediente[k]?fmt(r.expediente[k]):'':r.expediente[k]??''),prop(r.expediente,'EstadoExpVentas'),r.fechaRegistro?fmt(r.fechaRegistro):'']),freeze:1}],`OM5_Por_derivar_${data.hoy.replace(/-/g,'')}.xlsx`);}else{const f=listFilter(),selection=view==='mine'?'Mis inspecciones — '+(kinds.find(k=>k[0]===f.kind)?.[1]||f.kind):'Supervisión — '+(f.person?rs[0].nombre:'TOTAL')+' — '+(f.state||'Todos los estados'),ordered=rs.slice().sort((a,b)=>a.nombre.localeCompare(b.nombre,'es')||txt(item(a)).localeCompare(txt(item(b)),'es',{numeric:true})),summaryHeaders=['Responsable','Registros en consulta','Atendidos','Pendientes','Por revisar',activePage==='ops'?'Fuera de plazo sin atención':'Vencidos sin presentación','Atendidos a tiempo','Atendidos con atraso','Anulados','Días exceso acumulados','% avance sobre consulta','% cumplimiento de atendidos'],groups=new Map();for(const r of ordered){if(!groups.has(r.responsable))groups.set(r.responsable,[]);groups.get(r.responsable).push(r);}const summarize=(name,rows)=>{const n=k=>rows.filter(r=>r.plazosOM5?tipo254(r,k):hasKind(r,k)).length,a=n('all'),b=n('done');return [name,rows.length,b,n('pending'),n('review'),n('late'),n('timely'),n('delayed'),rows.filter(r=>r.estado==='Anulado').length,rows.reduce((s,r)=>s+tiempo254(r).excess,0),a?Math.round(b/a*10000)/100:0,b?Math.round(n('timely')/b*10000)/100:0];},sum=[...[...groups].map(([id,rs])=>summarize(rs[0].nombre+' ('+id+')',rs)),summarize('TOTAL',ordered)],fields=activePage==='ops'&&view==='super'&&!Array.isArray(data.camposRegistro)?[...new Set(rs.flatMap(r=>Object.keys(r.expediente||{})))].filter(k=>['item','solicitante','nombresector','suministro','tiposuministro','iniciativaobra','observacionesobras','uuee','departamento','provincia','distrito','alimentador','clientescaptar','modalidad'].includes(canon(k))||/^(nrosolicitud|fechasolicitud)[1-6]$|^(nroresolucion|fecharesolucion)[1-2]$/.test(canon(k))):data.camposRegistro,headers=[...fields,...extraHeaders],n=fields.length,groupHeaders=[[0,n-1,'DATOS ORIGINALES DEL REGISTRO OM5'],[n,n+9,'DATOS DE DERIVACIÓN'],[n+10,n+21,'CONTROL DE INSPECCIÓN'],[n+22,headers.length-1,'PLAZOS Y SUPERVISIÓN']],checkHeaders=['Ítem','Sector','Responsable','Usuario responsable','ID derivación','Versión checklist','N.º requisito','Requisito aplicado','Resultado','Observación','Fecha evaluación','Evaluado por'],checkRows=ordered.flatMap((r,i)=>r.checklist.map(c=>[i+1,sector(r),r.nombre,r.responsable,r.id,r.versionChecklist,c.orden,c.texto,c.resultado||'Sin evaluar',c.observacion,c.fecha?fmt(c.fecha):'',c.usuario]));await workbook([{name:'Resumen',title:selection,headers:summaryHeaders,rows:sum,red:[5,7,9],freeze:1},{name:'Detalle de expedientes',title:selection,headers,rows:ordered.map((r,i)=>exportDetail(r,i,fields)),groups:groupHeaders,red:[headers.indexOf('Días de exceso')],freeze:Math.min(3,n)},{name:'Detalle del checklist',title:selection,headers:checkHeaders,rows:checkRows,freeze:3}],`OM5_Inspecciones_${filename(selection)}_${data.hoy.replace(/-/g,'')}.xlsx`);}if(activePage==='ops'&&view==='super'){message('');}else{message('Excel generado: '+rs.length+' expediente(s) de la consulta.');operationNotice('Reporte de inspecciones generado satisfactoriamente.',rs.length+' expediente(s). Descarga iniciada.');}}finally{setBusy(false);}}
 
 /* REV168: presentación local de los tres procesos; no afecta Dashboard ni otros módulos. */
 function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElement('style');st.id='hdi168Styles';st.textContent=`
@@ -1302,6 +1349,10 @@ function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElem
 #hdiOpsBody .hdi-tabs{padding:6px;gap:6px}
 #hdiOpsBody .hdi-filters{gap:8px;margin:4px 0 8px;align-items:end}
 #hdiOpsBody .hdi-field{gap:4px;min-width:0}
+#hdiOpsBody .hdi-barra-excel{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px}
+#hdiOpsBody .hdi-barra-excel .hdi-check{margin:0 auto 0 0}
+#hdiOpsBody .hdi-btn.hdi-excel-tabla{white-space:nowrap;background:#195bb2!important;border-color:#195bb2!important;color:white!important}
+#hdiOpsBody .hdi-btn.hdi-excel-tabla:hover{background:#13498d!important}
 #hdiOpsBody .hdi170-period{border-top:1px solid #d4e0f0;padding-top:8px;display:flex;flex-wrap:wrap}
 #hdiOpsStatus:empty{display:none}
 #hdiOpsBody .hdi170-period [data-hdi-act="clear-filter"]{margin-left:auto}
