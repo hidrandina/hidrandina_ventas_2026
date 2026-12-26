@@ -1043,11 +1043,42 @@ async function close(){
 }
 function collect(){let result={};$('amplFormBody').querySelectorAll('[data-k]').forEach(e=>{if(e.closest('[data-doc]')?.hidden)return;const fieldName=e.getAttribute('data-k');if(om5MetradoSoloLectura_(fieldName))return;if(registro?.mod==='UIA'&&key(fieldName)==='tipo')return;result[fieldName]=e.value.trim();});return result;}
 /* REV41: guardar conserva abierto el editor y actualiza su versión antes de otro guardado. */
+// Actualizar solo la ficha confirmada. Una apertura directa de Nuevo no equivale
+// a haber consultado la lista completa de expedientes.
+async function sincronizarGuardadoOM5(r,adjuntos,incidencias){
+ const actual=STORE.OM5,rid=String(r.expedienteId);
+ let row=r.fichaOM5,files=null;
+ if(!row||incidencias){
+  const fresh=await api('amplGet',{modulo:'OM5',expedienteId:rid});
+  row=fresh?.registros?.[0];files=fresh?.adjuntos;
+  if(!Array.isArray(files))throw Error('No se pudieron verificar los adjuntos.');
+ }
+ if(!actual||actual!==STORE.OM5||!row||String(row.__HD_ID)!==rid||Number(row.__HD_VERSION)!==Number(r.version))
+  throw Error('Actualiza la consulta para verificar la versión vigente.');
+ const index=actual.registros.findIndex(v=>String(v.__HD_ID)===rid);
+ const lista=actual.registros.length>0||actual.consultaLigera!==undefined;
+ if(index>=0&&Number(actual.registros[index].__HD_VERSION)>Number(r.version))throw Error('Existe una versión más reciente.');
+ if(lista){
+  if(index<0)actual.registros.push(row);else actual.registros[index]=row;
+  const prev=actual.adjuntos||[];
+  actual.adjuntos=files?prev.filter(v=>String(v.expedienteId)!==rid).concat(files):prev.concat(adjuntos);
+  NAV.OM5.selected=rid;
+ }
+ FICHA_CACHE.OM5.delete(rid);
+ invalidateAttachmentIndex('OM5');
+ if(activeAmplModule()==='OM5'){
+  if(lista)render('OM5');
+  else update('Presiona Consultar para cargar los expedientes OM5.');
+ }
+}
 async function save(){
  if(saving)return;
  if(!registro?.editable||registro.postSaveLocked||(montaje209()&&registro.stage!==3))return; // Consulta y alta UIA finalizada: nunca permitir segundo guardado.
  const review=registro.reviewMode;
  const send=review?review.request:api;
+ const rapido=registro.mod==='OM5'&&!review&&!montaje209();
+ const archivosOM5=[];
+ const estiloOriginal=rapido?$('amplSave')?.getAttribute('style'):null;
  const button=$('amplSave');
  let savedOnServer=false,serverResult=null;
  try{
@@ -1088,9 +1119,18 @@ async function save(){
    if(om5CompleteFlow&&!/\.(pdf|jpg|jpeg|jfif|png|webp|gif)$/i.test(file.name||''))
     throw Error('Formato de archivo no permitido: '+(file.name||'Sin nombre')+'.');
   }
-  saving=true;if(button){button.disabled=true;button.textContent='Guardando…';}
+  saving=true;if(button){
+   button.disabled=true;
+   if(rapido){
+    button.setAttribute('aria-busy','true');
+    button.style.setProperty('background','#1555a8','important');
+    button.style.setProperty('color','#fff','important');
+    button.style.setProperty('opacity','1','important');
+    button.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Procesando...';
+   }else button.textContent='Guardando…';
+  }
   update('Guardando expediente. Permanece en este formulario.');
-  const r=await send('amplSave',{modulo:mod,expedienteId:registro.id,version:registro.version,datos:JSON.stringify(payload),...(mod==='OM5'?{om5AdjuntosEtapasPosteriores:fileGroups.some(a=>!window.HDPlanosOM5?.isPlan(a.campo)&&(a.stage>0||!om5RegistroCampo_(a.campo)))?'SI':'NO'}:{})});
+  const r=await send('amplSave',{modulo:mod,...(rapido?{guardadoOM5:'ficha'}:{}),expedienteId:registro.id,version:registro.version,datos:JSON.stringify(payload),...(mod==='OM5'?{om5AdjuntosEtapasPosteriores:fileGroups.some(a=>!window.HDPlanosOM5?.isPlan(a.campo)&&(a.stage>0||!om5RegistroCampo_(a.campo)))?'SI':'NO'}:{})});
   if(mod==='OM5'&&r?.estadosOM5Automaticos){for(const [k,v] of Object.entries(r.estadosOM5Automaticos)){const actual=head(sheet(mod).headers,k);if(actual&&OM5_ESTADOS_INICIALES_.includes(key(actual)))payload[actual]=v;}}
   else if(mod==='OM5'&&r?.estadoExpedienteAutomatico){const k=head(sheet(mod).headers,'EstadoExpVentas');if(k)payload[k]=r.estadoExpedienteAutomatico;}
   if(!r||!r.expedienteId)throw Error('El servidor no confirmó el ID del expediente. Consulta la lista antes de reintentar.');
@@ -1100,10 +1140,18 @@ async function save(){
   registro.id=r.expedienteId;registro.version=r.version;
   const failed=[],replaceWarnings=[],uploadedUIA=[],unlink=new Set(registro.retired);
   const replacedFields=new Set();
+  // Preparar como máximo un archivo por adelantado, manteniendo el orden de las escrituras.
+  const preparar=i=>fileToBase64(fileGroups[i].file).then(base64=>({base64}),error=>({error}));
+  let siguiente=rapido&&fileGroups.length?preparar(0):null;
   for(let i=0;i<fileGroups.length;i++){
    const {campo,file,stage}=fileGroups[i];update('Guardado confirmado. Subiendo archivo '+(i+1)+' de '+fileGroups.length+': '+file.name);
    try{
-    const uploadedResult=await send('amplUpload',{modulo:mod,expedienteId:r.expedienteId,campo,nombre:file.name,base64:await fileToBase64(file)});
+    const lectura=siguiente;
+    siguiente=rapido&&i+1<fileGroups.length?preparar(i+1):null;
+    const data=lectura?await lectura:{base64:await fileToBase64(file)};
+    if(data.error)throw data.error;
+    const uploadedResult=await send('amplUpload',{modulo:mod,expedienteId:r.expedienteId,campo,nombre:file.name,base64:data.base64});
+    if(rapido&&uploadedResult?.id)archivosOM5.push({id:uploadedResult.id,expedienteId:r.expedienteId,campo,nombre:uploadedResult.nombre||file.name,mime:file.type});
     if((mod==='OM5'||mod==='UIA')&&!uploadedResult?.id)throw Error('No se confirmó el archivo nuevo.');
     if(review){
      if(!uploadedResult?.id)throw Error('No se confirmó el adjunto de revisión.');
@@ -1140,8 +1188,14 @@ async function save(){
   const note=mod==='UIA'?'Grabación satisfactoria':'Expediente guardado correctamente.'+(fileGroups.length?' '+(fileGroups.length-failed.length)+' archivo(s) adjuntados.':'');
   // Leer datos frescos sin cerrar la ventana; la versión y los adjuntos quedan actualizados.
   let refreshed=false;
+  const incidencias=!!(failed.length||replaceWarnings.length||r.advertencias?.length);
   try{
-   if(review){
+   // Si un alta directa queda incompleta sin lista local, recuperar el contexto
+   // completo para poder reintentar sin publicar una lista parcial.
+   if(rapido&&(!incidencias||STORE.OM5?.registros?.length||STORE.OM5?.consultaLigera!==undefined)){
+    await sincronizarGuardadoOM5(r,archivosOM5,incidencias);
+    refreshed=true;
+   }else if(review){
     const fresh=await review.read();
     if(Number(fresh.registros[0].__HD_VERSION)<Number(r.version))throw Error('No se pudo verificar la versión grabada.');
     review.data=normalizeReadData_('OM5',fresh);
@@ -1174,7 +1228,8 @@ async function save(){
   }
   if(refreshed){
    curso=mod;
-   open(r.expedienteId,currentStage,true,null,om5CompleteFlow?unresolvedFiles:null,null,null,isNew||registro.postSaveNew,registro.reviewMode,failed.length?registro.retired:new Set());
+   // En OM5 sin incidencias el formulario se cierra a continuación.
+   if(!rapido||incidencias)open(r.expedienteId,currentStage,true,null,om5CompleteFlow?unresolvedFiles:null,null,null,isNew||registro.postSaveNew,registro.reviewMode,failed.length?registro.retired:new Set());
   }else{
    // Mantener el editor activo y su versión; descartar los cambios ya guardados.
    if(review){
@@ -1212,7 +1267,11 @@ async function save(){
  }catch(e){
   const msg=(e&&e.message)||String(e);
   formAlert((savedOnServer?'El expediente se guardó, pero ocurrió un problema adicional; no repitas el guardado sin verificarlo. ':'No se pudo guardar. ')+msg,'error');aviso171(savedOnServer?'Expediente guardado con incidencias.':'No se pudo confirmar el guardado.',savedOnServer?'warning':e.respuestaServidor?'error':'uncertain',msg); 
- }finally{saving=false;if(button){button.disabled=!!registro?.postSaveLocked;button.textContent='Guardar';}}
+ }finally{saving=false;if(button){if(rapido&&button.hasAttribute('aria-busy')){
+   button.removeAttribute('aria-busy');
+   if(estiloOriginal==null)button.removeAttribute('style');else button.setAttribute('style',estiloOriginal);
+  }
+  button.disabled=!!registro?.postSaveLocked;button.textContent='Guardar';}}
 }
 /* REV108: solo NUEVO expediente UIA guardado satisfactoriamente.
    Congela los mismos controles ya renderizados: no convierte a Consulta/Editar,
