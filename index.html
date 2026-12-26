@@ -7359,6 +7359,30 @@ body[data-hd-auth-state="app"] #hdMainContent :is(.hd-ampl-section,.hdi-heading,
 @media(max-width:660px){.dukeVentas{display:none}body[data-hd-auth-state="app"] .glass-header h1 .hd-brand-secondary{flex:1 0 100%}body[data-hd-auth-state="app"] .glass-header>div{padding:10px 12px!important}}
 @media(prefers-reduced-motion:reduce){body[data-hd-auth-state="app"] .hd-executive-workspace>nav#hdExecutiveSidebar{transition:none!important}}
 }
+
+@media screen {
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]){background:rgba(255,255,255,.045)!important;border-left-color:#61988a!important}
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]):is(:hover,:focus-visible,.hd-side-active,[aria-busy=true]){background:#20594e!important;border-left-color:#dfbd79!important}
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]):not(#tab-btn-geo-om5)::before{background:#61988a!important}
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]):not(#tab-btn-geo-om5).hd-side-active::before{background:#dfbd79!important}
+}
+
+@media screen {
+ body[data-hd-auth-state="app"] header.glass-header h1 .hd-brand-secondary{
+ display:block!important;flex:1 1 0%;min-width:0;color:#fff!important;
+ font-family:var(--duke-type)!important;font-size:clamp(20px,1.85vw,29px)!important;font-weight:700!important;
+ line-height:1.18!important;letter-spacing:-.025em!important;white-space:normal!important;
+ text-wrap:balance;overflow-wrap:break-word!important;padding:4px 0 7px;
+ background:linear-gradient(#dfbd79,#dfbd79) left bottom / 66px 3px no-repeat!important;
+ }
+ body[data-hd-auth-state="app"] header.glass-header>div>div:first-child>div{width:100%;min-width:0}
+ @media(max-width:1150px){
+ body[data-hd-auth-state="app"] header.glass-header>div>div:first-child{flex-basis:100%!important}
+ }
+ @media(max-width:660px){
+ body[data-hd-auth-state="app"] header.glass-header h1 .hd-brand-secondary{flex:1 0 100%!important;font-size:clamp(18px,4.9vw,22px)!important}
+ }
+}
 </style>
 <script>
 (()=>{
