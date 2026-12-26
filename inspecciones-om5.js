@@ -93,7 +93,7 @@ function consultStyles(){if($('hdi145Styles'))return;const style=document.create
 
 function registration(r,fields=data?.camposRegistro||[]){return `<details class="hdi-details"><summary>Datos completos del Registro OM5 y documentos</summary><dl>${fields.filter(k=>canon(k)!=='item').map(k=>`<div><dt>${esc(k)}</dt><dd>${esc(txt(r.expediente[k])||'—')}</dd></div>`).join('')}<div><dt>Estado del expediente</dt><dd>${esc(prop(r.expediente,'EstadoExpVentas'))}</dd></div></dl>${documentList(otrosDocumentos274(r))}</details>`;}
 function table(headers,rows){return `<div class="hdi-table-wrap"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="hdi-empty">No existen expedientes para esta consulta.</td></tr>`}</tbody></table></div>`;}
-function tableFit(headers,rows){const kind=headers.includes('Estado / actividad')?' hdi-table-super':headers.includes('Sector')?' hdi-table-inbox':' hdi-table-derive';return `<div class="hdi-table-wrap hdi-table-fit${kind}"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="hdi-empty">No existen expedientes para esta consulta.</td></tr>`}</tbody></table></div>`;}
+function tableFit(headers,rows){const kind=headers.includes('Estado / actividad')?' hdi-table-super':headers.includes('Solicitante')?' hdi-table-derive':' hdi-table-inbox';return `<div class="hdi-table-wrap hdi-table-fit${kind}"><table><thead><tr>${headers.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td colspan="${headers.length}" class="hdi-empty">No existen expedientes para esta consulta.</td></tr>`}</tbody></table></div>`;}
 function row(cells){return '<tr>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';}
 function listFilter(){return filters[activePage==='dash'?'dash':view];}
 /* REV176: filtros y presentación exclusivos del Dashboard. */
@@ -1425,6 +1425,22 @@ function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElem
 #hdiOpsBody .hdi-pagination{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-end;align-items:center;}
 #hdiOpsBody .hdi-pagination .hdi-btn{min-height:40px;}
 }
+
+/* Derivación: distribuir el espacio restante entre Solicitante y Sector. */
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive{width:100%;max-width:100%;overflow:auto;box-sizing:border-box}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive table{width:100%;min-width:850px;table-layout:fixed;border-spacing:0}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive tr>*{box-sizing:border-box;width:auto;min-width:0;padding:9px 7px;vertical-align:middle;white-space:normal;word-break:normal;overflow-wrap:break-word;line-height:1.4}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive th:nth-child(1){width:55px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive th:nth-child(2){width:43px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive th:nth-child(3){width:74px}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive th:nth-child(4){width:21%}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive th:nth-child(6){width:clamp(103px,11%,145px)}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive th:nth-child(7){width:clamp(112px,12%,165px)}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive th:nth-child(8){width:92px;text-wrap:balance}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive tr>*:nth-child(-n+3),
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive tr>*:nth-child(8){text-align:center;padding-inline:4px;font-variant-numeric:tabular-nums}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive td input[type=checkbox]{display:block;margin:auto}
+#tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive td [data-hdi-act="detail"]{display:inline-flex;justify-content:center;align-items:center}
 `;document.head.appendChild(st);}
 function dashStyles176(){if($('hdi176Styles'))return;const st=document.createElement('style');st.id='hdi176Styles';st.textContent=`
 #hdiDashStatus:empty{display:none}
