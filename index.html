@@ -7446,5 +7446,24 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
 #tab-ocr .hd-smart-radios input{margin:0!important}
 }
 </style>
+<style id="dukeReporteDocumentosMovil">
+@media screen and (max-width:767px){
+ #hdNumMount #rgFilters > .rg-grid.rg-Documentos {
+   grid-template-columns:repeat(2,minmax(0,1fr));
+   gap:14px;
+ }
+ #hdNumMount #rgFilters > .rg-Documentos > label {
+   display:flex;flex-direction:column;justify-content:space-between;
+   min-width:0;white-space:normal;overflow-wrap:break-word;
+ }
+ #hdNumMount #rgFilters > .rg-Documentos :is(input[type=date],select) {
+   width:100%;min-width:0;max-width:100%;min-height:46px;
+   box-sizing:border-box;font-size:16px;
+ }
+}
+@media screen and (max-width:600px){
+ #hdNumMount #rgFilters > .rg-grid.rg-Documentos {grid-template-columns:minmax(0,1fr)}
+}
+</style>
 </body>
 </html>
