@@ -629,9 +629,9 @@ function transferBar287(){
  if(!t&&!supervisor)return '';
  const stamp=String(t?.at||'');
  const msg=t?'<div>Reasignado el '+esc(fmt(stamp.slice(0,10)))+' · '+esc(stamp.slice(11,16))+' · '+esc(t.by)+'</div><div style="white-space:pre-wrap">Motivo · '+esc(t.reason)+'</div>':'';
- const action=boss&&supervisor&&state.docs.some(d=>d?.st!==4)
+ const action=boss&&supervisor&&state.docs.some((d,k)=>state.applies[k]&&d?.st!==4)
   ?(conjunta295?light('Reasignar informes','ArrowRight','assign287()'):'<small>'+esc(actualizar295)+'</small>'):'';
- const label=conjunta295?'Responsable de ambos informes':'Responsable de '+types[kind];
+ const label=ownerLabel279(state.applies);
  return '<div class="card pad transfer287"><div><b>'+esc(label)+' · '+esc(t?.name||x.from)+'</b>'+msg+'</div>'+action+'</div><div id="move287"></div>'
 }
 function assign287(){
@@ -640,7 +640,7 @@ function assign287(){
   const data=await request('staff',{id:x.id});
   const staff=data.staff.filter(v=>v.usuario!==(route287(kind)?.user||x.fieldUser));
   if(!staff.length)throw Error('No hay otro técnico habilitado para este informe.');
-  $('#move287').innerHTML='<div class="card"><div class="band">Reasignar Habitabilidad e Informe técnico</div><div class="pad"><div class="pair282"><label>Nuevo técnico *<select id="new287"><option value="">Seleccione al técnico</option>'+staff.map(v=>'<option value="'+esc(v.usuario)+'">'+esc(v.nombre)+' · '+esc(v.usuario)+'</option>').join('')+'</select></label><label>Fecha de derivación<input readonly value="'+esc(fmt(data.date))+'"></label></div><label>Motivo de la reasignación *<textarea maxlength="1500" id="reason287"></textarea></label><p>Se conservarán los avances y los informes conformes permanecerán cerrados.'+(state.docs.some(d=>d?.st===2)?' Los informes en revisión volverán a borrador.':'')+'</p><div class="row">'+light('Cancelar','X','cancel287()')+btn('Confirmar reasignación','ArrowRight','commit287()')+'</div></div></div>';
+  $('#move287').innerHTML='<div class="card"><div class="band">Reasignar expediente</div><div class="pad"><div class="pair282"><label>Nuevo técnico *<select id="new287"><option value="">Seleccione al técnico</option>'+staff.map(v=>'<option value="'+esc(v.usuario)+'">'+esc(v.nombre)+' · '+esc(v.usuario)+'</option>').join('')+'</select></label><label>Fecha de derivación<input readonly value="'+esc(fmt(data.date))+'"></label></div><label>Motivo de la reasignación *<textarea maxlength="1500" id="reason287"></textarea></label><p>Se conservarán los avances y los informes conformes permanecerán cerrados.'+(state.docs.some(d=>d?.st===2)?' Los informes en revisión volverán a borrador.':'')+'</p><div class="row">'+light('Cancelar','X','cancel287()')+btn('Confirmar reasignación','ArrowRight','commit287()')+'</div></div></div>';
   $('#move287').oninput=()=>{dirty=true};$('#new287').focus()
  })
 }
@@ -648,7 +648,7 @@ function cancel287(){$('#move287').innerHTML='';dirty=false}
 async function commit287(trigger=origin291()){
  const target=$('#new287').value,reason=$('#reason287').value.trim();
  if(!target||!reason)return aviso284('Seleccione al nuevo técnico e indique el motivo de la reasignación.');
- if(await confirmar284('¿Desea reasignar ambos informes a '+$('#new287').selectedOptions[0].textContent+'?'))return write('reassign',{target,reason},trigger)
+ if(await confirmar284('¿Desea reasignar el expediente a '+$('#new287').selectedOptions[0].textContent+'?'))return write('reassign',{target,reason},trigger)
 }
 function askReturn(){$('#returnBox').hidden=false;$('#note').focus()}
 function cancelReturn(){$('#returnBox').hidden=true;dirty=false;$('#note').value=''}
@@ -766,7 +766,7 @@ function home(){
  $('#filter').onchange=()=>{filter=$('#filter').value;page=0;draw()};draw();
 }
 function search(trigger=origin291()){return run(async()=>{
- const res=await request('list');items=res.rows;boss=!!res.boss;
+ const res=await request('list');if(res.rows.some(o=>!Array.isArray(o.applies)))throw Error('Actualice la implementación de Elaboración de informes en Apps Script.');items=res.rows;boss=!!res.boss;
  if(!boss)supervisor=false;
  page=0;home()
 },trigger)}
@@ -806,21 +806,22 @@ async function confirmDelete303(trigger){
  error.textContent='';
  await run(async()=>{
   let response;
-  try{response=await request('delete303',{id:p.id,assignment:p.assignment,rev:p.rev,kind:choice})}
+  try{response=await request('delete303',{id:p.id,assignment:p.assignment,rev:p.rev,kind:choice,scope279:p.item.applies.map(Number).join('')})}
   catch(e){error.textContent=e.message;return}
   const st=response.state;
   p.item.states=st.docs.map((doc,k)=>st.visible[k]?doc?.st||0:null);
-  p.item.rev303=st.rev;
+  p.item.applies=st.applies;p.item.rev303=st.rev;
   box.close();
   notice=choice==='both'?'Se eliminaron ambos informes.':types[Number(choice)]+' · Informe eliminado correctamente.';
   home()
  },trigger,true)
 }
-function responsible295(owners){
- if(!owners?.[0])return '';
- const line=text=>'<small class="owner287">'+esc(text)+'</small>';
- if(owners[0]===owners[1])return line('Responsable de ambos informes · '+owners[0]);
- return types.map((type,j)=>owners[j]?line(type+' · '+owners[j]):'').join('')
+function ownerLabel279(a){
+ return a.every(Boolean)?'Responsable de ambos informes':a[0]?'Responsable del informe de habitabilidad':'Responsable del informe técnico'
+}
+function responsible295(o){
+ const name=o.owners?.[0];
+ return name&&o.applies.some(Boolean)?'<small class="owner287">'+ownerLabel279(o.applies)+' · '+esc(name)+'</small>':''
 }
 function draw(){
  if(!items){$('#list').innerHTML='<p class="pad">Pulsa Consultar para cargar '+(supervisor?'los expedientes disponibles en Supervisión':'los expedientes asignados')+'.</p>';return}
@@ -833,8 +834,9 @@ function draw(){
  if(supervisor)matches.sort((a,b)=>Number(b.o.states.includes(2))-Number(a.o.states.includes(2)));
  page=Math.max(0,Math.min(page,Math.ceil(matches.length/size)-1));
  const rows=matches.slice(page*size,(page+1)*size).map(({o,i})=>{
+  const finished=o.applies.some(Boolean)&&o.applies.every((yes,k)=>!yes||o.states[k]===4);
   const review=supervisor||!o.edit||(boss&&o.states.includes(2)),button=!supervisor&&o.edit?action290(o.states.some(Boolean)?'Abrir':'Empezar',o.states.some(Boolean)?'FilePenLine':'Plus','openFile('+i+',false)','primary290'):'';
-  return '<tr><td><b>'+esc(o.sector||o.user)+'</b><br><small>'+esc([o.sol,o.district].filter(Boolean).join(' · '))+'</small>'+responsible295(o.owners)+'</td>'+o.states.map((s,j)=>'<td data-label="'+types[j]+'">'+(s===null?'—':badge(s))+'</td>').join('')+'<td><div class="row">'+action290('Ver campo','Eye','open289('+i+')')+button+trash303(o,i)+(review?action290(o.states.includes(2)?'Revisar':supervisor?'Gestionar':'Consultar','ClipboardCheck','openFile('+i+',true)'):'')+'</div></td></tr>'
+  return '<tr><td><b>'+esc(o.sector||o.user)+'</b><br><small>'+esc([o.sol,o.district].filter(Boolean).join(' · '))+'</small>'+responsible295(o)+(finished?'<small class="owner287">Finalizado</small>':'')+'</td>'+o.states.map((s,j)=>'<td data-label="'+types[j]+'">'+(!o.applies.some(Boolean)?'Sin configurar':!o.applies[j]?'No aplica':s===null?'—':badge(s))+'</td>').join('')+'<td><div class="row">'+action290('Ver campo','Eye','open289('+i+')')+button+trash303(o,i)+(review&&o.applies.some(Boolean)?action290(o.states.includes(2)?'Revisar':supervisor?'Gestionar':'Consultar','ClipboardCheck','openFile('+i+',true)'):'')+'</div></td></tr>'
  });
  $('#list').innerHTML='<table><thead><tr><th>Expediente ('+matches.length+')</th><th>Habitabilidad</th><th>Informe técnico</th><th>Acción</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+(rows.length?'':'<p class="pad">'+(supervisor&&!filter&&!query?'No hay expedientes disponibles.':'Sin coincidencias.')+'</p>')+'<div class="row pad">'+(page?light('Anterior','ArrowLeft','turnPage(-1)'):'')+((page+1)*size<matches.length?light('Siguiente','ArrowRight','turnPage(1)'):'')+'</div>'
 }
@@ -893,7 +895,7 @@ function openFile(i,review){
   if(!res.x||res.x.id!==items[i].id||!Array.isArray(res.x.meter)||!pair(st?.docs))
    throw Error('La ficha recibida está incompleta o corresponde a otro expediente. Vuelva a consultar la bandeja.');
   const flags=v=>pair(v)&&v.every(b=>typeof b==='boolean');
-  if(!flags(st.rights)||!flags(st.visible)||!st.visible.some(Boolean)||st.rights.some((v,k)=>v&&!st.visible[k]))
+  if(!flags(st.applies)||!flags(st.rights)||!flags(st.visible)||!st.visible.some(Boolean)||st.rights.some((v,k)=>v&&!st.visible[k]))
    throw Error('No se pudieron verificar los permisos del expediente. Vuelva a consultar la bandeja.');
   conjunta295=res.reasignacionConjunta===true||(res.reasignacionConjunta===undefined&&res.conjunta293===true);
   x=res.x;state=res.state;boss=!!res.boss;supervisor=boss&&(review||!x.edit);
@@ -910,7 +912,7 @@ function openFile(i,review){
 function syncList(){
  const item=items.find(o=>o.id===x.id);
  x.edit=state.rights.some(Boolean);
- if(item){item.rev303=state.rev;item.assignment303=x.assignment;item.edit=x.edit;item.states=state.docs.map((d,k)=>state.visible[k]?d?.st||0:null);item.owners=types.map((_,k)=>state.visible[k]?route287(k)?.name||x.from:item.owners?.[k])}
+ if(item){item.applies=state.applies;item.rev303=state.rev;item.assignment303=x.assignment;item.edit=x.edit;item.states=state.docs.map((d,k)=>state.visible[k]?d?.st||0:null);item.owners=types.map((_,k)=>state.visible[k]?route287(k)?.name||x.from:item.owners?.[k])}
 }
 async function start(){
  if(dirty&&!await window.puedeSalir279())return;
@@ -1017,7 +1019,7 @@ async function confirmRevoke302(trigger){
  await run(async()=>{
   let res;
   try{
-   res=await request('revoke302',{...p,reason});
+   res=await request('revoke302',{...p,reason,scope279:state.applies.map(Number).join('')});
    if(res.state?.docs?.[kind]?.st!==2)throw Error('Vuelva a consultar el estado del informe.')
   }catch(e){error.textContent=e.message||'No se pudo revertir la conformidad.';return}
   box.close();state=res.state;dirty=false;syncList();
@@ -1026,6 +1028,7 @@ async function confirmRevoke302(trigger){
  },trigger,true)
 }
 function renderSheet(j){
+ if(!state.visible[j])return;
  kind=j;const doc=state.docs[j],editable=canEdit296(j);
  r=editable||!doc?draft:copy(doc.snap);
  const src=editable||!doc?{...x,from:route287(j)?.name||x.from}:r;
@@ -1045,13 +1048,13 @@ function updateTechnical(){updateCalc()}
 function write(op,params={},trigger=origin291()){
  if(op==='reassign'&&!conjunta295)return aviso284(actualizar295);
  return run(async()=>{
-  const res=await request(op,{id:x.id,assignment:x.assignment,version:x.version,kind,rev:state.rev,...params});
+  const res=await request(op,{id:x.id,assignment:x.assignment,version:x.version,kind,rev:state.rev,scope279:state.applies.map(Number).join(''),...params});
   state=res.state;syncList();dirty=false;
-  notice=(op==='reassign'?'':types[kind]+' · ')+({reassign:'Ambos informes se reasignaron correctamente',draft:'Borrador guardado',send:'Enviado a supervisión',approve:'Conformidad registrada',return:'Devuelto al técnico',remove:'Borrador retirado'})[op];
+  notice=(op==='reassign'?'':types[kind]+' · ')+({reassign:'El expediente se reasignó correctamente',draft:'Borrador guardado',send:'Enviado a supervisión',approve:'Conformidad registrada',return:'Devuelto al técnico',remove:'Borrador retirado'})[op];
   if(['send','return','approve'].includes(op))home();else start()
  },trigger)
 }
-async function removeDraft(trigger=origin291()){if(await confirmar284('¿Desea retirar este borrador? Se conservarán los archivos adjuntos y el otro informe.'))return write('remove',{},trigger)}
+async function removeDraft(trigger=origin291()){if(await confirmar284('¿Desea retirar este borrador? Se conservarán los archivos adjuntos.'))return write('remove',{},trigger)}
 async function save(send,trigger=origin291()){
  if(supervisor||r!==draft)return;
  if(send&&!validateSend())return;
