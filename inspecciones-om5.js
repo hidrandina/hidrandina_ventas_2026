@@ -363,6 +363,21 @@ async function detalle254(id){
     $(proceso==='super'?'detalleSuper':'hdiInspectionDetail')?.scrollIntoView({block:'start'});
   }finally{if(g===generation)setBusy(false);}
 }
+// Solo aplicar una confirmación del servidor sobre la versión que este validó.
+function sincronizarRegistroInsp(store,cambios){
+  if(!Array.isArray(store.registros))return false;
+  const indices=new Map(store.registros.map((r,i)=>[String(r.__HD_ID),i])),plan=[];
+  for(const p of cambios){
+    const index=indices.get(String(p.expedienteId));
+    if(index===undefined)continue;
+    const row=store.registros[index],field=Object.keys(row).find(k=>canon(k)==='estadoinspeccionventas');
+    if(!field||!p.estadoRegistro||!Number.isFinite(p.versionActualOM5)||
+       Number(row.__HD_VERSION)!==p.versionPreviaOM5)return false;
+    plan.push([index,{...row,[field]:p.estadoRegistro,__HD_VERSION:p.versionActualOM5}]);
+  }
+  for(const [i,row] of plan)store.registros[i]=row;
+  return true;
+}
 function aplicar254(res,op,origen){
   if(res.hoy)data.hoy=res.hoy;
   const afectadas=new Map(res.cambiosPlazo.map(p=>[p.id,p]));
@@ -763,8 +778,11 @@ const plazosOM5=(()=>{
           limpiar();estado.clave=firma(elegidos());
         });
         message('');operationNotice(avisos[k],rs.length===1?actual.nombre+' · '+fmt(actual.limite):nombreCaso);
-        if(['aprobar','revertir'].includes(op)&&window.Ampliaciones?.getData?.('OM5')){
-          try{await window.Ampliaciones.refresh('OM5');}catch(e){message('Operación registrada. Actualiza la vista de Ampliaciones OM5.',true);}
+        if(t===token()&&g===generation&&['aprobar','revertir','observar'].includes(op)){
+          try{
+            const store=window.Ampliaciones?.getData?.('OM5');
+            if(store&&!sincronizarRegistroInsp(store,res.cambiosPlazo))await window.Ampliaciones.refresh('OM5');
+          }catch(e){message('Operación registrada. Actualiza la vista de Ampliaciones OM5.',true);}
         }
       }finally{if(t===token())setBusy(false);}
     }finally{confirmando=false;}
@@ -971,6 +989,12 @@ async function mutate(action,d,extra={},photo=false){if(busy)return false;setBus
    }else if(!inData){
      try{await loadProcess('mine');}catch(e){warning='La operación se grabó, pero no se pudo actualizar este proceso. Pulsa su botón Actualizar.';}
    }
+ }else if(action==='amplInspDerive'&&Array.isArray(processCache.derive?.disponibles)&&
+          Array.isArray(r.expedientes)&&r.cantidad===d.ids.length&&r.expedientes.length===d.ids.length&&
+          r.expedientes.every((id,i)=>String(id)===String(d.ids[i]))){
+   const confirmados=new Set(r.expedientes.map(String));
+   processCache.derive.disponibles=processCache.derive.disponibles.filter(x=>!confirmados.has(String(x.id)));
+   data.disponibles=processCache.derive.disponibles;
  }else{
    try{await loadProcess(affected);}catch(e){warning='La operación se grabó, pero no se pudo actualizar este proceso. Pulsa su botón Actualizar.';}
  }
