@@ -69,7 +69,7 @@ async function openNewForModule(mod){
  if(!rolesReady())throw Error('No tienes acceso a este módulo.');
  if(!edit(mod))throw Error('No tienes permiso para registrar expedientes.');
  if(activeAmplModule()!==mod)return false;
- const newButton=mod==='OM5'?$('amplNew'):null;
+ const newButton=$('amplNew');
  if(newButton?.disabled)return false;
  const originalNodes=newButton?Array.from(newButton.childNodes):[];
  let indicatorStyle=null;
