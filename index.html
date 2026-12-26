@@ -1900,7 +1900,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 <p id="hdSmartOCRStatus" role="status" aria-live="polite"></p>
               </div>
               <div class="hd-smart-form-grid">
-                <div class="hd-smart-form-cell hd-smart-base"><span class="hd-smart-field-title" id="hdSmartBaseTitle">Fuente de búsqueda</span><div class="hd-smart-radios" style="flex-wrap:wrap" role="radiogroup" aria-labelledby="hdSmartBaseTitle"><label><input type="radio" name="hdSmartBase" value="OM5" checked> Ampliaciones OM5</label><label><input type="radio" name="hdSmartBase" value="UIA"> Ampliaciones UIA</label><label><input type="radio" name="hdSmartBase" value="Documentos"> Documentos</label></div></div>
+                <div class="hd-smart-form-cell hd-smart-base"><span class="hd-smart-field-title" id="hdSmartBaseTitle">Fuente de búsqueda</span><div class="hd-smart-radios" style="flex-wrap:wrap" role="radiogroup" aria-labelledby="hdSmartBaseTitle"><label><input type="radio" name="hdSmartBase" value="OM5" checked><span><span class="hd-source-prefix">Ampliaciones </span>OM5</span></label><label><input type="radio" name="hdSmartBase" value="UIA"><span><span class="hd-source-prefix">Ampliaciones </span>UIA</span></label><label><input type="radio" name="hdSmartBase" value="Documentos"> Documentos</label></div></div>
                 <div class="hd-smart-form-cell hd-smart-query"><label for="hdSmartQuery">Texto o número para buscar</label><input id="hdSmartQuery" type="search" autocomplete="off" placeholder="Número de solicitud, nombre o sector"></div>
                 <div class="hd-smart-form-cell hd-smart-field"><label for="hdSmartField">Buscar por</label><select id="hdSmartField"><option value="todos">Todos los campos</option><option value="sol">N.º de solicitud</option><option value="nombre">Solicitante</option><option value="sector">Nombre del sector</option></select></div>
               </div>
@@ -7436,6 +7436,14 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
 @media(max-width:767px){
 #hdDocsCatalogArea > .grid {grid-template-columns:minmax(0,1fr);gap:14px}
 #hdDocsCatalogArea > .grid > div {padding:14px}
+}
+</style>
+<style>
+@media(max-width:767px){
+#tab-ocr .hd-smart-radios .hd-source-prefix{display:none!important}
+#tab-ocr .hd-smart-radios{display:grid!important;grid-template-columns:1fr 1fr minmax(max-content,1.65fr);gap:4px!important}
+#tab-ocr .hd-smart-radios label{width:auto!important;gap:4px!important;padding:6px 3px!important;white-space:nowrap!important;font-size:clamp(11px,3.2vw,14px)!important;min-height:44px}
+#tab-ocr .hd-smart-radios input{margin:0!important}
 }
 </style>
 </body>
