@@ -7383,6 +7383,32 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
  body[data-hd-auth-state="app"] header.glass-header h1 .hd-brand-secondary{flex:1 0 100%!important;font-size:clamp(18px,4.9vw,22px)!important}
  }
 }
+
+@media screen {
+ body[data-hd-auth-state="app"] header.glass-header>div{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:start!important;gap:10px 18px!important}
+ body[data-hd-auth-state="app"] header.glass-header>div>div:last-child{
+ justify-self:end;align-self:start;display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ gap:8px!important;width:fit-content!important;max-width:min(48vw,690px)!important;flex-wrap:wrap!important}
+ body[data-hd-auth-state="app"] header.glass-header>div>div:last-child>*{margin:0!important}
+ body[data-hd-auth-state="app"] header.glass-header>div>div:last-child>button:not(#btnNuevoDocHeader){
+ box-sizing:border-box!important;flex:0 0 38px!important;width:38px!important;height:38px!important;min-height:38px!important;
+ padding:0!important;text-align:center!important;line-height:1!important;border-radius:9px!important}
+ body[data-hd-auth-state="app"] header.glass-header>div>div:last-child>button:not(#btnNuevoDocHeader)>i{vertical-align:middle;font-size:15px!important}
+ body[data-hd-auth-state="app"] header.glass-header #userSessionBadge{
+ box-sizing:border-box;max-width:clamp(155px,18vw,240px)!important;line-height:18px!important;padding:8px 13px!important;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px!important}
+ body[data-hd-auth-state="app"] header.glass-header #btnNuevoDocHeader{min-height:38px!important;padding:8px 12px!important}
+}
+@media screen and (max-width:950px){
+ body[data-hd-auth-state="app"] header.glass-header>div{grid-template-columns:minmax(0,1fr)!important}
+ body[data-hd-auth-state="app"] header.glass-header>div>div:last-child{max-width:100%!important;gap:6px!important}
+}
+@media screen and (max-width:480px){
+ body[data-hd-auth-state="app"] header.glass-header>div>div:last-child{width:100%!important}
+ body[data-hd-auth-state="app"] header.glass-header #userSessionBadge{order:-1;max-width:100%!important}
+
+}
 </style>
 <script>
 (()=>{
