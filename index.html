@@ -7538,6 +7538,19 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
  body[data-hd-auth-state="app"] header.glass-header h1 img[alt="DUKE"]{width:98px!important}
 }
 </style>
+<style>
+@media screen and (max-width:767px){
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#tab-btn-adicionales-om5,#hdMemoLaunch,#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5,#hdObs193Launch):not([data-hd214-denied]):not([hidden]){
+  margin-left:14px!important;
+  width:calc(100% - 14px)!important;
+  box-sizing:border-box!important;
+  border-left:2px solid #4775aa!important;
+  box-shadow:none!important;
+}
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#tab-btn-adicionales-om5,#hdMemoLaunch,#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5,#hdObs193Launch):not([data-hd214-denied]):not([hidden]):is(#hdCartasOM5Launch,#tab-btn-informes279)::before{content:none!important}
+}
+</style>
+
 <script>
 (()=>{
  const drawer=document.getElementById('hdExecutiveSidebar'),toggle=document.getElementById('hdMenuToggle'),close=document.getElementById('dukeCloseMenu');
