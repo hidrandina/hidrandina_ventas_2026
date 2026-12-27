@@ -897,9 +897,9 @@ function dmDetailOM5(b){
  const scope=owner===undefined?'Todos los responsables':label(owner);
  const list=dashResult.entries.filter(({id,group,kind})=>
    (owner===undefined||owner===id)&&(key==='all'||key==='advance'||key===group||key===kind));
- const headers=['Ítem','Expediente','N.º de solicitud','Sector','Solicitante','Responsable','UUEE','Distrito','Modalidad','Derivación','Fecha máxima','Presentación','Estado','Condición de plazo'];
- const widths=[9,23,22,38,38,34,20,22,22,17,18,18,19,30];
- const rows=list.map(({x,id,kind},i)=>[i+1,x.item||x.expedienteId,x.solicitudes,x.sector,x.solicitante,label(id),x.unidad,x.distrito,x.modalidad,fmt(x.inicio),fmt(x.limite),fmt(x.presentacion),x.estado,dmKinds[kind]]);
+ const headers=['Ítem','N.º de solicitud','Sector','Solicitante','Responsable','UUEE','Distrito','Modalidad','Derivación','Fecha máxima','Presentación','Estado','Condición de plazo'];
+ const widths=[9,22,38,38,34,20,22,22,17,18,18,19,30];
+ const rows=list.map(({x,id,kind},i)=>[i+1,x.solicitudes,x.sector,x.solicitante,label(id),x.unidad,x.distrito,x.modalidad,fmt(x.inicio),fmt(x.limite),fmt(x.presentacion),x.estado,dmKinds[kind]]);
  const detail=$('dmDetailOM5');
  const title=dmKinds[key]+' · '+scope;
  const count=key==='advance'?list.filter(e=>e.group==='done').length+' atendidos de '+rows.length+' asignados':rows.length+(rows.length===1?' registro':' registros');
@@ -1555,7 +1555,7 @@ function dashStyles176(){if($('hdi176Styles'))return;const st=document.createEle
 #dmDetailOM5 .dm-scroll{max-height:55vh;overflow:auto}
 #dmDetailOM5 thead th{position:sticky;top:0;z-index:1}
 #dmDetailOM5 tbody tr:nth-child(even){background:#f0f6f3}
-#dmDetailOM5 tbody td:nth-child(n+3):nth-child(-n+9){white-space:pre-line;min-width:145px;max-width:270px;text-align:left;overflow-wrap:anywhere}
+#dmDetailOM5 tbody td:nth-child(n+2):nth-child(-n+8){white-space:pre-line;min-width:145px;max-width:270px;text-align:left;overflow-wrap:anywhere}
 #dmResultsOM5 .dm-scroll{overflow-x:auto}
 #dmResultsOM5 table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}
 #dmResultsOM5 :is(td,th){padding:10px 8px;text-align:center;border:1px solid #dfe7e3;white-space:nowrap}
