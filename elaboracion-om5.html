@@ -715,7 +715,14 @@ window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}};
 window.puedeSalir279=()=>!busy&&(!dirty||confirmar284('Hay cambios sin guardar. ¿Desea descartarlos y salir de la ficha?'));
 async function request(op,params={}){
  if(!session||session!==parent.hidraSessionToken)throw Error('La sesión cambió. Vuelva a abrir Elaboración de informes.');
- const reply=await parent.postGateway({action:'informesOM5279',op,...params},95000);
+ const data={action:'informesOM5279',op,...params};
+ if(['send','approve','return','delete303'].includes(op))data.bandeja279='1';
+ const inicio=Date.now();
+ let reply;
+ try{reply=await parent.postGateway(data,95000)}
+ finally{
+  if(window.name!=='consultaOM5300')console.debug('[Informes OM5]',op,Date.now()-inicio,'ms');
+ }
  if(session!==parent.hidraSessionToken)throw Error('Sesión finalizada.');
  if(!reply?.success)throw Error(reply?.message||'No se pudo completar la operación.');
  return reply;
@@ -837,13 +844,18 @@ function responsible295(o){
  const name=o.owners?.[0];
  return name&&o.applies.some(Boolean)?'<small class="owner287">'+ownerLabel279(o.applies)+' · '+esc(name)+'</small>':''
 }
+// Solo se indexan filas ya autorizadas. La clave se descarta al cambiar la bandeja.
+const searchIndex279=new WeakMap();
 function draw(){
  if(!items){$('#list').innerHTML='<p class="pad">Pulsa Consultar para cargar '+(supervisor?'los expedientes disponibles en Supervisión':'los expedientes asignados')+'.</p>';return}
  const tokens=norm(query).trim().split(/\s+/),size=30;
  const matches=items.map((o,i)=>({o,i})).filter(({o})=>{
 
-  const text=norm([o.id,o.user,o.ref,o.district,o.sol,o.sector,...(o.owners||[])].join(' '));
-  return (!filter||o.states.includes(Number(filter)))&&tokens.every(t=>text.includes(t))
+  if(filter&&!o.states.includes(Number(filter)))return false;
+  if(!tokens[0])return true;
+  if(!searchIndex279.has(o))searchIndex279.set(o,norm([o.id,o.user,o.ref,o.district,o.sol,o.sector,...(o.owners||[])].join(' ')));
+  const text=searchIndex279.get(o);
+  return tokens.every(t=>text.includes(t))
  });
  if(supervisor)matches.sort((a,b)=>Number(b.o.states.includes(2))-Number(a.o.states.includes(2)));
  page=Math.max(0,Math.min(page,Math.ceil(matches.length/size)-1));
@@ -926,7 +938,7 @@ function openFile(i,review){
 function syncList(){
  const item=items.find(o=>o.id===x.id);
  x.edit=state.rights.some(Boolean);
- if(item){item.applies=state.applies;item.rev303=state.rev;item.assignment303=x.assignment;item.edit=x.edit;item.states=state.docs.map((d,k)=>state.visible[k]?d?.st||0:null);item.owners=types.map((_,k)=>state.visible[k]?route287(k)?.name||x.from:item.owners?.[k])}
+ if(item){searchIndex279.delete(item);item.applies=state.applies;item.rev303=state.rev;item.assignment303=x.assignment;item.edit=x.edit;item.states=state.docs.map((d,k)=>state.visible[k]?d?.st||0:null);item.owners=types.map((_,k)=>state.visible[k]?route287(k)?.name||x.from:item.owners?.[k])}
 }
 async function start(){
  if(dirty&&!await window.puedeSalir279())return;
@@ -1081,7 +1093,11 @@ async function save(send,trigger=origin291()){
  if(send&&!validateSend())return;
  if(send&&!await confirmar284('¿Desea enviar '+types[kind]+' a la bandeja de supervisión OM5?'))return;
  if(kind&&!r.mt)for(const g of stations(r))for(const i of g.items)for(const k of [2,3,5,6,7])r.seds[i][k]=g.values[k]??(k===6?true:'');
- const payload=kind?r:Object.fromEntries(['visit','city','roleTo','roleFrom','blocks','blockCount','total','used','plans','subject0','date0','objective0','inspection0','con0','rec0','photos0','caption0'].map(k=>[k,r[k]]));
+ // Enviar solo los campos que lee hdDatosInforme279_ para el tipo activo.
+ const fields=['visit','city','roleTo','roleFrom',...['subject','date','objective','inspection','con','rec','photos','caption'].map(k=>k+kind)];
+ if(kind)fields.push('amt','mt','activities','route','phase','net','cos','kw','volts','length','section','loopK','assessment','year','opcode',...(r.mt===true?['structures','mtLoads']:['seds']));
+ else fields.push('blocks','blockCount','total','used','plans');
+ const payload=Object.fromEntries(fields.map(k=>[k,r[k]]));
  return write(send?'send':'draft',{payload:JSON.stringify(payload)},trigger)
 }
 async function decide(op,trigger=origin291()){
