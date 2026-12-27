@@ -7489,6 +7489,8 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
  'Gestión de Inspecciones OM5','Dashboard Inspecciones OM5','Panel Ejecutivo','Gestión de Documentos'
  ];
  const labels=new Map(names.map(s=>[s.toLowerCase(),s]));
+ const adicionales='#tab-adicionales-om5';
+ const captions=new Map([['Documentos adicionales','Documentos Adicionales'],['Filtros de consulta','Filtros de Consulta'],['Bandeja de expedientes','Bandeja de Expedientes'],['Estado del expediente','Estado del Expediente'],['Unidad empresarial','Unidad Empresarial'],['Etapa actual','Etapa Actual'],['Registro de adicionales','Registro de Adicionales'],['N.º de cartas','N.º de Cartas']]);
  const selector='h1,h2,#hb195Title,#hdR215Title,.ho-heading strong,.rg-banner .rg-cap';
  function format(el){
    for(const n of el.childNodes){
@@ -7501,6 +7503,11 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
  }
  const seen=new WeakSet();
  function scan(root){
+   if(root.getRootNode().host?.matches(adicionales)){
+     for(const el of root.querySelectorAll('.crumb b,#list h2,#filters label,#list th')){
+       for(const n of el.childNodes)if(n.nodeType===3 && captions.has(n.data.trim()))n.data=captions.get(n.data.trim());
+     }
+   }
    if(root.matches?.("table,tbody,tr,td,option,select,svg"))return;
    if(root.matches?.(selector))format(root);
    root.querySelectorAll(selector).forEach(format);
@@ -7517,10 +7524,26 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
      }
    }).observe(root,{childList:true,subtree:true});
  }
+ function estiloAdicionales(){
+   const scope=document.getElementById('tab-adicionales-om5')?.shadowRoot;
+   if(!scope || scope.getElementById('dukeTituloAdicionales'))return;
+   const sheet=document.createElement('style');
+   sheet.id='dukeTituloAdicionales';
+   sheet.textContent=`
+    #list > .heading > div {position:relative}
+    #list > .heading > div::before{content:"";position:absolute;left:clamp(-20px,-1.05vw,-10px);top:.21em;bottom:.1em;width:clamp(5px,.42vw,8px);border-radius:3px;background:#b59352;pointer-events:none}
+    #list > .heading h1{font:400 clamp(27px,2.6vw,42px)/1.2 Georgia,serif;color:#173b36;letter-spacing:-.02em}
+    #list > .heading p{color:#506a64}
+    #list #more{text-transform:capitalize}
+    @container(max-width:780px){#list > .heading > div{padding-left:12px}#list > .heading > div::before{left:0}}
+   `;
+   scope.append(sheet);
+   watch(scope);
+ }
  function init(){
    document.querySelectorAll("#hb195Title,#hdR215Title,.ho-heading strong").forEach(format);
    watch(document.getElementById('hdMainContent'));
-   watch(document.getElementById('tab-adicionales-om5')?.shadowRoot);
+   estiloAdicionales();
  }
  document.addEventListener('load',e=>{
    if(e.target.matches?.('#tab-informes279 iframe'))watch(e.target.contentDocument?.body);
