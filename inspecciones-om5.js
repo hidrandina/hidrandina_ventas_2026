@@ -828,7 +828,7 @@ function emptyDashOM5(){
  return {all:0,done:0,pending:0,timely:0,delayed:0,inTime:0,overdue:0};
 }
 function summarizeDash(r,f){
- const total=emptyDashOM5(),by=new Map();
+ const total=emptyDashOM5(),by=new Map(),entries=[];
  for(const x of r.asignaciones){
   if(x.estado==='Anulado'||!inPeriod(x.inicio,f)||(f.mode&&x.modalidad!==f.mode)||(f.unit&&x.unidad!==f.unit))continue;
   const id=txt(x.responsable);
@@ -836,11 +836,12 @@ function summarizeDash(r,f){
   // La presentación detiene el cómputo en revisión, salvo conformidad revertida.
   const late=timing(x,r.hoy).excess>0,done=x.estado==='Conforme';
   const group=done?'done':'pending',kind=done?(late?'delayed':'timely'):(late?'overdue':'inTime');
+  entries.push({x,id,group,kind});
   const c=by.get(id);
   c.all++;c[group]++;c[kind]++;
   total.all++;total[group]++;total[kind]++;
  }
- return {total,by};
+ return {total,by,entries,hoy:r.hoy};
 }
 function dashScopeOM5(id){
  return id?(dashResult.by.get(id)||emptyDashOM5()):dashResult.total;
@@ -856,14 +857,19 @@ function dashResultsOM5(){
    <div class="dm-head"><h3>${title}</h3><strong>${n}</strong></div>
    <div class="dm-pair"><div>${left}<strong>${a}</strong></div><div class="dm-delay">${right}<strong>${b}</strong></div></div>
   </section>`;
- const line=(name,c)=>`<tr><th scope="row">${name}</th><td>${c.all}</td>
-  <td class="dm-ok">${c.done}</td><td>${c.timely}</td><td class="${c.delayed?'dm-red':''}">${c.delayed}</td>
-  <td class="dm-open">${c.pending}</td><td>${c.inTime}</td><td class="${c.overdue?'dm-red':''}">${c.overdue}</td>
-  <td>${c.all?(100*c.done/c.all).toFixed(1).replace('.',',')+' %':'—'}</td></tr>`;
+ const line=(name,c,owner)=>{
+  const cell=(key,cls='')=>{
+   const value=key==='advance'?(c.all?(100*c.done/c.all).toFixed(1).replace('.',',')+' %':'—'):c[key];
+   const attr=owner===undefined?'':' data-dm-owner="'+esc(owner)+'"';
+   return `<td class="${cls}"><button type="button" data-dm-kind="${key}"${attr} aria-pressed="false" aria-controls="dmDetailOM5" aria-label="${dmKinds[key]} · ${esc(owner===undefined?'Todos los responsables':label(owner))} · ${value}">${value}</button></td>`;
+  };
+  return '<tr><th scope="row">'+name+'</th>'+cell('all')+cell('done','dm-ok')+cell('timely')+cell('delayed',c.delayed?'dm-red':'')+
+    cell('pending','dm-open')+cell('inTime')+cell('overdue',c.overdue?'dm-red':'')+cell('advance')+'</tr>';
+ };
  const rows=people.map(k=>{
   const name=esc(label(k));
   const link=k&&!id?'<button type="button" data-dm-person="'+esc(k)+'">'+name+'</button>':name;
-  return line(link,dashResult.by.get(k));
+  return line(link,dashResult.by.get(k),k);
  }).join('');
  const toggle=id?'<button type="button" data-dm-person="">Todos los responsables</button>':'';
  return `<div class="dm-grid">
@@ -880,11 +886,50 @@ function dashResultsOM5(){
  <tr><th scope="col">Total</th><th scope="col">A tiempo</th><th scope="col">Con atraso</th>
  <th scope="col">Total</th><th scope="col">En plazo</th><th scope="col">Fuera de plazo</th></tr></thead>
  <tbody>${rows||'<tr><td colspan="9">Sin asignaciones para los filtros aplicados.</td></tr>'}</tbody>
- <tfoot>${line('TOTAL',counts)}</tfoot></table></div></section>`;
+ <tfoot>${line('TOTAL',counts,id||undefined)}</tfoot></table></div></section>
+ <section id="dmDetailOM5" class="dm-table" hidden aria-live="polite"></section>`;
+}
+const dmKinds={all:'Asignados',done:'Atendidos',timely:'Atendidos a tiempo',delayed:'Atendidos con atraso',pending:'Pendientes',inTime:'Pendientes en plazo',overdue:'Pendientes fuera de plazo',advance:'Avance'};
+function dmDetailOM5(b){
+ const {dmKind:key,dmOwner:owner}=b.dataset;
+ const names=new Map(dashOptions.people);
+ const label=k=>names.get(k)||k||'Sin responsable';
+ const scope=owner===undefined?'Todos los responsables':label(owner);
+ const list=dashResult.entries.filter(({id,group,kind})=>
+   (owner===undefined||owner===id)&&(key==='all'||key==='advance'||key===group||key===kind));
+ const headers=['Ítem','Expediente','N.º de solicitud','Sector','Solicitante','Responsable','UUEE','Distrito','Modalidad','Derivación','Fecha máxima','Presentación','Estado','Condición de plazo'];
+ const widths=[9,23,22,38,38,34,20,22,22,17,18,18,19,30];
+ const rows=list.map(({x,id,kind},i)=>[i+1,x.item||x.expedienteId,x.solicitudes,x.sector,x.solicitante,label(id),x.unidad,x.distrito,x.modalidad,fmt(x.inicio),fmt(x.limite),fmt(x.presentacion),x.estado,dmKinds[kind]]);
+ const detail=$('dmDetailOM5');
+ const title=dmKinds[key]+' · '+scope;
+ const count=key==='advance'?list.filter(e=>e.group==='done').length+' atendidos de '+rows.length+' asignados':rows.length+(rows.length===1?' registro':' registros');
+ const missing=list.some(({x})=>!x.expedienteId);
+ const ready=rows.length&&!missing;
+ detail.innerHTML='<div class="dm-title"><div><h3>Detalle de expedientes</h3><p>'+esc(title)+' · '+count+'</p></div>'+
+   (ready?'<button type="button" class="dm-xlsx"><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar a Excel</button>':'')+'</div>'+
+   (ready?'<div class="dm-scroll" tabindex="0"><table aria-label="Detalle de expedientes OM5"><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+   rows.map(row=>'<tr>'+row.map(v=>'<td>'+esc(v||'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':
+   '<p class="dm-empty">'+(missing?'Actualice la implementación de Apps Script para consultar el detalle.':'No hay expedientes para esta selección.')+'</p>');
+ detail.hidden=false;
+ $('dmResultsOM5').querySelectorAll('[data-dm-kind][aria-pressed="true"]').forEach(el=>el.setAttribute('aria-pressed','false'));
+ b.setAttribute('aria-pressed','true');
+ const excel=detail.querySelector('.dm-xlsx');
+ if(excel)excel.onclick=async()=>{
+   if(excel.disabled||dashRequest||!canDash()||dashOptions?.session!==token()||activePage!=='dash')return;
+   const before=excel.innerHTML;
+   excel.disabled=true;
+   excel.innerHTML='<i class="fa-solid fa-circle-notch fa-spin"></i> Procesando...';
+   try{
+     await libroBandejaOM5('Inspecciones OM5',headers,widths,rows,'OM5_'+dmKinds[key].replace(/ /g,'_')+'_'+dashResult.hoy+'.xlsx');
+   }catch(err){dashStatus(err.message,true);}
+   finally{excel.disabled=false;excel.innerHTML=before;}
+ };
+ detail.scrollIntoView({block:'nearest'});
 }
 function dashPersonOM5(e){
- const b=e.target.closest('button[data-dm-person]');
+ const b=e.target.closest('button[data-dm-person],button[data-dm-kind]');
  if(!b||activePage!=='dash'||dashRequest||!dashResult||!canDash()||dashOptions?.session!==token())return;
+ if(b.dataset.dmKind)return dmDetailOM5(b);
  const id=b.dataset.dmPerson;
  if(id&&!dashResult.by.has(id))return;
  filters.dash.scopePerson=id;
@@ -1500,6 +1545,17 @@ function dashStyles176(){if($('hdi176Styles'))return;const st=document.createEle
 #dmResultsOM5 .dm-pair>div{border-radius:7px;padding:12px;color:#116042;background:#eff8f2}
 #dmResultsOM5 .dm-pair .dm-delay{background:#fcece8;color:#a42e25}
 #dmResultsOM5 .dm-table{margin-top:14px}
+#dmResultsOM5 button[data-dm-kind]{border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:5px;min-width:32px;border-radius:5px}
+#dmResultsOM5 button[data-dm-kind]:is(:hover,:focus-visible,[aria-pressed=true]){background:#145e50;color:white}
+#dmDetailOM5 .dm-title{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+#dmDetailOM5 .dm-title p{font-size:13px;color:#40635b;margin:4px 0 0}
+#dmDetailOM5 .dm-xlsx{background:#14634e;color:white;border:0;border-radius:7px;padding:10px 14px;cursor:pointer;font-weight:bold}
+#dmDetailOM5 .dm-xlsx:disabled{background:#195bb2;cursor:wait}
+#dmDetailOM5 .dm-empty{padding:16px}
+#dmDetailOM5 .dm-scroll{max-height:55vh;overflow:auto}
+#dmDetailOM5 thead th{position:sticky;top:0;z-index:1}
+#dmDetailOM5 tbody tr:nth-child(even){background:#f0f6f3}
+#dmDetailOM5 tbody td:nth-child(n+3):nth-child(-n+9){white-space:pre-line;min-width:145px;max-width:270px;text-align:left;overflow-wrap:anywhere}
 #dmResultsOM5 .dm-scroll{overflow-x:auto}
 #dmResultsOM5 table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}
 #dmResultsOM5 :is(td,th){padding:10px 8px;text-align:center;border:1px solid #dfe7e3;white-space:nowrap}
