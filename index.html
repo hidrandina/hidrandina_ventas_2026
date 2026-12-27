@@ -89,7 +89,7 @@ main{max-width:1536px!important;padding-top:30px!important;padding-bottom:60px!i
 #visorPreviewIframe{height:58vh!important;background:#fff}
 #docFormModal input,#docFormModal select,#docFormModal textarea,#catalogModal input,#catalogModal select{border-color:#cbdaf0!important;background:#fafdff!important;border-radius:11px!important}
 #docFormModal button[type=submit],#catalogModal button[type=submit]{background:linear-gradient(110deg,#1766ea,#3154d9)!important;border-radius:11px!important}
-#tab-dashboard:before{content:'Dashboard Ejecutivo';display:block;font-size:22px;font-weight:850;color:#133466;margin:0 0 16px}
+
 #tab-catalogos:before{content:'Gestión de Catálogos';display:block;font-size:22px;font-weight:850;color:#133466;margin:0 0 16px}
 @media(max-width:920px){.glass-header h1{font-size:16px!important}.glass-header>div{padding:12px!important;height:auto!important;min-height:78px!important;gap:8px;flex-wrap:wrap}.hd-author{display:none!important}body>nav{top:0!important}body>nav>div{gap:0!important;overflow-x:auto}body>nav .tab-btn{font-size:11px!important;padding:13px 9px!important}main{padding:18px 12px 50px!important}#tab-documentos>div.hd-title-row+div{grid-template-columns:repeat(3,minmax(0,1fr))!important}#tab-documentos>div.hd-title-row+div>div{padding:14px!important}#tab-documentos>div.hd-title-row+div h3{font-size:1.7rem!important}}
 @media(max-width:620px){.hd-brand-divider,.hd-brand-secondary{display:none}.glass-header #userSessionBadge{max-width:130px;font-size:10px}#tab-documentos>div.hd-title-row+div{grid-template-columns:1fr!important}#tab-documentos>div.hd-title-row+div>div{min-height:92px}#tab-documentos>div.hd-title-row+div+div{padding:13px!important}.hd-title-row{gap:9px}.hd-title-row h2{font-size:20px}.hd-title-icon{width:44px;height:44px}#visorAdjuntosModal>div{padding:12px!important}}
@@ -2089,6 +2089,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 
         <!-- TAB 2: DASHBOARD EJECUTIVO -->
         <section id="tab-dashboard" class="hidden space-y-6">
+            <h2>Dashboard Ejecutivo</h2>
             <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm space-y-4">
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <h3 class="font-extrabold text-slate-900 text-sm flex items-center space-x-2"><i class="fa-solid fa-filter text-blue-600"></i><span>Filtros del Reporte Ejecutivo</span></h3>
@@ -2096,23 +2097,23 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
                     <div>
-                        <label class="font-bold text-slate-700 uppercase tracking-wider block mb-1">Fecha Inicial</label>
+                        <label class="font-bold text-slate-700 tracking-normal block mb-1">Fecha Inicial</label>
                         <input type="date" id="dashFechaInicio" onchange="renderCharts()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none font-semibold transition">
                     </div>
                     <div>
-                        <label class="font-bold text-slate-700 uppercase tracking-wider block mb-1">Fecha Final</label>
+                        <label class="font-bold text-slate-700 tracking-normal block mb-1">Fecha Final</label>
                         <input type="date" id="dashFechaFin" onchange="renderCharts()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white focus:outline-none font-semibold transition">
                     </div>
                     <div>
-                        <label class="font-bold text-slate-700 uppercase tracking-wider block mb-1">Personal</label>
+                        <label class="font-bold text-slate-700 tracking-normal block mb-1">Personal</label>
                         <select id="dashFiltroPersonal" onchange="renderCharts()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"><option value="">Todos</option></select>
                     </div>
                     <div>
-                        <label class="font-bold text-slate-700 uppercase tracking-wider block mb-1">Origen</label>
+                        <label class="font-bold text-slate-700 tracking-normal block mb-1">Origen</label>
                         <select id="dashFiltroOrigen" onchange="renderCharts()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"><option value="">Todos</option></select>
                     </div>
                     <div>
-                        <label class="font-bold text-slate-700 uppercase tracking-wider block mb-1">Estado</label>
+                        <label class="font-bold text-slate-700 tracking-normal block mb-1">Estado</label>
                         <select id="dashFiltroEstado" onchange="renderCharts()" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"><option value="">Todos</option></select>
                     </div>
                 </div>
@@ -2150,7 +2151,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 #duDoc #duList td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:155px}
 </style>
 <p id="duAlert" hidden role="status"></p>
-<div class="box"><div class="line"><h3>Estado de los trámites</h3><div class="duActions"><button type="button" id="duExcel" hidden disabled><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar a Excel</button><button type="button" id="duPerson" aria-pressed="false" disabled onclick="duConsultarDocs_('p')">Por responsable</button> <button type="button" id="duOrigin" aria-pressed="false" disabled onclick="duConsultarDocs_('o')">Por origen</button></div></div>
+<div class="box"><div class="line"><h3>Estado de los Trámites</h3><div class="duActions"><button type="button" id="duExcel" hidden disabled><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar a Excel</button><button type="button" id="duPerson" aria-pressed="false" disabled onclick="duConsultarDocs_('p')">Por responsable</button> <button type="button" id="duOrigin" aria-pressed="false" disabled onclick="duConsultarDocs_('o')">Por origen</button></div></div>
 <p id="duHint" role="status">Selecciona «Por responsable» o «Por origen» para consultar los resultados.</p>
 <div id="duSummary" hidden><div class="flow"><table aria-label="Resumen de trámites"><thead id="duHead"></thead><tbody id="duBody"></tbody><tfoot id="duFoot"></tfoot></table></div>
 <p>Selecciona una cifra para ver el detalle. Las fechas filtran por ingreso. El atraso se calcula en días calendario.</p></div></div>
@@ -7306,7 +7307,7 @@ body[data-hd-auth-state="app"] #hdExecutiveSidebar button.hd-side-item:not([data
 body[data-hd-auth-state="app"] #hdMainContent :is(.hd-ampl-section,.hdi-heading,.hdi-tabs){background:transparent!important;box-shadow:none!important;border:0!important}
 #hdMainContent :is(#tab-inspecciones-om5,#tab-dash-insp-om5) .hdi-heading{padding:0!important;color:#173b36!important}
 #hdMainContent :is(.hdi-heading,.hd-executive-intro) p{color:#506a64!important}
-#hdMainContent :is(.hdi-heading,.hd-executive-intro) h2,#hdMainContent .hd-ampl-section>h2,#hdMainContent #amplWorkspace>h2{font:400 clamp(27px,2.6vw,42px)/1.2 Georgia,serif!important;color:#173b36!important;letter-spacing:-.02em!important}
+#hdMainContent :is(.hdi-heading,.hd-executive-intro) h2,#hdMainContent .hd-ampl-section>h2,#hdMainContent #tab-dashboard>h2,#hdMainContent #amplWorkspace>h2{font:400 clamp(27px,2.6vw,42px)/1.2 Georgia,serif!important;color:#173b36!important;letter-spacing:-.02em!important}
 #hdMainContent .hdi-heading h2>i{display:none}
 #hdMainContent :is(.hd-exec-card,.hdi-panel){border:1px solid #d7e1db!important;background:white!important;border-radius:9px!important;box-shadow:none!important}
 #hdMainContent #hdiOpsBody .hdi-panel>h3{background:white!important;color:#173b36!important;border-color:#dce5df!important}
@@ -7466,10 +7467,10 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
 }
 </style>
 <style id="dukeLineaTitulos">
-#hdMainContent :is(.hdi-heading > div:first-child,.hd-executive-intro > div:first-child,.hd-ampl-section > h2,#amplWorkspace > h2,#tab-personal > h2 + .hd219-subtitle){
+#hdMainContent :is(.hdi-heading > div:first-child,.hd-executive-intro > div:first-child,.hd-ampl-section > h2,#tab-dashboard > h2,#amplWorkspace > h2,#tab-personal > h2 + .hd219-subtitle){
  position:relative;--duke-line-left:clamp(10px,1.05vw,20px);
 }
-#hdMainContent :is(.hdi-heading > div:first-child,.hd-executive-intro > div:first-child,.hd-ampl-section > h2,#amplWorkspace > h2,#tab-personal > h2 + .hd219-subtitle)::before{
+#hdMainContent :is(.hdi-heading > div:first-child,.hd-executive-intro > div:first-child,.hd-ampl-section > h2,#tab-dashboard > h2,#amplWorkspace > h2,#tab-personal > h2 + .hd219-subtitle)::before{
  content:"";position:absolute;pointer-events:none;background:#b59352;
  left:calc(-1 * var(--duke-line-left));width:clamp(5px,.42vw,8px);top:.21em;bottom:.1em;border-radius:3px;
 }
