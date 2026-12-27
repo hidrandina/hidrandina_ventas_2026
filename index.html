@@ -2147,13 +2147,22 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 #duDoc p{padding:13px 17px;font-size:13px;color:#516b86}
 #duDoc #duAlert{background:#fff4e6;border-left:4px solid #e59423;border-radius:7px;color:#804416;font-size:14px}
 #duDoc .overdue{color:#ad2436;font-weight:bold}
+#duDoc #duHead{position:sticky;top:0;z-index:3}
+#duDoc #duHead th{position:static;text-align:center;padding:10px 9px;white-space:normal;line-height:1.3;min-width:78px}
+#duDoc #duHead tr:first-child th:first-child{text-align:left;padding-left:17px}
+#duDoc #duHead th[scope=colgroup]{border-left:2px solid #fff5}
+#duDoc #duHead tr+tr th{background:#e8f1fc;color:#13385e;min-width:94px}
+#duDoc #duHead tr+tr th:nth-child(3n+1),#duDoc #duSummary td:is(:nth-child(3),:nth-child(6)){border-left:2px solid #d3e0ef}
+#duDoc #duSummary td:first-child{min-width:170px;white-space:normal;overflow-wrap:anywhere}
+#duDoc #duSummary td:nth-child(2){font-weight:700}
+#duDoc #duNote{padding:8px 17px 0}
 #duDoc #duList td{padding-block:13px}
 #duDoc #duList td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:155px}
 </style>
 <p id="duAlert" hidden role="status"></p>
 <div class="box"><div class="line"><h3>Estado de los Trámites</h3><div class="duActions"><button type="button" id="duExcel" hidden disabled><i class="fa-solid fa-file-excel" aria-hidden="true"></i> Exportar a Excel</button><button type="button" id="duPerson" aria-pressed="false" disabled onclick="duConsultarDocs_('p')">Por responsable</button> <button type="button" id="duOrigin" aria-pressed="false" disabled onclick="duConsultarDocs_('o')">Por origen</button></div></div>
 <p id="duHint" role="status">Selecciona «Por responsable» o «Por origen» para consultar los resultados.</p>
-<div id="duSummary" hidden><div class="flow"><table aria-label="Resumen de trámites"><thead id="duHead"></thead><tbody id="duBody"></tbody><tfoot id="duFoot"></tfoot></table></div>
+<div id="duSummary" hidden><div class="flow"><table aria-label="Resumen de trámites"><thead id="duHead"></thead><tbody id="duBody"></tbody><tfoot id="duFoot"></tfoot></table></div><p id="duNote" hidden></p>
 <p>Selecciona una cifra para ver el detalle. Las fechas filtran por ingreso. El atraso se calcula en días calendario.</p></div></div>
 <div class="box" id="duDetail" hidden><div class="line"><h3 id="duTitle"></h3><button type="button" id="duAll">Ver todos los filtrados</button></div>
 <div class="flow"><table aria-label="Detalle de documentos"><thead><tr><th>Documento</th><th>Responsable</th><th>Origen</th><th>Ingreso</th><th>Vencimiento</th><th>Situación</th></tr></thead><tbody id="duList"></tbody></table></div></div>
@@ -4180,7 +4189,20 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     days=term.diasFaltantes-term.diasExceso;
                 }catch(_){ /* Sin fechas válidas, el pendiente queda sin plazo. */ }
                 const k=/^pendiente\b/i.test(state)?(!deadline?3:days<0?0:days===0?1:2):/^atendid[oa]\b/i.test(state)?4:5;
-                return {p:val('Responsable',8)||'Sin asignar',o:val('Origen_Tipo',2)||'Sin origen',
+                // No calcular el atraso de un documento atendido con el día de consulta.
+                let excess=null,estimated=false;
+                if(k===4){
+                    const date=String(getProp(doc,['Fecha_Atencion','Fecha_Atención'])||'').trim().split(/[T ]/)[0];
+                    const saved=val('Dias_Exceso',7);
+                    if(deadline && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)) &&
+                       new Date(date).toISOString().slice(0,10)===date){
+                        excess=Math.max(0,Math.round((Date.parse(date)-Date.parse(deadline))/86400000));
+                    }else if(deadline && /^\d+$/.test(saved)){
+                        excess=Number(saved);
+                        estimated=true;
+                    }
+                }
+                return {excess,estimated,p:val('Responsable',8)||'Sin asignar',o:val('Origen_Tipo',2)||'Sin origen',
                     num:val('Numero_Documento',1)||'Sin número',state,f,deadline,days,k};
             });
             const late=data.filter(r=>r.k===0),today=data.filter(r=>r.k===1),urgent=late.concat(today);
@@ -4188,10 +4210,25 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
             el('Alert').textContent=invalid?'La fecha inicial supera la fecha final.':!data.length?'Sin documentos para esta selección.':
                 'Prioridad de atención · Vencidos '+late.length+' de '+data.filter(r=>r.k<4).length+' pendientes. Vencen hoy '+today.length+'.'+
                 (max?' Mayor atraso de '+max+(max===1?' día.':' días.'):'');
-            const columns=[['Total',()=>true],['Atendidos',r=>r.k===4,'green'],['Pendientes',r=>r.k<4],
-                ['Vencidos',r=>r.k===0,'red'],['Vencen hoy',r=>r.k===1,'amber'],['Vencen después',r=>r.k===2]];
-            if(data.some(r=>r.k===3))columns.push(['Pendientes sin plazo',r=>r.k===3]);
-            if(data.some(r=>r.k===5))columns.push(['Otros estados',r=>r.k===5]);
+            const columns=[
+                ['Total',()=>true],
+                ['Atendidos · Total',r=>r.k===4,'green'],
+                ['Atendidos · Dentro del plazo',r=>r.k===4&&r.excess===0,'green'],
+                ['Atendidos · Fuera del plazo',r=>r.k===4&&r.excess>0,'red'],
+                ['Pendientes · Total',r=>r.k<4],
+                ['Pendientes · Dentro del plazo',r=>r.k===1||r.k===2],
+                ['Pendientes · Fuera del plazo',r=>r.k===0,'red']
+            ];
+            const notes=[];
+            if(data.some(r=>r.estimated))notes.push('Sin fecha de atención, se usan los días de exceso registrados como referencia. Pueden corresponder a otra edición.');
+            const missing=data.filter(r=>r.k===3||(r.k===4&&r.excess===null)).length;
+            const others=data.filter(r=>r.k===5).length;
+            if(missing)notes.push('Sin plazo verificable: '+missing+'. Se incluyen solo en los totales correspondientes.');
+            if(others)notes.push('Otros estados: '+others+'. Se incluyen solo en el total general de cada fila.');
+            el('Note').hidden=!notes.length;
+            el('Note').textContent=notes.join(' ');
+            const status=r=>r.k===4?'Atendido · '+(r.excess===null?'Sin plazo verificable':r.excess>0?'Fuera del plazo':'Dentro del plazo')+
+                (r.estimated?' (según exceso registrado)':''):r.state;
             let selection,selectionTitle;
             const priority=(a,b)=>a.k-b.k||a.days-b.days;
             function detail(title,rows){
@@ -4199,7 +4236,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 selection=[...rows].sort(priority);
                 el('Title').textContent=title+' ('+rows.length+')';
                 el('List').innerHTML=selection.map(r=>{
-                    const label=r.k===0?(-r.days)+' d de atraso':r.k===1?'Vence hoy':r.k===2?'En plazo':r.k===3?'Pendiente sin plazo':r.state;
+                    const label=r.k===0?(-r.days)+' d de atraso':r.k===1?'Vence hoy':r.k===2?'En plazo':r.k===3?'Pendiente sin plazo':status(r);
                     return '<tr>'+[r.num,r.p,r.o,fmt(r.f),fmt(r.deadline)].map(v=>'<td>'+esc(v)+'</td>').join('')+
                         '<td class="'+(r.k===0?'overdue':'')+'">'+esc(label)+'</td></tr>';
                 }).join('')||'<tr><td colspan="6">Sin documentos para esta selección.</td></tr>';
@@ -4213,7 +4250,10 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                 }
                 el('Person').setAttribute('aria-pressed',String(key==='p'));
                 el('Origin').setAttribute('aria-pressed',String(key==='o'));
-                el('Head').innerHTML='<tr><th>'+(key==='p'?'Responsable':'Origen')+'</th>'+columns.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>';
+                const sub='<th scope="col">Total</th><th scope="col">Dentro del plazo</th><th scope="col">Fuera del plazo</th>';
+                el('Head').innerHTML='<tr><th rowspan="2" scope="col">'+(key==='p'?'Responsable':'Origen')+'</th>'+
+                    '<th rowspan="2" scope="col">Total</th><th colspan="3" scope="colgroup">Atendidos</th>'+
+                    '<th colspan="3" scope="colgroup">Pendientes</th></tr><tr>'+sub+sub+'</tr>';
                 const line=(name,rows)=>'<tr><td>'+esc(name)+'</td>'+columns.map(([label,test,color])=>{
                     const list=rows.filter(test);
                     if(!list.length)return '<td>0</td>';
@@ -4246,12 +4286,12 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
                     const summaryRows=[...el('Body').rows,...el('Foot').rows].map(row=>
                         Array.from(row.cells,(cell,i)=>i?Number(cell.textContent):cell.textContent));
                     const sheets=[{nombre:'Resumen',titulo:'Estado de los trámites por '+by,
-                        headers:Array.from(el('Head').rows[0].cells,c=>c.textContent),filas:summaryRows}];
+                        headers:[group==='p'?'Responsable':'Origen',...columns.map(c=>c[0])],filas:summaryRows}];
                     const addDocs=(nombre,titulo,list)=>sheets.push({nombre,titulo,
                         headers:['Documento','Responsable','Origen','Fecha de ingreso','Fecha de vencimiento','Estado','Situación','Días de atraso'],
                         filas:list.map(r=>[r.num,r.p,r.o,fmt(r.f),fmt(r.deadline),r.state,
-                            ['Vencido','Vence hoy','En plazo','Pendiente sin plazo'][r.k]||r.state,
-                            r.k===0?-r.days:r.k<3?0:'—'])});
+                            ['Vencido','Vence hoy','En plazo','Pendiente sin plazo'][r.k]||status(r),
+                            r.k===4?(r.excess??'—'):r.k===0?-r.days:r.k<3?0:'—'])});
                     addDocs('Documentos','Documentos filtrados por '+by,[...data].sort(priority));
                     if(selection.length<data.length)addDocs('Selección',selectionTitle,selection);
                     await new Promise(resolve=>setTimeout(resolve,25));
