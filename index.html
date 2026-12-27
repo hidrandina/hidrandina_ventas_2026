@@ -7465,15 +7465,16 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
  #hdNumMount #rgFilters > .rg-grid.rg-Documentos {grid-template-columns:minmax(0,1fr)}
 }
 </style>
-<style id="dukeInspeccionesLinea">
-#tab-inspecciones-om5 .hdi-heading > div{position:relative}
-#tab-inspecciones-om5 .hdi-heading > div::before{
+<style id="dukeLineaTitulos">
+#hdMainContent :is(.hdi-heading > div:first-child,.hd-executive-intro > div:first-child,.hd-ampl-section > h2,#amplWorkspace > h2,#tab-personal > h2 + .hd219-subtitle){
+ position:relative;--duke-line-left:clamp(10px,1.05vw,20px);
+}
+#hdMainContent :is(.hdi-heading > div:first-child,.hd-executive-intro > div:first-child,.hd-ampl-section > h2,#amplWorkspace > h2,#tab-personal > h2 + .hd219-subtitle)::before{
  content:"";position:absolute;pointer-events:none;background:#b59352;
- left:-1.05vw;width:clamp(5px,.42vw,8px);top:.21em;bottom:.1em;border-radius:3px;
+ left:calc(-1 * var(--duke-line-left));width:clamp(5px,.42vw,8px);top:.21em;bottom:.1em;border-radius:3px;
 }
-@media(max-width:1000px){
- #tab-inspecciones-om5 .hdi-heading > div::before{left:-10px}
-}
+#hdMainContent #tab-personal.hd-ampl-section > h2::before{bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+#hdMainContent #tab-personal.hd-ampl-section > h2 + .hd219-subtitle::before{top:-6px;border-top-left-radius:0;border-top-right-radius:0}
 </style>
 </body>
 </html>
