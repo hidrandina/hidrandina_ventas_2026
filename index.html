@@ -7546,7 +7546,27 @@ html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:i
    estiloAdicionales();
  }
  document.addEventListener('load',e=>{
-   if(e.target.matches?.('#tab-informes279 iframe'))watch(e.target.contentDocument?.body);
+   if(e.target.matches?.('#tab-informes279 iframe')){
+     const doc=e.target.contentDocument;
+     if(!doc?.body)return;
+     if(!doc.getElementById('dukeTituloInformes')){
+       const style=doc.createElement('style');
+       style.id='dukeTituloInformes';
+       style.textContent=`@media screen{
+         main > .bar > h1:first-child{
+           position:relative;box-sizing:border-box;max-width:100%;padding-left:clamp(15px,1.5vw,22px);
+           font:400 clamp(27px,2.6vw,42px)/1.2 Georgia,serif!important;
+           letter-spacing:-.02em!important;color:#173b36!important;text-transform:none!important;
+         }
+         main > .bar > h1:first-child::before{
+           content:"";position:absolute;left:0;top:.14em;bottom:.1em;
+           width:clamp(5px,.42vw,8px);background:#b59352;border-radius:3px;pointer-events:none;
+         }
+       }`;
+       doc.head.append(style);
+     }
+     watch(doc.body);
+   }
  },true);
  init();
  window.addEventListener('load',init,{once:true});
