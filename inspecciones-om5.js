@@ -824,17 +824,77 @@ function dashCatalog(r){
    units:sorted([...r.unidades,...r.asignaciones.map(x=>x.unidad)]),
    people:people.map(p=>[p.usuario,p.nombre+' ('+p.usuario+')'])};
 }
+function emptyDashOM5(){
+ return {all:0,done:0,pending:0,timely:0,delayed:0,inTime:0,overdue:0};
+}
 function summarizeDash(r,f){
- const keys=['all','done','pending','review','within','near','today','late','timely','delayed'];
- const empty=()=>Object.fromEntries(keys.map(k=>[k,0])),total=empty(),by=new Map();
+ const total=emptyDashOM5(),by=new Map();
  for(const x of r.asignaciones){
-  if(!inPeriod(x.inicio,f)||(f.mode&&x.modalidad!==f.mode)||(f.unit&&x.unidad!==f.unit)||
-    (f.scopePerson&&x.responsable!==f.scopePerson))continue;
-  if(!by.has(x.responsable))by.set(x.responsable,empty());
-  const line=by.get(x.responsable),clock=timing(x,r.hoy);
-  for(const key of keys)if(hasKind(x,key,clock)){total[key]++;line[key]++;}
+  if(x.estado==='Anulado'||!inPeriod(x.inicio,f)||(f.mode&&x.modalidad!==f.mode)||(f.unit&&x.unidad!==f.unit))continue;
+  const id=txt(x.responsable);
+  if(!by.has(id))by.set(id,emptyDashOM5());
+  // La presentación detiene el cómputo en revisión, salvo conformidad revertida.
+  const late=timing(x,r.hoy).excess>0,done=x.estado==='Conforme';
+  const group=done?'done':'pending',kind=done?(late?'delayed':'timely'):(late?'overdue':'inTime');
+  const c=by.get(id);
+  c.all++;c[group]++;c[kind]++;
+  total.all++;total[group]++;total[kind]++;
  }
  return {total,by};
+}
+function dashScopeOM5(id){
+ return id?(dashResult.by.get(id)||emptyDashOM5()):dashResult.total;
+}
+function dashResultsOM5(){
+ const id=filters.dash.scopePerson,counts=dashScopeOM5(id);
+ const names=new Map(dashOptions.people.map(([k,n])=>[txt(k),n]));
+ const people=Array.from(dashResult.by.keys()).filter(k=>!id||k===id);
+ const label=k=>names.get(k)||k||'Sin responsable';
+ people.sort((a,b)=>label(a).localeCompare(label(b),'es'));
+ const block=(title,n,left,right,a,b,cls)=>`
+  <section class="dm-card ${cls}">
+   <div class="dm-head"><h3>${title}</h3><strong>${n}</strong></div>
+   <div class="dm-pair"><div>${left}<strong>${a}</strong></div><div class="dm-delay">${right}<strong>${b}</strong></div></div>
+  </section>`;
+ const line=(name,c)=>`<tr><th scope="row">${name}</th><td>${c.all}</td>
+  <td class="dm-ok">${c.done}</td><td>${c.timely}</td><td class="${c.delayed?'dm-red':''}">${c.delayed}</td>
+  <td class="dm-open">${c.pending}</td><td>${c.inTime}</td><td class="${c.overdue?'dm-red':''}">${c.overdue}</td>
+  <td>${c.all?(100*c.done/c.all).toFixed(1).replace('.',',')+' %':'—'}</td></tr>`;
+ const rows=people.map(k=>{
+  const name=esc(label(k));
+  const link=k&&!id?'<button type="button" data-dm-person="'+esc(k)+'">'+name+'</button>':name;
+  return line(link,dashResult.by.get(k));
+ }).join('');
+ const toggle=id?'<button type="button" data-dm-person="">Todos los responsables</button>':'';
+ return `<div class="dm-grid">
+ ${block('Atendidos',counts.done,'A tiempo','Con atraso',counts.timely,counts.delayed,'')}
+ ${block('Pendientes',counts.pending,'En plazo','Fuera de plazo',counts.inTime,counts.overdue,'dm-pending')}
+ </div>
+ <section class="dm-table">
+ <div class="dm-title"><h3>Productividad por Responsable</h3>${toggle}</div>
+ <div class="dm-scroll" tabindex="0" role="region" aria-label="Productividad por responsable">
+ <table aria-label="Inspecciones OM5 por responsable">
+ <thead><tr><th rowspan="2" scope="col">Responsable</th><th rowspan="2" scope="col">Asignados</th>
+ <th colspan="3" scope="colgroup" class="dm-done">Atendidos</th>
+ <th colspan="3" scope="colgroup" class="dm-wait">Pendientes</th><th rowspan="2" scope="col">Avance</th></tr>
+ <tr><th scope="col">Total</th><th scope="col">A tiempo</th><th scope="col">Con atraso</th>
+ <th scope="col">Total</th><th scope="col">En plazo</th><th scope="col">Fuera de plazo</th></tr></thead>
+ <tbody>${rows||'<tr><td colspan="9">Sin asignaciones para los filtros aplicados.</td></tr>'}</tbody>
+ <tfoot>${line('TOTAL',counts)}</tfoot></table></div></section>`;
+}
+function dashPersonOM5(e){
+ const b=e.target.closest('button[data-dm-person]');
+ if(!b||activePage!=='dash'||dashRequest||!dashResult||!canDash()||dashOptions?.session!==token())return;
+ const id=b.dataset.dmPerson;
+ if(id&&!dashResult.by.has(id))return;
+ filters.dash.scopePerson=id;
+ const sel=$('hdiDashScopePerson');
+ if(id&&![...sel.options].some(o=>o.value===id))sel.add(new Option(id,id));
+ sel.value=id;
+ const box=$('dmResultsOM5');
+ box.innerHTML=dashResultsOM5();
+ dashStatus('');
+ box.scrollIntoView({block:'nearest'});
 }
 function renderDash(){
  const f=filters.dash,opts=dashOptions;
@@ -852,22 +912,7 @@ function renderDash(){
   '<div class="hdi176-buttons">'+button('dash-clear','Limpiar filtros','hdi-outline')+
   button('dash-filter','<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Aplicar filtros')+'</div></div>');
  if(!dashResult)return controls;
- const {total,by}=dashResult;
- const people=opts.people.filter(([id])=>by.has(id));
- const block=(title,keys,cls='')=>panel(title,'<div class="hdi-metrics hdi176-metrics '+cls+'">'+
-   keys.map(k=>dashMetric176(k,total[k])).join('')+'</div>');
- const percent=(n,d)=>d?(100*(n/d)).toFixed(1)+'%':'—';
- function line(i,name,c){
-   return row([esc(i),'<b>'+esc(name)+'</b>',...['all','done','pending','review','late','timely','delayed'].map(k=>String(c[k])),
-   percent(c.done,c.all)]);
- }
- const rows=people.map(([id,n],i)=>line(i+1,n,by.get(id)));
- rows.push(line('','TOTAL',total).replace('<tr>','<tr class="hdi176-total">'));
- return controls+block('02 · Resumen general de inspecciones',['all','done','pending','review'])+
-  block('03 · Control de plazos pendientes',['within','near','today','late'])+
-  block('04 · Resultados de atención',['timely','delayed'],'hdi176-results')+
-  panel('05 · Productividad por responsable','<p class="hdi-muted">Personal con asignaciones: '+people.length+'.</p>'+
-   dashSummaryTable(['Ítem','Responsable','Asignados','Atendidos','Pendientes','Por revisar','Vencidos','A tiempo','Con atraso','Avance'],rows));
+ return controls+'<div id="dmResultsOM5">'+dashResultsOM5()+'</div>';
 }
 async function applyDash(clear,onlyOptions=false){
  if(activePage!=='dash'||!canDash()||!token()||dashRequest)return;
@@ -901,7 +946,7 @@ async function applyDash(clear,onlyOptions=false){
      !Array.isArray(r.modalidades)||!Array.isArray(r.unidades))throw Error(r?.message||'Verifica la actualización de Apps Script para el Dashboard de Inspecciones OM5.');
   const options=dashCatalog(r),result=summarizeDash(r,f);
   filters.dash=f;dashOptions=options;dashResult=result;render();
-  if(!result.total.all)dashStatus('No hay inspecciones para los filtros aplicados.');
+  if(!dashScopeOM5(f.scopePerson).all)dashStatus('No hay inspecciones para los filtros aplicados.');
  }catch(e){
   if(current()){
    filters.dash=f;dashResult=null;render();
@@ -915,7 +960,7 @@ async function applyDash(clear,onlyOptions=false){
  }
 }
 
-function render(){const el=root();if(!el)return;if(activePage==='dash'){el.innerHTML=renderDash();return;}if(!data){el.replaceChildren();return;}if(view==='derive'&&!data.supervisor||view==='super'&&!data.supervisor)view=data.supervisor?'super':'mine';el.classList.toggle('hd254',view!=='derive');el.classList.toggle('hd254sinNombre',view==='mine'&&!data.admin);const snap=processCache[view];if(!snap){data.disponibles=[];data.asignaciones=[];el.innerHTML=navigation()+panel(view==='derive'?'01 · Derivación':view==='mine'?'01 · Inspecciones asignadas':'01 · Seguimiento y supervisión',`<p class="hdi-muted">Aún no se han consultado los datos de este proceso. Utiliza el botón <b>Actualizar</b> cuando necesites cargar la información.</p>`);return;}if(view==='derive'){data.disponibles=snap.disponibles||[];}else{data.asignaciones=snap.asignaciones||[];}el.innerHTML=navigation()+(view==='derive'?renderDerive():view==='super'?renderSuper():renderMine());if(view==='super')plazosOM5.bloquear();if(view==='mine'&&detailId){const opened=data.asignaciones.find(x=>String(x.id)===String(detailId));if(opened&&canEdit(opened))restorePhotoDraft(opened).catch(()=>{});}}
+function render(){const el=root();if(!el)return;if(activePage==='dash'){el.innerHTML=renderDash();$('dmResultsOM5')?.addEventListener('click',dashPersonOM5);return;}if(!data){el.replaceChildren();return;}if(view==='derive'&&!data.supervisor||view==='super'&&!data.supervisor)view=data.supervisor?'super':'mine';el.classList.toggle('hd254',view!=='derive');el.classList.toggle('hd254sinNombre',view==='mine'&&!data.admin);const snap=processCache[view];if(!snap){data.disponibles=[];data.asignaciones=[];el.innerHTML=navigation()+panel(view==='derive'?'01 · Derivación':view==='mine'?'01 · Inspecciones asignadas':'01 · Seguimiento y supervisión',`<p class="hdi-muted">Aún no se han consultado los datos de este proceso. Utiliza el botón <b>Actualizar</b> cuando necesites cargar la información.</p>`);return;}if(view==='derive'){data.disponibles=snap.disponibles||[];}else{data.asignaciones=snap.asignaciones||[];}el.innerHTML=navigation()+(view==='derive'?renderDerive():view==='super'?renderSuper():renderMine());if(view==='super')plazosOM5.bloquear();if(view==='mine'&&detailId){const opened=data.asignaciones.find(x=>String(x.id)===String(detailId));if(opened&&canEdit(opened))restorePhotoDraft(opened).catch(()=>{});}}
 /* REV173: consulta bajo demanda, aislada de las bandejas y borradores. */
 function consultChecklist173(r,consultaAsignada=false){
  if(typeof photoStyles241==='function')photoStyles241();
@@ -1443,6 +1488,38 @@ function opsStyles168(){if($('hdi168Styles'))return;const st=document.createElem
 #tab-inspecciones-om5 #hdiOpsBody .hdi-table-derive td [data-hdi-act="detail"]{display:inline-flex;justify-content:center;align-items:center}
 `;document.head.appendChild(st);}
 function dashStyles176(){if($('hdi176Styles'))return;const st=document.createElement('style');st.id='hdi176Styles';st.textContent=`
+#hdiDashBody #dmResultsOM5{min-width:0;color:#193f39;font-variant-numeric:tabular-nums}
+#dmResultsOM5 .dm-grid,#dmResultsOM5 .dm-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#dmResultsOM5 .dm-card,#dmResultsOM5 .dm-table{background:white;border:1px solid #d5dfd9;border-radius:10px;min-width:0;overflow:hidden}
+#dmResultsOM5 .dm-head,#dmResultsOM5 .dm-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 16px}
+#dmResultsOM5 h3{font-size:16px;color:inherit;margin:0}
+#dmResultsOM5 .dm-head{background:#e2f1e8;color:#11543f}
+#dmResultsOM5 .dm-pending .dm-head{background:#faf0dc;color:#765213}
+#dmResultsOM5 strong{display:block;font-size:24px;line-height:1.25}
+#dmResultsOM5 .dm-pair{margin:12px;font-size:14px}
+#dmResultsOM5 .dm-pair>div{border-radius:7px;padding:12px;color:#116042;background:#eff8f2}
+#dmResultsOM5 .dm-pair .dm-delay{background:#fcece8;color:#a42e25}
+#dmResultsOM5 .dm-table{margin-top:14px}
+#dmResultsOM5 .dm-scroll{overflow-x:auto}
+#dmResultsOM5 table{border-collapse:collapse;width:100%;font-size:14px;line-height:1.35}
+#dmResultsOM5 :is(td,th){padding:10px 8px;text-align:center;border:1px solid #dfe7e3;white-space:nowrap}
+#dmResultsOM5 th[scope=row],#dmResultsOM5 th[rowspan]:first-child{text-align:left;padding-left:14px;white-space:normal;min-width:168px;overflow-wrap:anywhere}
+#dmResultsOM5 thead th{background:#1c4b43;color:#fff}
+#dmResultsOM5 thead .dm-done{background:#16654e}
+#dmResultsOM5 thead .dm-wait{background:#815f23}
+#dmResultsOM5 thead tr+tr th{background:#f4f7f6;color:#193f39;font-size:13px}
+#dmResultsOM5 .dm-ok{background:#edf7f1;font-weight:bold}
+#dmResultsOM5 .dm-open{background:#fcf5e7;font-weight:bold}
+#dmResultsOM5 .dm-red{color:#ab3229;font-weight:bold}
+#dmResultsOM5 tfoot{background:#edf3ef;font-weight:bold}
+#dmResultsOM5 button[data-dm-person]{border:none;background:transparent;color:#13624e;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left;padding:4px 0}
+@media(max-width:800px){
+ #dmResultsOM5 .dm-grid{grid-template-columns:minmax(0,1fr)}
+ #dmResultsOM5 th[scope=row],#dmResultsOM5 th[rowspan]:first-child{position:sticky;left:0;min-width:112px;max-width:134px;padding-left:8px}
+ #dmResultsOM5 th[scope=row]{background:white}
+ #dmResultsOM5 .dm-pair{margin:8px;gap:6px;font-size:13px}
+ #dmResultsOM5 .dm-pair>div{padding:8px}
+}
 #hdiDashStatus:empty{display:none}
 #hdiDashBody{gap:12px}
 #hdiDashBody>.hdi-panel{padding:12px;border-radius:9px;box-shadow:none}
