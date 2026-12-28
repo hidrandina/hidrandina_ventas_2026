@@ -6,7 +6,7 @@ const accion25=()=>window.HDMenu214?.manage('revision-om5')?'Revisar':'Consultar
 const allowed=()=>!!token()&&!!window.HDMenu214?.canTab('revision-om5');
 const key=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const isMemo=field=>/^memoobsgc[1-3]$/.test(key(field));
-const isField=field=>isMemo(field)||/^(obsexpediente[1-3]|modalidad|estadoexpventas)$/.test(key(field));
+const isField=field=>isMemo(field)||/^(obsexpediente[1-3]|fechamemoobsgc[1-3]|modalidad|estadoexpventas)$/.test(key(field));
 let seq=0,busy=false,loading='',syncRow=null;
 function node(tag,text,cls){
  const e=document.createElement(tag);

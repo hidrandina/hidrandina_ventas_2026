@@ -1,0 +1,45 @@
+/* Solo filas documentales de OM5. El resto del formulario mantiene sus reglas. */
+#amplModal.hd-om5-consolidated #amplFormBody .hd-ampl-doc.hd-om5-con-fecha[data-doc] {
+ grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(155px,.72fr) minmax(146px,.7fr)!important;
+}
+#amplModal.hd-om5-consolidated #amplFormBody .hd-ampl-doc.hd-om5-con-fecha.hd-ampl-single-doc,
+#amplModal.hd-om5-consolidated #amplFormBody .hd-om5-field-grid.hd-om5-masivo-lectura {
+ grid-template-columns:minmax(0,1.45fr) minmax(155px,.9fr) minmax(146px,1fr)!important;
+ align-items:end!important;
+}
+#amplModal.hd-om5-consolidated #amplFormBody .hd-ampl-doc.hd-om5-con-fecha>.hd-ampl-doc-cell,
+#amplModal.hd-om5-consolidated #amplFormBody .hd-ampl-doc.hd-om5-con-fecha>.hd-ampl-inline-attachment {
+ grid-column:auto!important;min-width:0!important;
+}
+#amplModal.hd-om5-consolidated #amplFormBody .hd-om5-con-fecha .hd-fecha-documento input,
+#amplModal.hd-om5-consolidated #amplFormBody .hd-om5-masivo-lectura input {
+ width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+}
+#amplModal.hd-om5-consolidated #amplFormBody .hd-om5-masivo-lectura input[readonly]{
+ background:#f3f6fa!important;color:#334d63!important;
+}
+#amplFormBody .hd-om5-masivo-lectura .hd-gt-archivos{
+ display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:38px;color:#536981;
+ font-size:13px;font-weight:500;
+}
+#amplFormBody .hd-om5-masivo-lectura .hd-gt-archivos button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ min-height:38px;padding:8px 14px;background:#edf5ff;color:#115392;
+ font-weight:700;font-size:13px;border:1px solid #bbcee4;border-radius:8px;cursor:pointer;
+}
+#amplFormBody .hd-om5-masivo-lectura .hd-gt-archivos button:hover,
+#amplFormBody .hd-om5-masivo-lectura .hd-gt-archivos button[aria-busy]{
+ background:#1555a8;color:#fff;
+}
+@media(max-width:1000px){
+ #amplModal.hd-om5-consolidated #amplFormBody .hd-ampl-doc.hd-om5-con-fecha[data-doc]{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
+@media(max-width:700px){
+ #amplModal.hd-om5-consolidated #amplFormBody .hd-ampl-doc.hd-om5-con-fecha[data-doc],
+ #amplModal.hd-om5-consolidated #amplFormBody .hd-ampl-doc.hd-om5-con-fecha.hd-ampl-single-doc,
+ #amplModal.hd-om5-consolidated #amplFormBody .hd-om5-field-grid.hd-om5-masivo-lectura{
+  grid-template-columns:minmax(0,1fr)!important;
+ }
+}

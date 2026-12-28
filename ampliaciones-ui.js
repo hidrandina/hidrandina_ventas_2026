@@ -262,7 +262,7 @@ async function refresh(mod,light=false){
  if(activeAmplModule()===mod){curso=mod;update('Cargando '+mod+'...');}
  try{
   const __diagApiStart=performance.now();
-  const data=await api('amplRead',{modulo:mod,...(light?{vista:'lista'}:{})});
+  const data=await api('amplRead',{modulo:mod,...(mod==='OM5'?{incluirGT:'1'}:{}),...(light?{vista:'lista'}:{})});
   __diagApiMs=performance.now()-__diagApiStart;
   if(!data||!Array.isArray(data.registros))throw Error('Respuesta de '+mod+' sin registros válidos.');
   __diagCount=data.registros.length;
@@ -293,41 +293,67 @@ async function refresh(mod,light=false){
 function numDocs(row,mod){let h=sheet(mod).headers,n=MODS[mod].sol;let s=[];for(let i=1;i<=n;i++){let x=field(h,'NroSolicitud',i),f=field(h,'FechaSolicitud',i);if(x&&row[x])s.push(String(row[x])+(f&&row[f]?' · '+format(row[f]):''));}return s.join('\n');}
 function numRes(row,mod){let h=sheet(mod).headers,n=MODS[mod].res;let s=[];for(let i=1;i<=n;i++){let x=field(h,'NroResolución',i),f=field(h,'FechaResolucion',i);if(x&&row[x])s.push(String(row[x])+(f&&row[f]?' · '+format(row[f]):''));}return s.join('\n');}
 function estadoColor(value){let v=key(value);return !v?'#8c96a6':/terminado|conforme|atendido/.test(v)?'#1e67d2':/proceso/.test(v)?'#e59624':/pendiente|observado/.test(v)?'#d64545':'#8c96a6';}
-function filt(row,mod){let n=NAV[mod],h=sheet(mod).headers,q=key(n.filter);if(q){let val=n.col==='todos'?h.filter(k=>mod!=='UIA'||key(k)!=='tipo').map(k=>format(row[k])).join(' '):n.col==='sol'?numDocs(row,mod):n.col==='res'?numRes(row,mod):format(row[head(h,n.col)]);if(!key(val).includes(q))return false;}
+function filt(row,mod){let n=NAV[mod],h=sheet(mod).headers,q=key(n.filter);if(q){let val=n.col==='todos'?h.filter(k=>mod!=='UIA'||key(k)!=='tipo').map(k=>format(row[k])).join(' '):n.col==='sol'?numDocs(row,mod):n.col==='res'?numRes(row,mod):format(row[head(h,n.col)]);if(mod==='OM5'&&row.__HD_GT&&n.col==='todos')val+=' '+row.__HD_GT.numero+' '+row.__HD_GT.fecha;if(!key(val).includes(q))return false;}
  if(n.start||n.end){let dates=h.filter(x=>/^fecha(solicitud|resoluc)/i.test(key(x))).map(k=>format(row[k]).slice(0,10)).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v));if(!dates.some(d=>(!n.start||d>=n.start)&&(!n.end||d<=n.end)))return false;}
  return true;}
 function visible(mod){return sheet(mod).registros.filter(r=>filt(r,mod));}
 
-/* REV17 — Modelo de 40 campos tomado exclusivamente de Reporte_OM5.
-   Solo presentación: la base de 60 columnas, sus IDs y operaciones no cambian. */
+/* Se conservan las 40 columnas originales. Las fechas adicionales se proyectan al
+   final del reporte y conservan la línea de cada memorando en las celdas múltiples. */
 const OM5_REPORT_HEADERS = ["Ítem", "Solicitante", "NombreSector", "Solcitudes", "Fechas", "Resoluciones", "Fechas Resoluciones", "Suministro", "TipoSuministro", "IniciativaObra", "ObservacionesObras", "UUEE", "Departamento", "Provincia", "Distrito", "Alimentador", "ClientesCaptar", "ObsExpedientes", "Memorandos Expedientes", "EstadoExpVentas", "ObsInspecciones", "MemoObsInspGC", "RedesMT", "PostesMT", "SED", "PostesBT", "RedesBT", "MemoRespGC", "EstadoInspeccionVentas", "MemoEnvioIndividualGT", "MemoEnvioGTmasivo", "Modalidad", "FechaProgramadaEjecuciónUMD", "TipoOM", "NroOM", "FechaEjecutacionUMD", "EstadoUMD", "ClientesCaptados", "ObsCaptacionClientes", "EstadoCaptacionClientes"];
+OM5_REPORT_HEADERS.push("Fechas de memorandos del expediente", "Fechas de memorandos de inspección", "Fecha de respuesta GC", "Fecha de memorando individual a GT", "Fecha de memorando masivo a GT");
 const OM5_REPORT_GROUPS = {"Solcitudes": ["NroSolicitud1", "NroSolicitud2", "NroSolicitud3", "NroSolicitud4", "NroSolicitud5", "NroSolicitud6"], "Fechas": ["FechaSolicitud1", "FechaSolicitud2", "FechaSolicitud3", "FechaSolicitud4", "FechaSolicitud5", "FechaSolicitud6"], "Resoluciones": ["NroResolución1", "NroResolución2"], "Fechas Resoluciones": ["FechaResolucion1", "FechaResolucion2"], "ObsExpedientes": ["ObsExpediente1", "ObsExpediente2", "ObsExpediente3"], "Memorandos Expedientes": ["MemoObsGC1", "MemoObsGC2", "MemoObsGC3"], "ObsInspecciones": ["ObsInspecciones1", "ObsInspecciones2", "ObsInspecciones3"], "MemoObsInspGC": ["MemoObsInspGC1", "MemoObsInspGC2", "MemoObsInspGC3"]};
-const OM5_REPORT_PAIRS = [['Solcitudes','Fechas'],['Resoluciones','Fechas Resoluciones'],['ObsExpedientes','Memorandos Expedientes'],['ObsInspecciones','MemoObsInspGC']];
-function om5ReportColumn(row,header,hs){
-  const group=OM5_REPORT_GROUPS[header];
-  if(!group){const col=head(hs,header);return col?format(row[col]):'';}
-  const pair=OM5_REPORT_PAIRS.find(x=>x.includes(header));
-  const a=OM5_REPORT_GROUPS[pair?pair[0]:header]||group,b=OM5_REPORT_GROUPS[pair?pair[1]:header]||[];
-  const indexes=group.map((_,i)=>i).filter(i=>{
-    const x=head(hs,a[i]||''),y=head(hs,b[i]||'');
-    return (x&&String(row[x]??'').trim())||(y&&String(row[y]??'').trim());
-  });
-  return indexes.map(i=>{const col=head(hs,group[i]);return col?om5ReportDate(header,format(row[col])):'';}).join('\n');
-}
+OM5_REPORT_GROUPS['Fechas de memorandos del expediente']=OM5_REPORT_GROUPS['Memorandos Expedientes'].map(h=>'Fecha'+h);
+OM5_REPORT_GROUPS['Fechas de memorandos de inspección']=OM5_REPORT_GROUPS.MemoObsInspGC.map(h=>'Fecha'+h);
+const OM5_REPORT_PAIRS = [['Solcitudes','Fechas'],['Resoluciones','Fechas Resoluciones'],['ObsExpedientes','Memorandos Expedientes','Fechas de memorandos del expediente'],['ObsInspecciones','MemoObsInspGC','Fechas de memorandos de inspección']];
 function om5ReportDate(header,value){
   if(!/fecha/i.test(header))return value;
   const m=String(value).match(/^(\d{4})-(\d{2})-(\d{2})$/);
   return m?m[3]+'/'+m[2]+'/'+m[1]:value;
 }
-function om5ReportRows(data){const hs=data.headers||[];return (data.registros||[]).map((row,i)=>{
- const result={};for(const header of OM5_REPORT_HEADERS)result[header]=key(header)==='item'?i+1:om5ReportColumn(row,header,hs);
- result.__HD_ID=row.__HD_ID||'';return result;
-});}
+function om5ReportRows(data){
+ const rows=data.registros||[],headers=new Map();
+ // El primer guardado puede crear fechas después de haber cargado la lista.
+ for(const h of data.headers||[])if(!headers.has(key(h)))headers.set(key(h),h);
+ for(const row of rows)for(const h of Object.keys(row)){
+  if(/^fecha/i.test(h)&&!headers.has(key(h)))headers.set(key(h),h);
+ }
+ const col=h=>headers.get(key(h));
+ const respuesta=OM5_MEMO_RESPUESTA_FIELDS_.map(col).find(Boolean)||'MemoRespGC';
+ const nombres={'MemoRespGC':respuesta,'Fecha de respuesta GC':'Fecha'+respuesta,
+  'Fecha de memorando individual a GT':'FechaMemoEnvioIndividualGT'};
+ const simples=OM5_REPORT_HEADERS.filter(h=>!OM5_REPORT_GROUPS[h]).map(h=>[h,col(nombres[h]||h)]);
+ // Resolver las columnas una vez por consulta, no por expediente o por celda.
+ const conjuntos=OM5_REPORT_PAIRS.map(campos=>campos.map(h=>[h,OM5_REPORT_GROUPS[h].map(col)]));
+ return rows.map((row,i)=>{
+  const out={};
+  for(const [h,c] of simples)out[h]=c?om5ReportDate(h,format(row[c])):'';
+  for(const grupo of conjuntos){
+   const indices=[];
+   for(let j=0;j<grupo[0][1].length;j++){
+    if(grupo.some(([,cols])=>cols[j]&&format(row[cols[j]]).trim()))indices.push(j);
+   }
+   for(const [h,cols] of grupo){
+    out[h]=indices.map(j=>{
+     const valor=cols[j]?format(row[cols[j]]):'';
+     if(!valor&&indices.length>1&&grupo.length===3&&h!==grupo[0][0])return '—';
+     return om5ReportDate(h,valor);
+    }).join('\n');
+   }
+  }
+  const gt=row.__HD_GT;
+  if(gt!==undefined)out.MemoEnvioGTmasivo=gt?.numero||'';
+  out['Fecha de memorando masivo a GT']=row.__HD_GTError?'No disponible':om5ReportDate('Fecha',gt?.fecha||'');
+  out['Ítem']=i+1;
+  out.__HD_ID=row.__HD_ID||'';
+  return out;
+ });
+}
 window.HDReporteOM5={headers:OM5_REPORT_HEADERS,convert:om5ReportRows};
 
 
 /* REV19 — Exclusivamente UIA: se omite el campo duplicado Tipo de los 27 campos originales; 18 columnas del
-   archivo Reporte_UIA. No altera la base, el modelo aprobado de OM5 ni sus 40 columnas. */
+   archivo Reporte_UIA. El modelo de UIA es independiente del de OM5. */
 const UIA_REPORT_HEADERS = ["Item", "Nombre", "Direcciòn", "NroSolicitudes", "Fechasolicitudes", "Departamento", "Provincia", "Distrito", "SED Referencia", "N° Clientes", "MemorandosGC", "Tipo de OM", "Nro OM", "FechaEjecutadoUMD", "Estado Actual", "Clentes Captados", "Estado Captación Clientes", "Observación Captación Clientes"];
 const UIA_REPORT_GROUPS = {
  'NroSolicitudes':['NroSolicitud1','NroSolicitud2','NroSolicitud3'],
@@ -383,7 +409,7 @@ function render(mod){
     return '<tr data-id="'+safe(uid)+'" class="'+(chosen?'hd-ampl-selected':'')+'"><td class="hd-choose"><input type="radio" name="amplElegido" '+(chosen?'checked':'')+' aria-label="Seleccionar ítem '+safe(row['Ítem'])+'" onchange="Ampliaciones.select(\''+safe(uid)+'\')"></td>'+
     '<td class="hd-report-actions"><button type="button" class="hd-om5-eye" title="Consultar expediente" aria-label="Consultar expediente" onclick="Ampliaciones.openList212(\''+safe(uid)+'\',0,false)"><i class="fa-regular fa-eye" aria-hidden="true"></i></button>'+(canEdit212(mod,original)?'<button type="button" class="hd-om5-pencil" title="Editar expediente" aria-label="Editar expediente" onclick="Ampliaciones.openList212(\''+safe(uid)+'\',0,true)"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>':'')+'</td>'+
     columns.map(k=>'<td title="'+safe(row[k]).replace(/\n/g,' / ')+'" class="'+(OM5_REPORT_GROUPS[k]?'hd-report-multiline':'')+'">'+safe(row[k])+'</td>').join('')+'</tr>';
-  }).join('')||'<tr><td colspan="42">No se encontraron expedientes</td></tr>';
+  }).join('')||'<tr><td colspan="'+(columns.length+2)+'">No se encontraron expedientes</td></tr>';
  }else{
   // UIA: 18 campos sin la columna duplicada Tipo; Elegir y Acción se conservan.
   const columns=UIA_REPORT_HEADERS,report=uiaReportRows({headers:h,registros:sub});
@@ -423,7 +449,89 @@ function om5EstadoInspeccionSoloLectura_(campo){return curso==='OM5'&&!!registro
 // Montaje OM5. Consultar solo al abrir la etapa, sin alterar la fila ni los borradores.
 // Al volver a la pestaña se comparte únicamente una petición todavía en curso.
 const memoMontajePendiente=new WeakMap();
+
+// La fecha es del documento, independiente de la fecha de carga y de envío.
+// Los controles se insertan en la misma fila que su número, incluso en borradores.
+function fechaDocumentoOM5_(numero,row){
+ const name='Fecha'+numero;
+ const campo=head(Object.keys(row),name)||name;
+ const value=format(row[campo]).trim();
+ const m=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+ return {campo,valor:m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):value.slice(0,10)};
+}
+function incluirFechasOM5_(form,editable){
+ const respuesta=OM5_MEMO_RESPUESTA_FIELDS_.map(key);
+ form.querySelectorAll('.hd-ampl-doc [data-k]').forEach(numero=>{
+  const k=key(numero.dataset.k);
+  if(!/^memo(?:obsgc[1-3]|obsinspgc[1-3]|envioindividualgt)$/.test(k)&&!respuesta.includes(k))return;
+  const fila=numero.closest('.hd-ampl-doc'),celda=numero.closest('label');
+  if(!celda||fila.querySelector('[data-fecha-carta]'))return;
+  const fecha=fechaDocumentoOM5_(numero.dataset.k,registro.row);
+  const label=document.createElement('label'),titulo=document.createElement('span'),input=document.createElement('input');
+  fila.classList.add('hd-om5-con-fecha');
+  label.className='hd-ampl-doc-cell hd-fecha-documento';
+  titulo.textContent='Fecha del documento';
+  input.type='date';input.dataset.k=fecha.campo;input.dataset.fechaCarta=numero.dataset.k;
+  if(respuesta.includes(k)&&key(celda.querySelector('span').textContent)===k)celda.querySelector('span').textContent='N.º de memorando GC';
+  input.setAttribute('aria-label','Fecha del documento · '+celda.querySelector('span').textContent);
+  input.value=fecha.valor;
+  if(fecha.valor&&!input.value){
+   input.dataset.fechaInvalida='1';
+   input.title='Fecha original no reconocida. Se conserva hasta que registre una fecha válida.';
+  }
+  input.disabled=!editable||numero.disabled||numero.readOnly;
+  label.append(titulo,input);celda.after(label);
+ });
+}
+function conservarGT_(nueva,anterior){
+ const campo=head(Object.keys(nueva),'MemoEnvioGTmasivo');
+ if(campo&&nueva[campo]===anterior[campo]){
+  for(const k of ['__HD_GT','__HD_GTError'])if(anterior[k]!==undefined)nueva[k]=anterior[k];
+ }
+ return nueva;
+}
+function camposMasivoOM5_(input){
+ const grupo=input.closest('.hd-om5-field-grid');
+ grupo.classList.add('hd-om5-masivo-lectura');
+ grupo.querySelectorAll('.hd-gt-lectura').forEach(el=>el.remove());
+ const fecha=document.createElement('label'),arch=document.createElement('div');
+ fecha.className=arch.className='hd-ampl-label hd-gt-lectura';
+ fecha.innerHTML='<span>Fecha del memorando</span><input type="text" readonly aria-readonly="true" placeholder="Sin fecha">';
+ arch.innerHTML='<span>Archivo del memorando</span><div class="hd-gt-archivos" aria-live="polite"></div>';
+ grupo.append(fecha,arch);
+ const lista=arch.lastElementChild;
+ lista.textContent='Sin archivo';
+ return {lista,mostrar(data,vigente){
+  fecha.firstElementChild.textContent=data.memoTipoFecha==='documento'?'Fecha del documento':data.memoTipoFecha==='envio'?'Fecha de envío':'Fecha del memorando';
+  fecha.lastElementChild.value=om5ReportDate('Fecha',data.memoFecha||'');
+  lista.replaceChildren();
+  if(!data.archivos?.length){lista.textContent='Sin archivo';return;}
+  for(const [n,archivo] of data.archivos.entries()){
+   const btn=document.createElement('button');
+   btn.type='button';btn.title=archivo.nombre;btn.setAttribute('aria-label','Ver archivo '+archivo.nombre);
+   btn.innerHTML='<i class="fa-regular fa-eye" aria-hidden="true"></i> Ver archivo'+(data.archivos.length>1?' '+(n+1):'');
+   btn.onclick=async()=>{
+    if(!vigente()||btn.disabled)return;
+    const normal=btn.innerHTML;
+    btn.disabled=true;btn.setAttribute('aria-busy','true');
+    btn.innerHTML='<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Procesando…';
+    try{
+     await previewSaved(null,async(parte,tag)=>{
+      if(!vigente())throw Error('La consulta ha cambiado.');
+      const resp=await api('amplMemoRead',{vista:'montajeVigente',expedienteId:data.expedienteId,archivoGT:archivo.ref,parte,tag:tag||''});
+      if(!vigente()||!resp?.success||resp.expedienteId!==data.expedienteId||(parte&&resp.tag!==tag))
+       throw Error('Vuelva a consultar el memorando.');
+      return resp;
+     });
+    }finally{btn.innerHTML=normal;btn.disabled=false;btn.removeAttribute('aria-busy');}
+   };
+   lista.append(btn);
+  }
+ }};
+}
+
 async function consultarMemoMontaje(input,ficha){
+ const campos=camposMasivoOM5_(input);
  const id=String(ficha.id||''),session=window.hidraSessionToken;
  input.readOnly=true;
  input.setAttribute('aria-readonly','true');
@@ -432,6 +540,7 @@ async function consultarMemoMontaje(input,ficha){
  if(!id)return;
  const vigente=()=>registro===ficha&&input.isConnected&&session===window.hidraSessionToken;
  const grupo=ficha.drafts;
+ campos.lista.textContent='Consultando…';
  input.placeholder='Consultando memorando…';
  input.setAttribute('aria-busy','true');
  let pendiente=memoMontajePendiente.get(grupo);
@@ -442,13 +551,20 @@ async function consultarMemoMontaje(input,ficha){
  try{
   const data=await pendiente.peticion;
   if(!vigente())return;
-  if(!data?.success||data.expedienteId!==id||typeof data.memoMasivo!=='string')
+  if(!data?.success||data.expedienteId!==id||typeof data.memoMasivo!=='string'||!Array.isArray(data.archivos))
    throw Error('No se recibió el memorando del expediente.');
-  input.placeholder='';
   input.value=data.memoMasivo;
+  input.placeholder=data.memoMasivo?'':'Sin memorando';
+  campos.mostrar(data,vigente);
+  const fuente=sheet('OM5').registros.find(r=>String(r.__HD_ID)===id);
+  if(fuente){
+   delete fuente.__HD_GTError;
+   fuente.__HD_GT=data.memoMasivo?{numero:data.memoMasivo,fecha:data.memoFecha||'',tipo:data.memoTipoFecha}:null;
+  }
   if(input.value)input.title=input.value;
  }catch(e){
   if(!vigente())return;
+  campos.lista.textContent='Consulta no disponible';
   input.placeholder='No se pudo consultar el memorando';
   const retry=document.createElement('button');
   retry.type='button';
@@ -514,6 +630,10 @@ function captureStage(){
   if(registro.mod==='OM5'&&k){
    const fieldKey=key(k);
    if(fieldKey==='memoenviogtmasivo')return;
+   if(el.dataset.fechaCarta){
+    const anterior=fechaDocumentoOM5_(el.dataset.fechaCarta,registro.originalRow);
+    if(el.disabled||el.value===anterior.valor||(!el.value&&el.dataset.fechaInvalida))return;
+   }
    if(fieldKey==='modalidad'&&(registro.stage!==1||el.disabled||el.value===format(registro.originalRow[k])))return;
   }
   if(k&&!om5MetradoSoloLectura_(k)&&!om5EstadoInspeccionSoloLectura_(k)&&(!montaje209()||montajeCampo209(k))&&!(el.dataset.hdAutoPendiente==='1'&&el.value==='Pendiente'))changes[k]=String(el.value??'').trim();
@@ -558,9 +678,18 @@ function hasUnsavedChanges_(){
  );
  return registro.retired.size>0||modified||Object.values(registro.pendingFiles||{}).some(a=>Array.isArray(a)&&a.length>0);
 }
+function fechasCompletasOM5_(){
+ if(registro?.mod!=='OM5'||!registro.editable)return true;
+ const control=[...$('amplFormBody').querySelectorAll('[data-fecha-carta]')].find(el=>
+  !el.disabled&&!el.closest('[data-doc]')?.hidden&&el.validity.badInput);
+ if(!control)return true;
+ formAlert('Complete la fecha del documento o deje el campo vacío.','error',control.dataset.k);
+ return false;
+}
 function switchStage(next){
  if(!registro||registro.mod!=='OM5'||saving||registro.postSaveLocked)return;
  if(!Number.isInteger(next)||next<0||next>=ETAPAS.length||next===registro.stage)return;
+ if(!fechasCompletasOM5_())return;
  const old=registro;
  captureStage();
  const scrollPanel=$('amplModal')?.querySelector('.hd-ampl-panel');
@@ -643,7 +772,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
  if(memoIndividual)grouped.add(memoIndividual);
  const out=[];
  hs.forEach(h=>{
-  if(key(h)==='item'||grouped.has(h))return;
+  if(key(h)==='item'||grouped.has(h)||(curso==='OM5'&&/^fechamemo(?:obsgc[1-3]|obsinspgc[1-3]|envioindividualgt|respgc|respuestagc|inspeccionrespuestagc|respuestainspecciongc)$/.test(key(h))))return;
   let value=displayRow[h]??'';
   if(curso==='UIA'&&!rid&&key(h)==='estadoactual')value='Pendiente';
   if(curso==='OM5'&&editable&&OM5_ESTADOS_INICIALES_.includes(key(h))&&!String(value??'').trim()&&om5PendienteInicial_(displayRow,row,rid,pendingFiles))value='Pendiente';
@@ -861,6 +990,7 @@ function open(rid,stage=0,editable=false,carriedDrafts=null,carriedFiles=null,ca
 
  if(curso==='OM5'&&stage===1)docs('obsExp',editable);
  if(curso==='OM5'&&stage===2)docs('obsInsp',editable);
+ if(curso==='OM5'&&stage>=1&&stage<=3)incluirFechasOM5_(ui,editable);
  if(curso==='OM5'&&stage===2&&rid&&window.HDInspecciones?.allowed()){
   const link=document.createElement('button');link.type='button';link.className='hd-ampl-add';link.style.cssText='margin:8px 0;padding:10px;background:#17396f;color:white;border-radius:8px';link.textContent='Consultar inspección de campo vinculada';
   link.onclick=async()=>{try{if(!await window.HDInspecciones.canLeave())return;await window.HDInspecciones.consultExpediente(String(rid),String(displayRow.NombreSector||'Expediente OM5'));}catch(e){formAlert(e.message,'error');}};ui.prepend(link);
@@ -985,7 +1115,7 @@ function docs(kind,editable){
  // En edición se muestran las resoluciones ya existentes; no se pierden datos.
  // REV89: las resoluciones son opcionales SOLO antes de introducirlas.
  // Si hay valores en borradores, no deben volver a ocultarse al reconstruir el formulario.
- const populated=Math.max(0,...g.rows.filter(x=>x.v||x.f||x.obs||attachmentsFor(x.num).length||(curso==='OM5'&&registro.pendingFiles[registro.stage]?.some(t=>key(t.campo)===key(x.num)))).map(x=>x.i));
+ const populated=Math.max(0,...g.rows.filter(x=>x.v||x.f||x.obs||((kind==='obsExp'||kind==='obsInsp')&&fechaDocumentoOM5_(x.num,registro.row).valor)||attachmentsFor(x.num).length||(curso==='OM5'&&registro.pendingFiles[registro.stage]?.some(t=>key(t.campo)===key(x.num)))).map(x=>x.i));
  const reviewExpanded=registro.reviewMode&&kind==='obsExp'?Number(registro.expandedDocs?.[kind]||0):0;
  const expanded=(curso==='OM5'&&!registro.id&&registro.stage===0)?Number(registro.expandedDocs?.[kind]||0):0;
  const optionalEmptyRes=kind==='res'&&curso==='OM5'&&!registro.id&&registro.stage===0&&!populated&&!expanded;
@@ -1064,6 +1194,7 @@ async function sincronizarGuardadoFicha(mod,r,adjuntos,incidencias){
  const lista=actual.registros.length>0||actual.consultaLigera!==undefined;
  if(index>=0&&Number(actual.registros[index].__HD_VERSION)>Number(r.version))throw Error('Existe una versión más reciente.');
  if(lista){
+  if(mod==='OM5'&&index>=0)conservarGT_(row,actual.registros[index]);
   if(index<0)actual.registros.push(row);else actual.registros[index]=row;
   const prev=actual.adjuntos||[];
   actual.adjuntos=files?prev.filter(v=>String(v.expedienteId)!==rid).concat(files):prev.concat(adjuntos);
@@ -1088,6 +1219,7 @@ async function save(){
  let savedOnServer=false,serverResult=null;
  try{
   $('amplFormBody').querySelectorAll('.hd-ampl-invalid').forEach(el=>{el.classList.remove('hd-ampl-invalid');el.removeAttribute('aria-invalid');});
+  if(!fechasCompletasOM5_())return;
   captureStage();
   const payload={...Object.assign({},...Object.values(registro.drafts))},mod=registro.mod,isNew=!registro.id;
   if(montaje209()){for(const k of Object.keys(payload))if(!montajeCampo209(k))delete payload[k];registro.pendingFiles={};}
@@ -1209,7 +1341,7 @@ async function save(){
     review.report(state);
     refreshed=true;
    }else{
-    const fresh=await api('amplRead',{modulo:mod});
+    const fresh=await api('amplRead',{modulo:mod,...(mod==='OM5'?{incluirGT:'1'}:{})});
     if(!fresh||!Array.isArray(fresh.registros))throw Error('No se pudo actualizar la lista.');
     STORE[mod]=normalizeReadData_(mod,{...fresh,_metaLoaded:true});
     FICHA_CACHE[mod].clear();
@@ -1315,6 +1447,7 @@ function inlineAttachmentFields(mod){
   add('NroResolución',2);
   add('MemoObsGC',3);
   add('MemoObsInspGC',3);
+  names.add('memoenviogtmasivo');
   const individual=head(hs,'MemoEnvioIndividualGT');if(individual)names.add(key(individual));
   for(const h of fieldsByStage('OM5',2))if(OM5_MEMO_RESPUESTA_FIELDS_.some(n=>key(n)===key(h)))names.add(key(h));
  }else add('MemorandoGC',5);
@@ -1351,7 +1484,7 @@ function syncReview267(review){
  if(!current||!review.valid())return;
  const index=current.registros.findIndex(r=>String(id(r))===review.id);
  if(index<0||Number(current.registros[index].__HD_VERSION)>Number(data.registros[0].__HD_VERSION))return;
- current.registros[index]={...data.registros[0]};
+ current.registros[index]=conservarGT_({...data.registros[0]},current.registros[index]);
  if(!current.consultaLigera)current.adjuntos=(current.adjuntos||[]).filter(a=>String(a.expedienteId)!==review.id).concat(data.adjuntos);
 }
 async function removeFile(aid){
@@ -1379,13 +1512,13 @@ function hdAmplArchivoPerdido_(error){
  const m=String(error?.message||error||'');
  return /archivo (?:en la papelera|no disponible|no registrado|eliminado|ya no est[aá] disponible)|no se encontr[oó] (?:el )?(?:archivo|adjunto)|file not found|file does not exist|no item with (?:the )?given id|file was not found|requested entity was not found|cannot find file/i.test(m);
 }
-async function previewSaved(aid){
+async function previewSaved(aid,leerGT=null){
  const t=++previewGeneration;
- const cached=previewCache.get(aid);
+ const cached=!leerGT&&previewCache.get(aid);
  if(cached){await previewBlob(cached.blob,cached.name,cached.mime,t);return;}
  openPreview('Cargando vista previa…');
  try{
-  const first=await api('amplPreview',{adjuntoId:aid,parte:0});
+  const first=leerGT?await leerGT(0):await api('amplPreview',{adjuntoId:aid,parte:0});
   if(t!==previewGeneration)return;
   if(!first?.base64)throw Error('Respuesta incompleta del archivo.');
   const total=Number(first.total||1);if(!Number.isInteger(total)||total<1||total>100)throw Error('Número de fragmentos inválido.');
@@ -1398,11 +1531,11 @@ async function previewSaved(aid){
   collect(first,0);let next=1;
   // Descarga de tres fragmentos a la vez: reduce las esperas sin saturar Drive.
   await Promise.all(Array.from({length:Math.min(3,total-1)},async()=>{
-   while(next<total){const i=next++;const p=await api('amplPreview',{adjuntoId:aid,parte:i});if(t!==previewGeneration)return;collect(p,i);}
+   while(next<total){const i=next++;const p=leerGT?await leerGT(i,first.tag):await api('amplPreview',{adjuntoId:aid,parte:i});if(t!==previewGeneration)return;collect(p,i);}
   }));
   if(t!==previewGeneration)return;
   const blob=new Blob(parts,{type:info.mime||'application/octet-stream'}),name=info.nombre||'Archivo',mime=info.mime||'';
-  cacheAttachment(aid,blob,name,mime);
+  if(!leerGT)cacheAttachment(aid,blob,name,mime);
   await previewBlob(blob,name,mime,t);
  }catch(e){if(t===previewGeneration)$('hdAmplPreviewBody').textContent=hdAmplArchivoPerdido_(e)?'Archivo perdido':'No se pudo visualizar: '+(e.message||e);}
 }
@@ -1682,7 +1815,7 @@ function matchDetail(row,mod,c){
  return {score:Math.max(sim(s,c.value),...s.split(/[,;]+/).map(v=>sim(v,c.value))),where:c.type==='sector'?'Sector / localidad':'Nombre'};
 }
 function match(row,mod,c){return matchDetail(row,mod,c).score;}
-async function searchOCR(){let candidates=selectedCandidates();if(!candidates.length)return ocrMessage('Selecciona al menos un dato.');try{await Promise.all(['OM5','UIA'].filter(m=>!STORE[m]).map(async m=>{let d=await api('amplRead',{modulo:m});if(!d||!Array.isArray(d.registros))throw Error('No se pudieron consultar los registros de '+m);STORE[m]=normalizeReadData_(m,{...d,_metaLoaded:true});FICHA_CACHE[m].clear();}));let container=$('amplOCRResults');let html='';for(let mod of ['OM5','UIA']){let items=sheet(mod).registros.map(r=>{let matched=candidates.map(c=>({c,...matchDetail(r,mod,c)})).filter(x=>x.score>=.70);return {r,matched,score:Math.max(0,...matched.map(x=>x.score))};}).filter(x=>x.matched.length).sort((a,b)=>b.score-a.score);html+=`<h3>${mod} (${items.length})</h3>`+(items.length?'':'<p>No se encontraron coincidencias.</p>')+items.map(x=>`<div class="hd-ampl-result"><b>Ítem ${safe(get(x.r,sheet(mod).headers,'Item','Ítem'))}</b><p>${safe(get(x.r,sheet(mod).headers,'Solicitante','Nombre'))}</p><small>${x.matched.map(z=>safe(z.c.value)+' — '+safe(z.where)+' ('+(z.score===1?'exacta':'aproximada')+')').join(', ')}</small><div><button onclick="Ampliaciones.ocrOpen('${mod}','${safe(id(x.r))}')">Abrir ficha</button><button onclick="Ampliaciones.ocrLocate('${mod}','${safe(id(x.r))}')">Localizar en lista</button></div></div>`).join('');}container.innerHTML=html;ocrMessage('Búsqueda realizada en OM5 y UIA.');}catch(e){ocrMessage('Error: '+e.message)}}
+async function searchOCR(){let candidates=selectedCandidates();if(!candidates.length)return ocrMessage('Selecciona al menos un dato.');try{await Promise.all(['OM5','UIA'].filter(m=>!STORE[m]).map(async m=>{let d=await api('amplRead',{modulo:m,...(m==='OM5'?{incluirGT:'1'}:{})});if(!d||!Array.isArray(d.registros))throw Error('No se pudieron consultar los registros de '+m);STORE[m]=normalizeReadData_(m,{...d,_metaLoaded:true});FICHA_CACHE[m].clear();}));let container=$('amplOCRResults');let html='';for(let mod of ['OM5','UIA']){let items=sheet(mod).registros.map(r=>{let matched=candidates.map(c=>({c,...matchDetail(r,mod,c)})).filter(x=>x.score>=.70);return {r,matched,score:Math.max(0,...matched.map(x=>x.score))};}).filter(x=>x.matched.length).sort((a,b)=>b.score-a.score);html+=`<h3>${mod} (${items.length})</h3>`+(items.length?'':'<p>No se encontraron coincidencias.</p>')+items.map(x=>`<div class="hd-ampl-result"><b>Ítem ${safe(get(x.r,sheet(mod).headers,'Item','Ítem'))}</b><p>${safe(get(x.r,sheet(mod).headers,'Solicitante','Nombre'))}</p><small>${x.matched.map(z=>safe(z.c.value)+' — '+safe(z.where)+' ('+(z.score===1?'exacta':'aproximada')+')').join(', ')}</small><div><button onclick="Ampliaciones.ocrOpen('${mod}','${safe(id(x.r))}')">Abrir ficha</button><button onclick="Ampliaciones.ocrLocate('${mod}','${safe(id(x.r))}')">Localizar en lista</button></div></div>`).join('');}container.innerHTML=html;ocrMessage('Búsqueda realizada en OM5 y UIA.');}catch(e){ocrMessage('Error: '+e.message)}}
 function ocrOpen(mod,rid){curso=mod;window.switchTab(mod.toLowerCase());NAV[mod].selected=rid;openList212(rid,0,false);}
 function ocrLocate(mod,rid){window.switchTab(mod.toLowerCase());curso=mod;NAV[mod].filter='';NAV[mod].page=Math.floor(sheet(mod).registros.findIndex(r=>id(r)===rid)/30);NAV[mod].selected=rid;render(mod);}
 // Corrección de arranque: no referenciar funciones inexistentes.

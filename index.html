@@ -5508,7 +5508,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           }
           const d=await hdAsegurarAmpl_(mod);
           if(mod==='OM5'){
-            if(!window.HDReporteOM5)throw Error('No se cargó el formato de 40 columnas de OM5. Actualiza ampliaciones-ui.js.');
+            if(!window.HDReporteOM5)throw Error('No se cargó el formato de OM5. Actualiza ampliaciones-ui.js.');
             return {headers:HDReporteOM5.headers,registros:HDReporteOM5.convert(d)};
           }
           if(mod==='UIA'){
@@ -5585,6 +5585,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
           return data.filter(row=>{
             const campos=mod==='Documentos'?['Fecha_Ingreso']:Object.keys(row).filter(k=>/^fecha/i.test(k.toLowerCase()));
             const fechas=campos.map(k=>hdBFechaISO_(row[k])).filter(Boolean);
+            if(mod==='OM5'&&row.__HD_GT?.fecha)fechas.push(row.__HD_GT.fecha);
             return fechas.some(d=>(!desde||d>=desde)&&(!hasta||d<=hasta));
           });
         }
@@ -6211,7 +6212,8 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
 }
 </style>
 <script src="./planos-om5.js?v=REV274"></script>
-<script src="./ampliaciones-ui.js?v=DUKE25R1"></script>
+<link rel="stylesheet" href="./fechas-cartas-om5.css?v=FC1">
+<script src="./ampliaciones-ui.js?v=DUKEFC1"></script>
 <script>console.info("HIDRANDINA OM5: paquete REV75 cargado");</script>
 <script src="./memorandos-masivos.js?v=DUKE25R1"></script>
 <style>
@@ -6296,7 +6298,7 @@ async function load(mod){
  const existing=window.Ampliaciones?.getData?.(mod);
  if(existing&&Array.isArray(existing.registros)){cached[mod]=existing;return existing;}
  if(cached[mod]&&Array.isArray(cached[mod].registros))return cached[mod];
- const data=await window.postGateway({action:'amplRead',modulo:mod},110000);
+ const data=await window.postGateway({action:'amplRead',modulo:mod,...(mod==='OM5'?{incluirGT:'1'}:{})},110000);
  if(!data||!Array.isArray(data.registros))throw new Error('El servidor no entregó expedientes válidos de '+mod+'.');
  if(scope===scope25)cached[mod]=data;return data;
 }
@@ -6635,7 +6637,7 @@ document.addEventListener('DOMContentLoaded',init);
       }
     </script>
 <link rel="stylesheet" href="./reportes-gerenciales.css?v=RG1">
-<script src="./reportes-gerenciales.js?v=RG2"></script>
+<script src="./reportes-gerenciales.js?v=DUKEFC1"></script>
 
 <!-- REV137: Catálogos de Ampliaciones administrados desde Menu A:K; K exclusivo OM5. -->
 <script>
@@ -7291,7 +7293,7 @@ html body #hdExecutiveSidebar [hidden]{display:none!important}
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
 
-<script src="./revision-om5.js?v=DUKE25R1"></script>
+<script src="./revision-om5.js?v=DUKEFC1"></script>
 <script src="./mejoras-ui-hidrandina.js?v=REV222"></script>
 <script src="./cuenta-ui.js?v=REV236"></script>
 <script src="./calculo-caida-tension.js?v=REV005"></script>

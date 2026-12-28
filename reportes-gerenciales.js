@@ -14,7 +14,7 @@ const labels = {
 };
 const backup={
  Documentos:'N.º de documento|Origen / Tipo|Asunto|Fecha de ingreso|Fecha de vencimiento|Días transcurridos|Días de exceso|Responsable|Estado|Observaciones',
- OM5:'Ítem|Solicitante|Nombre del sector|Solicitudes|Fechas de solicitudes|Resoluciones|Fechas de resoluciones|Suministro|Tipo de suministro|Iniciativa de obra|Dirección de notificación|UUEE|Departamento|Provincia|Distrito|Alimentador|Clientes a captar|Observaciones del expediente|Memorandos del expediente|Estado del expediente|Observaciones de inspección|Memorandos de inspección|Redes MT (m)|Postes MT|SED|Postes BT|Redes BT (m)|Memorando de respuesta GC|Estado de campo|Memorando individual a GT|Memorando masivo a GT|Modalidad|Fecha programada UMD|Tipo de OM|N.º de OM|Fecha de ejecución UMD|Estado UMD|Clientes captados|Observaciones de captación|Estado de gestión del cliente',
+ OM5:'Ítem|Solicitante|Nombre del sector|Solicitudes|Fechas de solicitudes|Resoluciones|Fechas de resoluciones|Suministro|Tipo de suministro|Iniciativa de obra|Dirección de notificación|UUEE|Departamento|Provincia|Distrito|Alimentador|Clientes a captar|Observaciones del expediente|Memorandos del expediente|Estado del expediente|Observaciones de inspección|Memorandos de inspección|Redes MT (m)|Postes MT|SED|Postes BT|Redes BT (m)|Memorando de respuesta GC|Estado de campo|Memorando individual a GT|Memorando masivo a GT|Modalidad|Fecha programada UMD|Tipo de OM|N.º de OM|Fecha de ejecución UMD|Estado UMD|Clientes captados|Observaciones de captación|Estado de gestión del cliente|Fechas de memorandos del expediente|Fechas de memorandos de inspección|Fecha de respuesta GC|Fecha de memorando individual a GT|Fecha de memorando masivo a GT',
  UIA:'Ítem|Nombre|Dirección|Solicitudes|Fechas de solicitudes|Departamento|Provincia|Distrito|SED de referencia|N.º de clientes|Memorandos GC|Tipo de OM|N.º de OM|Fecha de ejecución UMD|Estado actual|Clientes captados|Estado de captación|Observación de captación'
 };
 const docFields=['Numero_Documento','Origen_Tipo','Asunto','Fecha_Ingreso','Fecha_Vencimiento','Dias_Trancurridos','Dias_Exceso','Responsable','Estado','Observaciones'];
@@ -477,7 +477,7 @@ async function run(action,button){
   invalidate();message('');
   if(!p.data||p.reload||action==='load'||action==='refresh'||(p.m==='Documentos'&&p.data.now!==today())){
    p.reload=true;
-   const params=p.m==='Documentos'?{action:'read'}:{action:'amplRead',modulo:p.m,vista:'lista'};
+   const params=p.m==='Documentos'?{action:'read'}:{action:'amplRead',modulo:p.m,vista:'lista',...(p.m==='OM5'?{incluirGT:'1'}:{})};
    const response=await window.postGateway(params,110000,{sessionToken:p.token});
    if(!active(p))return;
    if(response.modulo&&response.modulo!==p.m)throw Error('La respuesta pertenece a otro módulo. Vuelve a consultar.');
