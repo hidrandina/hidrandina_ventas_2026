@@ -105,9 +105,9 @@ function documentRow(get,att,now){
  return {date,month:date.slice(0,7)||'Sin fecha',term,owner:text(get('Responsable'))||'Sin responsable',
   origin:text(get('Origen_Tipo'))||'Sin origen',status,done,mask,states:[status,term,files[3-mask]],cells};
 }
-// La sustitución de vacíos es exclusiva de la presentación y los cálculos de OM5.
+// La sustitución de vacíos es exclusiva de la presentación y los cálculos de OM5 y UIA.
 function clientNumber(m,value){
- return m==='OM5'&&!text(value)?0:number(value);
+ return (m==='OM5'||m==='UIA')&&!text(value)?0:number(value);
 }
 function expansionRow(m,get,raw){
  const om=m==='OM5',mode=text(get(om?'Modalidad':'Tipo de OM'))||missing,options=config[m].options;
@@ -166,7 +166,7 @@ function summary(m,list,options,group){
    options.forEach((opts,i)=>opts.forEach(s=>count(r=>r.states[i]===s,['Atendido','Terminado','Conforme'].includes(s)?'good':['Vencido','Observado'].includes(s)?'bad':'')));
    const {goal,won,left,rate}=clientStats(rs);
    value(goal,rs);value(won,won===null?rs:rs.filter(r=>r.won>0),'good');
-   value(left,left===null?rs:rs.filter(r=>r.goal>r.won));value(m==='OM5'&&goal===0&&won===0?0:rate,rs,'',true);
+   value(left,left===null?rs:rs.filter(r=>r.goal>r.won));value(goal===0&&won===0?0:rate,rs,'',true);
   }
   return {title,cells,total};
  }
@@ -185,6 +185,7 @@ function detailRows(m,headers,records){
   if(!j)return i+1;
   const v=row[key]??'';
   if(m==='OM5'&&(j===16||j===37))return clientNumber(m,v)??v;
+  if(m==='UIA'&&(j===9||j===15))return (j===9?records[i].goal:records[i].won)??v;
   if(numeric.includes(j))return number(v)??v;
   return /^fecha/i.test(key)?String(v).split('\n').map(dateLabel).join('\n'):v;
  }));
@@ -330,7 +331,7 @@ function draw(p){
   '<div class="rg-tools">'+btn('mail','envelope','Correo')+btn('whatsapp','share-nodes','WhatsApp')+'</div></div>'+
   '<div id="rgShare" role="status" class="rg-muted"></div><p class="rg-muted">Pulsa una cifra para ver el detalle debajo del cuadro. Desliza hacia los lados para recorrer las columnas.</p></div>'+
   '<div class="rg-scroll" tabindex="0" role="region" aria-label="Cuadro consolidado"><table class="rg-matrix" aria-label="'+p.cfg.title+'">'+titles+'<tbody>'+body+'</tbody></table></div>'+
-  '<div class="rg-foot">'+p.cfg.note+(p.m==='Documentos'?'':p.m==='OM5'?explanation+(p.list.some(r=>r.goal===0&&r.won>0)?' El avance queda sin calcular cuando hay captados sin meta.':''):' El guion indica datos incompletos o una meta sin base para calcular el porcentaje. El avance se calcula sobre el total previsto.'+explanation)+'</div>';
+  '<div class="rg-foot">'+p.cfg.note+(p.m==='Documentos'?'':p.m==='OM5'?explanation+(p.list.some(r=>r.goal===0&&r.won>0)?' El avance queda sin calcular cuando hay captados sin meta.':''):' Los campos vacíos de Previstos y Captados cuentan como cero. El avance se calcula sobre el total previsto. Si ambos totales son cero, se muestra 0 %. Si hay captados sin una meta prevista, se muestra un guion.'+explanation)+'</div>';
 }
 function showDetail(button){
  const p=page,[i,j]=button.dataset.cell.split(',').map(Number);
