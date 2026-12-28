@@ -155,12 +155,16 @@ form select{font-size:12px;padding:5px}
 #report thead tr:first-child th:nth-child(2){width:96px}
 h1{font-size:27px}#export{width:100%}dialog{padding:12px}
 }
+#rows .letter .attached,#content .attached{color:#086446}
+#rows .letter .missing,#content .missing{color:#ac4700;text-decoration-style:dashed}
+#rows .letter .unnumbered,#content .unnumbered{color:#835502}
+#summaryInfo{color:#17614f;font-size:13px}
 </style><div class="wrap" lang="es"><div class="heading"><h1>Control de Observaciones y Cartas</h1><div>Seguimiento de comunicaciones al solicitante y derivaciones a Gerencia Técnica.</div></div>
-<section><form id="filters"><label>Buscar expediente<input id="search" placeholder="Solicitud, sector, solicitante o carta"></label><label>Unidad empresarial<select id="unit"><option value="">Todas las UUEE</option></select></label><label>Modalidad<select id="mode"><option value="">Todas las modalidades</option></select></label><label>Etapa actual<select id="stage"><option value="">Todas las etapas</option></select></label><button type="reset" class="outline">Limpiar</button><button id="query" class="primary">Consultar</button><button type="button" hidden id="refresh" class="outline">Actualizar</button></form><p id="status" role="status"></p></section>
-<section id="results" hidden><div class="bar"><h2>Resumen por etapa</h2><span class="muted" id="cut"></span></div>
+<section><form id="filters"><label>Buscar expediente<input id="search" placeholder="Solicitud, sector, solicitante o carta"></label><label>Unidad empresarial<select id="unit"><option value="">Todas las UUEE</option></select></label><label>Modalidad<select id="mode"><option value="">Todas las modalidades</option></select></label><label>Etapa / Comunicación<select id="stage"><option value="">Todas las etapas</option></select></label><button type="reset" class="outline">Limpiar</button><button id="query" class="primary">Consultar</button><button type="button" hidden id="refresh" class="outline">Actualizar</button></form><p id="status" role="status"></p></section>
+<section id="results" hidden><div class="bar"><h2>Resumen por etapa</h2><strong id="summaryInfo"></strong><span class="muted" id="cut"></span></div>
 <div class="scroll"><table id="report"><thead><tr><th scope="col" rowspan="2">Etapa / Comunicación</th><th scope="col" rowspan="2">N.º de expedientes</th><th scope="colgroup" colspan="3">Con cartas</th><th scope="col" rowspan="2">Sin cartas</th></tr><tr><th scope="col">Total</th><th scope="col">Con archivo</th><th scope="col">Sin archivo</th></tr></thead><tbody id="summary"></tbody><tfoot id="totals"></tfoot></table></div>
-<p class="note">Selecciona una cifra para ver el detalle. Cada expediente cuenta una vez. «Con archivo» exige un adjunto por cada carta numerada de la etapa. Si falta alguno, el expediente figura en «Sin archivo». Sin número registrado, figura en «Sin cartas».</p></section>
-<section hidden id="detail"><div class="bar"><div><h2>Detalle de expedientes</h2><div class="muted" id="caption"></div></div><button id="export" class="primary">↓ &nbsp; Exportar a Excel</button></div><p class="note">Las cartas de la etapa actual se ordenan por fecha de emisión. Pulsa la solicitud para ver el historial o el número de carta para abrir su archivo. El guion indica un dato sin registrar.</p><div id="list" class="scroll"></div></section>
+<p class="note">Selecciona una cifra para ver el detalle. Cada expediente cuenta una vez por etapa. El total suma las etapas y puede superar el número de expedientes únicos. «Con archivo» exige un adjunto por cada carta numerada de la etapa. Si falta alguno, el expediente figura en «Sin archivo». Sin número registrado, figura en «Sin cartas».</p></section>
+<section hidden id="detail"><div class="bar"><div><h2>Detalle de expedientes</h2><div class="muted" id="caption"></div></div><button id="export" class="primary">↓ &nbsp; Exportar a Excel</button></div><p class="note">Verde indica carta con adjunto y naranja indica carta sin adjunto. Un archivo sin número se marca como «Sin número». Pulsa la solicitud para ver el historial o el número de carta para abrir su archivo. El guion indica un dato sin registrar.</p><div id="list" class="scroll"></div></section>
 <details><summary>Criterios de control y secuencia de cartas</summary><ol>
 
 <li><b>Revisión del expediente.</b> Cada observación formal requiere comunicación al solicitante. Tras el envío se espera la subsanación y su validación.</li>
@@ -232,14 +236,14 @@ function load(btn){
   run(btn,async t=>{
     const response=await request(t,'listar');
     if(!valid(t))return;
-    data=response.items.map(r=>{
-      r.current=r.letters.filter(l=>l.stage===r.stage && (!l.mode||norm(l.mode)===norm(r.mode)));
-      const numbered=r.current.filter(l=>String(l.number??'').trim());
-      // Categorías excluyentes por expediente, solo en la etapa actual.
-      r.category=!numbered.length ? 4 : numbered.every(l=>l.files?.length) ? 2 : 3;
-      r.search=norm([...r.sol,r.sector,r.owner,...r.letters.map(l=>l.number)].join(' '));
-      return r;
-    });
+    if (!response.porEtapa) throw Error('Actualiza HD_ControlCartasOM5.gs y publica la nueva versión.');
+    data=response.items.flatMap(item=>item.stages.map(stage=>{
+      const current=item.letters.filter(l=>l.stage===stage);
+      const numbered=current.filter(l=>l.number);
+      const category=!numbered.length ? 4 : numbered.every(l=>l.files.length) ? 2 : 3;
+      const search=norm([...item.sol,item.sector,item.owner,...current.map(l=>l.number)].join(' '));
+      return {...item,stage,current,category,search};
+    }));
     for(const k of ['unit','mode']){
       const box=$(k),value=box.value;
       box.length=1;
@@ -261,12 +265,16 @@ function render(){
     if(r.category!==4)counts[k][1]++;
   }
   function row(k){
-    const name=stages[k]||'TOTAL';
+    const name=stages[k]||'TOTAL DE EXPEDIENTES POR ETAPA';
     return '<tr><td>'+name+(k?'<small>'+types[k]+'</small>':'')+'</td>'+counts[k].map((n,b)=>
       `<td><button class="num c${[1,1,4,3,2][b]}${n?'':' zero'}" data-a="${k}" data-b="${b}" aria-label="${name} · ${groups[b]} · ${n}">${n}</button></td>`).join('')+'</tr>';
   }
   $('summary').innerHTML=stage?row(stage):stages.slice(1).map((s,i)=>row(i+1)).join('');
   $('totals').innerHTML=row(0);
+  const unique=new Set(pool.map(r=>r.id)).size;
+  const orphan=pool.filter(r=>r.current.some(l=>!l.number)).length;
+  $('summaryInfo').textContent=unique+' expediente'+(unique===1?' único':'s únicos')+
+    (orphan?' · Registros con adjuntos sin número: '+orphan:'');
   $('results').hidden=false;$('detail').hidden=true;
   $('list').innerHTML='';selected=[];
   $('status').className='';$('status').textContent=pool.length?'':'No se encontraron expedientes con estos filtros.';
@@ -274,13 +282,19 @@ function render(){
 function values(r,i){
   const stack=fn=>r.current.map(fn).join('\n')||'—';
   return [i+1,r.sol.join('\n')||'—',r.sector||'—',r.owner||'—',r.unit||'—',stages[r.stage],r.mode,
-    stack(l=>l.number||'—'),stack(l=>date(l.issue)),stack(l=>date(l.sent))];
+    stack(l=>l.number||'Sin número'),stack(l=>date(l.issue)),stack(l=>date(l.sent))];
+}
+function letterClass(l){
+  return !l.number?'unnumbered':l.files.length?'attached':'missing';
+}
+function letterHint(l){
+  return !l.number?'Ver archivo sin número de carta':l.files.length?'Ver carta':'Sin archivo adjunto';
 }
 function drill(a,b){
   selected=pool.filter(r=>(!a||r.stage===a)&&(!b||(b===1?r.category!==4:r.category===b)))
     .sort((x,y)=>y.current.length-x.current.length||x.sector.localeCompare(y.sector,'es'));
   const n=selected.length;
-  label=[stages[a]||$('stage').selectedOptions[0].text,groups[b],n+' expediente'+(n===1?'':'s')].join(' · ');
+  label=[stages[a]||$('stage').selectedOptions[0].text,groups[b],n+' registro'+(n===1?'':'s')].join(' · ');
   $('caption').textContent=label;$('export').disabled=!n;
   $('list').innerHTML=!n?'<div class="empty">No hay expedientes para esta selección.</div>':
     '<table id="rows"><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead>'+selected.map((r,i)=>{
@@ -288,7 +302,7 @@ function drill(a,b){
       const base=values(r,i).slice(0,7).map((v,k)=>`<td rowspan="${lines.length}">`+
         (k===1?`<button data-i="${i}" title="Ver historial de cartas">${esc(v).replaceAll('\n','<br>')}</button>`:esc(v))+'</td>').join('');
       return '<tbody>'+lines.map((l,j)=>'<tr>'+(j?'':base)+'<td class="letter">'+
-        (l.files?`<button data-i="${i}" data-j="${r.letters.indexOf(l)}" title="Ver carta">${esc(l.number||'Ver adjunto')}</button>`:'—')+
+        (l.files?`<button data-i="${i}" data-j="${r.letters.indexOf(l)}" class="${letterClass(l)}" title="${letterHint(l)}">${esc(l.number||'Sin número')}</button>`:'—')+
         '</td><td>'+date(l.issue)+'</td><td>'+date(l.sent)+'</td></tr>').join('')+'</tbody>';
     }).join('')+'</table>';
   $('detail').hidden=false;$('list').scrollTo(0,0);$('detail').scrollIntoView({block:'start',behavior:'smooth'});
@@ -303,7 +317,7 @@ function historyView(i){
   const r=selected[i];
   modal('Historial de cartas',`<p>${esc([r.sol.join(', '),r.sector,r.owner].filter(Boolean).join(' · '))}</p>`+
     (r.letters.length?'<div class="scroll"><table><thead><tr><th>Etapa</th><th>N.º de carta</th><th>Fecha de emisión</th><th>Fecha de envío</th></tr></thead><tbody>'+
-      r.letters.map((l,j)=>`<tr><td>${stages[l.stage]}${l.mode?'<small>'+esc(l.mode)+'</small>':''}</td><td><button data-j="${j}">${esc(l.number||'Ver adjunto')}</button></td><td>${date(l.issue)}</td><td>${date(l.sent)}</td></tr>`).join('')+
+      r.letters.map((l,j)=>`<tr><td>${stages[l.stage]}${l.mode?'<small>'+esc(l.mode)+'</small>':''}</td><td><button data-j="${j}" class="${letterClass(l)}" title="${letterHint(l)}">${esc(l.number||'Sin número')}</button></td><td>${date(l.issue)}</td><td>${date(l.sent)}</td></tr>`).join('')+
       '</tbody></table></div>':'<p>Este expediente no tiene cartas registradas.</p>'));
   root.querySelectorAll('#content [data-j]').forEach(b=>b.onclick=()=>showLetter(i,+b.dataset.j,b));
 }
@@ -361,9 +375,13 @@ function book(){
     const vals=values(r,i);
     const widths=[9,20,22,34,18,26,17,29,20,20];
     const lines=Math.max(...vals.map((v,j)=>String(v).split('\n').reduce((n,s)=>n+Math.max(1,Math.ceil(s.length/widths[j])),0)));
+    const rich=r.current.map((l,j)=>{
+      const color=!l.number?'FF835502':l.files.length?'FF086446':'FFAC4700';
+      return '<r><rPr><b/><color rgb="'+color+'"/></rPr><t xml:space="preserve">'+(j?'&#10;':'')+xml(l.number||'Sin número')+'</t></r>';
+    }).join('');
     return samples[i%2].replace('ht="45"','ht="'+Math.min(409,Math.max(45,17*lines+10))+'"')
       .replace(/r="([A-J]?)[56]"/g,(_,col)=>'r="'+col+(5+i)+'"')
-      .replace('>123<','>'+(i+1)+'<').replace(/VAL(\d+)X/g,(_,j)=>xml(vals[j-1]));
+      .replace('>123<','>'+(i+1)+'<').replace(/<t>VAL(\d+)X<\/t>/g,(_,j)=>j==='8'&&rich?rich:'<t>'+xml(vals[j-1])+'</t>');
   }).join('');
   template[key]=sheet.replace('width="32" customWidth="1" min="8"', 'width="'+Math.min(100,Math.ceil(maxChars*1.15))+'" customWidth="1" min="8"').replaceAll(':J6"',':J'+(selected.length+4)+'"')
     .replace('SELECCION',()=>xml(label)).replace('CORTEOM5',()=>xml($('cut').textContent))
