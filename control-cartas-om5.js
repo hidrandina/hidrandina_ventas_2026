@@ -8,7 +8,7 @@ const $=id=>root.getElementById(id);
 const esc=value=>String(value??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const norm=v=>String(v??'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const date=s=>s?s.split('-').reverse().join('/'):'—';
-const groups=['Todos','Con cartas','Sin cartas'];
+const groups=['Todos','Con cartas · Total','Con cartas · Con archivo','Con cartas · Sin archivo','Sin cartas'];
 const stages=['','Revisión de expediente','Inspección de campo','Conformidad individual','Derivación individual a GT','Derivación masiva a GT'];
 const types=['','Observación documental','Observaciones de campo','Carta al solicitante','Modalidad independiente','Envío por paquete'];
 
@@ -64,7 +64,11 @@ td small{display:block;color:#607972;font-size:12px;margin-top:3px}
 #report td:first-child{font-weight:650;min-width:0}
 #report td:not(:first-child),#report th:not(:first-child){text-align:center}
 #report td{padding:9px 12px}
-#report th:nth-child(3){background:#12644c}
+#report thead tr:first-child th:nth-child(3){background:#12644c}
+#report{min-width:680px}
+#report th{position:static}
+#report thead tr+tr th{text-align:center;background:#edf5f2;color:#16483e;border-right:1px solid #dae6df}
+#report thead tr+tr th:last-child{background:#fff5de;color:#805410}
 #report th:nth-child(4){background:#8d4936}
 
 .num{border-radius:6px;min-width:38px;padding:6px 9px;color:#195e84;font-size:15px;font-variant-numeric:tabular-nums;text-decoration:underline;text-underline-offset:3px}
@@ -143,18 +147,19 @@ form{padding:12px;gap:9px}label:first-child,label:nth-child(4){flex-basis:100%}
 label{flex-basis:42%}form button{flex:1;padding:8px 4px!important;font-size:13px}
 form select{font-size:12px;padding:5px}
 .bar,summary,.note{padding:12px}
-#report{table-layout:fixed;font-size:12px}
+#report{font-size:12px;min-width:590px}
 #report td,#report th{white-space:normal;padding:9px 3px;overflow-wrap:anywhere;min-width:0}
-#report td:first-child,#report th:first-child{width:40%;padding-left:7px}
+#report td:first-child,#report thead tr:first-child th:first-child{position:sticky;left:0;width:140px;padding-left:7px;background:#f5faf8;box-shadow:1px 0 #dae6df}
+#report thead tr:first-child th:first-child{background:#1b4a40}
 #report small{font-size:11px}.num{min-width:34px;min-height:38px;padding:6px}
-#report th:nth-child(2){font-size:11px;hyphens:auto;width:24%}
+#report thead tr:first-child th:nth-child(2){width:96px}
 h1{font-size:27px}#export{width:100%}dialog{padding:12px}
 }
 </style><div class="wrap" lang="es"><div class="heading"><h1>Control de Observaciones y Cartas</h1><div>Seguimiento de comunicaciones al solicitante y derivaciones a Gerencia Técnica.</div></div>
 <section><form id="filters"><label>Buscar expediente<input id="search" placeholder="Solicitud, sector, solicitante o carta"></label><label>Unidad empresarial<select id="unit"><option value="">Todas las UUEE</option></select></label><label>Modalidad<select id="mode"><option value="">Todas las modalidades</option></select></label><label>Etapa actual<select id="stage"><option value="">Todas las etapas</option></select></label><button type="reset" class="outline">Limpiar</button><button id="query" class="primary">Consultar</button><button type="button" hidden id="refresh" class="outline">Actualizar</button></form><p id="status" role="status"></p></section>
 <section id="results" hidden><div class="bar"><h2>Resumen por etapa</h2><span class="muted" id="cut"></span></div>
-<div class="scroll"><table id="report"><thead><tr><th>Etapa / Comunicación</th><th>N.º de expedientes</th><th>Con cartas</th><th>Sin cartas</th></tr></thead><tbody id="summary"></tbody><tfoot id="totals"></tfoot></table></div>
-<p class="note">Selecciona una cifra para ver el detalle. Cada expediente cuenta una vez. «Con cartas» incluye los que tienen al menos una carta emitida en la etapa indicada.</p></section>
+<div class="scroll"><table id="report"><thead><tr><th scope="col" rowspan="2">Etapa / Comunicación</th><th scope="col" rowspan="2">N.º de expedientes</th><th scope="colgroup" colspan="3">Con cartas</th><th scope="col" rowspan="2">Sin cartas</th></tr><tr><th scope="col">Total</th><th scope="col">Con archivo</th><th scope="col">Sin archivo</th></tr></thead><tbody id="summary"></tbody><tfoot id="totals"></tfoot></table></div>
+<p class="note">Selecciona una cifra para ver el detalle. Cada expediente cuenta una vez. «Con archivo» exige un adjunto por cada carta numerada de la etapa. Si falta alguno, el expediente figura en «Sin archivo». Sin número registrado, figura en «Sin cartas».</p></section>
 <section hidden id="detail"><div class="bar"><div><h2>Detalle de expedientes</h2><div class="muted" id="caption"></div></div><button id="export" class="primary">↓ &nbsp; Exportar a Excel</button></div><p class="note">Las cartas de la etapa actual se ordenan por fecha de emisión. Pulsa la solicitud para ver el historial o el número de carta para abrir su archivo. El guion indica un dato sin registrar.</p><div id="list" class="scroll"></div></section>
 <details><summary>Criterios de control y secuencia de cartas</summary><ol>
 
@@ -229,6 +234,9 @@ function load(btn){
     if(!valid(t))return;
     data=response.items.map(r=>{
       r.current=r.letters.filter(l=>l.stage===r.stage && (!l.mode||norm(l.mode)===norm(r.mode)));
+      const numbered=r.current.filter(l=>String(l.number??'').trim());
+      // Categorías excluyentes por expediente, solo en la etapa actual.
+      r.category=!numbered.length ? 4 : numbered.every(l=>l.files?.length) ? 2 : 3;
       r.search=norm([...r.sol,r.sector,r.owner,...r.letters.map(l=>l.number)].join(' '));
       return r;
     });
@@ -247,14 +255,15 @@ function load(btn){
 function render(){
   const text=norm($('search').value), stage=+$('stage').value, unit=$('unit').value, mode=$('mode').value;
   pool=data.filter(r=>(!unit||unit===r.unit)&&(!mode||mode===r.mode)&&(!stage||stage===r.stage)&&r.search.includes(text));
-  const counts=stages.map(()=>[0,0,0]);
+  const counts=stages.map(()=>[0,0,0,0,0]);
   for(const r of pool)for(const k of [0,r.stage]){
-    counts[k][0]++;counts[k][r.current.length?1:2]++;
+    counts[k][0]++;counts[k][r.category]++;
+    if(r.category!==4)counts[k][1]++;
   }
   function row(k){
     const name=stages[k]||'TOTAL';
     return '<tr><td>'+name+(k?'<small>'+types[k]+'</small>':'')+'</td>'+counts[k].map((n,b)=>
-      `<td><button class="num c${[1,4,2][b]}${n?'':' zero'}" data-a="${k}" data-b="${b}" aria-label="${name} · ${groups[b]} · ${n}">${n}</button></td>`).join('')+'</tr>';
+      `<td><button class="num c${[1,1,4,3,2][b]}${n?'':' zero'}" data-a="${k}" data-b="${b}" aria-label="${name} · ${groups[b]} · ${n}">${n}</button></td>`).join('')+'</tr>';
   }
   $('summary').innerHTML=stage?row(stage):stages.slice(1).map((s,i)=>row(i+1)).join('');
   $('totals').innerHTML=row(0);
@@ -268,7 +277,7 @@ function values(r,i){
     stack(l=>l.number||'—'),stack(l=>date(l.issue)),stack(l=>date(l.sent))];
 }
 function drill(a,b){
-  selected=pool.filter(r=>(!a||r.stage===a)&&(!b||(r.current.length?1:2)===b))
+  selected=pool.filter(r=>(!a||r.stage===a)&&(!b||(b===1?r.category!==4:r.category===b)))
     .sort((x,y)=>y.current.length-x.current.length||x.sector.localeCompare(y.sector,'es'));
   const n=selected.length;
   label=[stages[a]||$('stage').selectedOptions[0].text,groups[b],n+' expediente'+(n===1?'':'s')].join(' · ');
