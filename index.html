@@ -1861,6 +1861,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
       <button type="button" id="tab-btn-adicionales-om5" class="hd-side-item hd-ui222-child" style="box-sizing:border-box;margin-left:14px!important;width:calc(100% - 14px)!important;padding-left:27px!important;border-left:2px solid #4775aa!important;border-radius:0 8px 8px 0!important" onclick="switchTab('adicionales-om5')"><i class="fa-solid fa-folder-plus"></i><span>Documentos adicionales</span></button>
       <button type="button" id="hdMemoLaunch" class="hd-side-item" hidden title="Control de memorandos GC a GT"><i class="fa-solid fa-envelope-open-text"></i><span>Asignación de memorando masivo a la GT</span></button>
       <button type="button" id="hdCartasOM5Launch" class="hd-side-item" hidden style="padding-left:24px!important" title="Emisión de Cartas"><i class="fa-solid fa-file-signature"></i><span>Emisión de Cartas</span></button>
+      <button type="button" id="tab-btn-control-cartas-om5" class="hd-side-item hd-ui222-child" style="padding-left:25px!important;border-radius:0 8px 8px 0!important;line-height:1.35!important" onclick="switchTab('control-cartas-om5')"><i class="fa-solid fa-envelope-open-text"></i><span>Control de Observaciones y Cartas</span></button>
       <button type="button" id="tab-btn-informes279" class="hd-side-item" hidden style="padding-left:24px!important" title="Elaboración de informes"><i class="fa-solid fa-copy"></i><span>Elaboración de informes</span></button>
       <button type="button" id="tab-btn-geo-om5" class="hd-side-item hd-ui222-child" onclick="switchTab('geo-om5')"><i class="fa-solid fa-map-location-dot"></i><span>Línea de tiempo y georreferenciación</span></button>
       <button type="button" id="hdObs193Launch" class="hd-side-item" hidden style="padding-left:32px"><i class="fa-solid fa-clock-rotate-left"></i><span>Historial de observaciones</span></button>
@@ -1915,6 +1916,7 @@ body #hdExecutiveSidebar #hdMemoLaunch { padding-left: 28px !important; }
         <section id="tab-informes279" class="hidden" aria-label="Elaboración de informes"></section>
         <section id="tab-adicionales-om5" class="hidden" aria-label="Documentos adicionales"></section>
         <section id="tab-cartas-om5" class="hidden hd-ampl-section hd-cartas-overlay" aria-label="Emisión de Cartas"><div class="hd-cartas-panel"><div id="hdCartasMount"></div></div></section>
+        <section id="tab-control-cartas-om5" class="hidden" aria-label="Control de Observaciones y Cartas"></section>
         <section id="tab-uia" class="hidden hd-ampl-section"></section>
         <section id="tab-ocr" class="hidden hd-ampl-section hd-smart-search">
           <div class="hd-smart-heading"><div class="hd-smart-heading-icon"><i class="fa-solid fa-magnifying-glass"></i></div><div><h2>BÚSQUEDA INTELIGENTE DE EXPEDIENTES</h2><p class="hd-smart-help">Consulta expedientes de Ampliaciones OM5 y UIA. Los resultados se abren en modo de solo lectura.</p></div></div>
@@ -7233,7 +7235,7 @@ window.hdNotif191OpenRecord_=async function(n){
 <script src="./notificaciones-ui.js?v=REV221"></script>
 <script src="./observaciones-om5.js?v=DUKE25R1"></script>
 <script src="./bandeja-trabajo.js?v=REV261-1226fbc8d179c2"></script>
-<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#tab-btn-geo-om5,#hdMemoLaunch,#tab-btn-adicionales-om5,#hdCartasOM5Launch){display:none!important}</style>
+<style>#hdExecutiveSidebar #hdOM5Group197[hidden]{display:none!important}#hdExecutiveSidebar #tab-btn-om5{padding-left:32px!important}#hdExecutiveSidebar.hd197-collapsed :is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#hdObs193Launch,#tab-btn-geo-om5,#hdMemoLaunch,#tab-btn-adicionales-om5,#tab-btn-control-cartas-om5,#hdCartasOM5Launch){display:none!important}</style>
 <script>(function(){const p=document.getElementById('hdOM5Group197'),nav=document.getElementById('hdExecutiveSidebar');function sync(){let ok=false;try{ok=!!window.hidraSessionToken&&hdPuedeModulo_('OM5')}catch(e){}p.hidden=!ok;}p.onclick=()=>{const folded=nav.classList.toggle('hd197-collapsed');p.setAttribute('aria-expanded',String(!folded));p.lastElementChild.className='fa-solid fa-chevron-'+(folded?'right':'down');};setInterval(sync,500);sync();})();</script>
 <script src="./roles-permisos.js?v=DUKE25R1"></script>
 
@@ -7283,7 +7285,8 @@ window.hdNotif191OpenRecord_=async function(n){
 html body #hdExecutiveSidebar [data-hd214-denied],html body [data-mobile-tab][data-hd214-denied],html body #tab-ejecutivo [data-hd214-denied],html body #btnNuevoDocHeader[data-hd214-denied]{display:none!important}
 html body #hdExecutiveSidebar [hidden]{display:none!important}
 </style>
-<script src="permisos-menu.js?v=DUKE25R1"></script>
+<script src="permisos-menu.js?v=DUKE25R2"></script>
+<script defer src="control-cartas-om5.js?v=1"></script>
 <script defer src="./documentos-adicionales.js?v=DUKE25R1"></script>
 <link rel="stylesheet" href="./presentacion-institucional.css?v=REV222">
 <script src="./presentacion-institucional.js?v=REV223"></script>
@@ -7468,16 +7471,16 @@ body[data-hd-auth-state="app"] #hdMainContent :is(.hd-ampl-section,.hdi-heading,
 }
 
 @media screen {
-html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]){background:rgba(255,255,255,.045)!important;}
-html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]):is(:hover,:focus-visible,.hd-side-active,[aria-busy=true]){background:#20594e!important;}
-html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#tab-btn-adicionales-om5,#hdMemoLaunch,#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5,#hdObs193Launch):not([data-hd214-denied]):not([hidden]){
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-control-cartas-om5,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]){background:rgba(255,255,255,.045)!important;}
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#hdCartasOM5Launch,#tab-btn-control-cartas-om5,#tab-btn-informes279,#tab-btn-geo-om5):not([data-hd214-denied]):is(:hover,:focus-visible,.hd-side-active,[aria-busy=true]){background:#20594e!important;}
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#tab-btn-adicionales-om5,#hdMemoLaunch,#hdCartasOM5Launch,#tab-btn-control-cartas-om5,#tab-btn-informes279,#tab-btn-geo-om5,#hdObs193Launch):not([data-hd214-denied]):not([hidden]){
   margin-left:14px!important;
   width:calc(100% - 14px)!important;
   box-sizing:border-box!important;
   border-left:2px solid #4775aa!important;
   box-shadow:none!important;
 }
-html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#tab-btn-adicionales-om5,#hdMemoLaunch,#hdCartasOM5Launch,#tab-btn-informes279,#tab-btn-geo-om5,#hdObs193Launch):not([data-hd214-denied]):not([hidden]):is(#hdCartasOM5Launch,#tab-btn-informes279)::before{content:none!important}
+html body[data-hd-auth-state="app"] nav#hdExecutiveSidebar button.hd-side-item:is(#tab-btn-om5,#tab-btn-revision-om5,#tab-btn-inspecciones-om5,#tab-btn-adicionales-om5,#hdMemoLaunch,#hdCartasOM5Launch,#tab-btn-control-cartas-om5,#tab-btn-informes279,#tab-btn-geo-om5,#hdObs193Launch):not([data-hd214-denied]):not([hidden]):is(#hdCartasOM5Launch,#tab-btn-informes279)::before{content:none!important}
 
 }
 

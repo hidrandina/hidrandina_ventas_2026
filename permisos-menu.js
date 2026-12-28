@@ -1,12 +1,13 @@
 /* REV215: menú por perfil autenticado. No sustituye las autorizaciones operativas. */
 (function(){'use strict';
-const $=id=>document.getElementById(id), tabs=['ejecutivo','documentos','om5','revision-om5','inspecciones-om5','cartas-om5','uia','ocr','dashboard','dash-insp-om5','reportes','calculo-caida-tension','personal','catalogos','copias','geo-om5','adicionales-om5','informes279'];
+const $=id=>document.getElementById(id), tabs=['ejecutivo','documentos','om5','revision-om5','inspecciones-om5','cartas-om5','uia','ocr','dashboard','dash-insp-om5','reportes','calculo-caida-tension','personal','catalogos','copias','geo-om5','adicionales-om5','informes279','control-cartas-om5'];
 const extra={tray:'hdBandeja195Launch',obs:'hdObs193Launch',memo:'hdMemoLaunch',roles:'hdRoles208Launch',config:'hdMenuConfig',firma:'firma188Profile',salir:'hdMenuSalir'};
 const all=[...tabs,...Object.keys(extra)];let snapshot=null,owner='';
 function role(){return typeof currentUser!=='undefined'&&currentUser?hdCanonRolJS_(currentUser.tipo):'';}
 function signed(){return !!role()&&!!window.hidraSessionToken&&document.body.dataset.hdAuthState==='app';}
 function level(k){
  if(!signed()||!all.includes(k))return '';
+ if(k==='control-cartas-om5')return level('om5')&&level('adicionales-om5')?'C':'';
  if(k==='salir')return 'P';
  if(owner===window.hidraSessionToken&&snapshot?.role===role()&&snapshot.levels)return snapshot.levels[k]||'';
  return role()==='Administrador'?'G':'';
