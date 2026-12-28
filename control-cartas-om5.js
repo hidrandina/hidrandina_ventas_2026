@@ -176,7 +176,7 @@ h1{font-size:27px}#export{width:100%}dialog{padding:12px}
 <dialog id="modal" aria-labelledby="title"><div class="bar"><h2 id="title"></h2><button id="close" class="outline">Cerrar</button></div><div id="content"></div><div id="alert" role="alert"></div></dialog></div>`;
   if(window.matchMedia('(max-width:660px)').matches)$('mode').options[0].text='Todas';
   stages.slice(1).forEach((s,i)=>$('stage').add(new Option(s,i+1)));
-  $('filters').onsubmit=e=>{e.preventDefault(); if(!busy)data?render():load($('query'))};
+  $('filters').onsubmit=e=>{e.preventDefault(); if(!busy&&!$('query').disabled)data?render():load($('query'))};
   $('filters').onreset=()=>queueMicrotask(()=>{if(data && valid(epoch))render()});
   $('refresh').onclick=()=>load($('refresh'));
   $('report').onclick=e=>{
@@ -194,7 +194,39 @@ h1{font-size:27px}#export{width:100%}dialog{padding:12px}
   $('close').onclick=()=>$('modal').close();
   $('modal').onclose=()=>{if($('modal')&&!$('modal').open){revoke();$('content').innerHTML=''}};
   $('modal').oncancel=e=>{if(busy)e.preventDefault()};
-  $('status').textContent='Pulsa Consultar para cargar los expedientes de OM5 y las opciones de filtro.';
+  prepararFiltros(epoch);
+}
+function opciones(k,values){
+  const box=$(k),value=box.value;
+  const list=new Map();
+  for(const raw of values){
+    let v=String(raw??'').trim();
+    if(!v)continue;
+    if(k==='mode' && /^(independiente|sinmodalidad|vacia|observad[ao]s|atendid[ao]s)$/.test(norm(v).replace(/[^a-z0-9]/g,'')))v='Independiente';
+    list.set(norm(v),v);
+  }
+  box.length=1;
+  for(const v of [...list.values()].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})))box.add(new Option(v,v));
+  box.value=list.get(norm(value))||'';
+}
+async function prepararFiltros(t){
+  const inputs=[$('unit'),$('mode'),$('query')];
+  inputs.forEach(x=>x.disabled=true);
+  $('status').textContent='Cargando unidades empresariales y modalidades…';
+  try{
+    const res=await window.postGateway({action:'amplMetaRead',modulo:'OM5'},95000);
+    if(!valid(t))return;
+    const cat=res?.catalogos;
+    if(!res?.success||!cat)throw Error();
+    opciones('unit',cat.J||[]);
+    opciones('mode',cat.A||[]);
+    if($('unit').length<2||$('mode').length<2)throw Error();
+    $('status').textContent='Selecciona los filtros y pulsa Consultar para ver los expedientes.';
+  }catch(e){
+    if(valid(t))$('status').textContent='No se cargaron todos los filtros. Pulsa Consultar para completarlos con los expedientes disponibles.';
+  }finally{
+    if(valid(t))inputs.forEach(x=>x.disabled=false);
+  }
 }
 const watch=new MutationObserver(sync);
 for(const [node,key] of [[host,'class'],[document.body,'data-hd-auth-state'],[document.getElementById('tab-btn-'+tab),'data-hd214-denied']]){
@@ -245,11 +277,7 @@ function load(btn){
       return {...item,stage,current,category,search};
     }));
     for(const k of ['unit','mode']){
-      const box=$(k),value=box.value;
-      box.length=1;
-      const options=[...new Set(data.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-      for(const opt of options)box.add(new Option(opt,opt));
-      box.value=options.includes(value)?value:'';
+      opciones(k,[...[...$(k).options].map(o=>o.value),...data.map(r=>r[k])]);
     }
     $('cut').textContent='Consulta del '+response.corte;
     $('refresh').hidden=false;
@@ -258,7 +286,7 @@ function load(btn){
 }
 function render(){
   const text=norm($('search').value), stage=+$('stage').value, unit=$('unit').value, mode=$('mode').value;
-  pool=data.filter(r=>(!unit||unit===r.unit)&&(!mode||mode===r.mode)&&(!stage||stage===r.stage)&&r.search.includes(text));
+  pool=data.filter(r=>(!unit||norm(unit)===norm(r.unit))&&(!mode||norm(mode)===norm(r.mode))&&(!stage||stage===r.stage)&&r.search.includes(text));
   const counts=stages.map(()=>[0,0,0,0,0]);
   for(const r of pool)for(const k of [0,r.stage]){
     counts[k][0]++;counts[k][r.category]++;
