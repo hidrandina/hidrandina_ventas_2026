@@ -1206,9 +1206,12 @@ async function preview(id,mode,trigger=null){
  const original=trigger?.innerHTML;
  const originalWidth=trigger?.getBoundingClientRect?.().width;
  if(trigger){trigger.disabled=true;trigger.setAttribute('aria-busy','true');trigger.classList.add('hdi-is-busy');if(originalWidth)trigger.style.minWidth=originalWidth+'px';trigger.innerHTML='<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i>';}
+ const t=token();
+ let g;
  try{
   closePreview();
-  const t=token(),g=++previewGeneration,action=mode==='evidence'?'amplInspPreview':'amplPreview';
+  g=++previewGeneration;
+  const action=mode==='evidence'?'amplInspPreview':'amplPreview';
   const first=await window.postGateway({action,adjuntoId:id,parte:0},120000);
   if(t!==token()||g!==previewGeneration)return;
   if(!first||first.success===false)throw Error(first?.error||first?.message||'No se pudo recuperar la fotografía.');
@@ -1229,6 +1232,9 @@ async function preview(id,mode,trigger=null){
   }
   if(!/^application\/pdf$|^image\/(jpeg|png|gif|webp)$/.test(mime))throw Error('Formato de vista previa no admitido: '+(first.mime||'sin tipo MIME')+'.');
   showBlob275(new Blob(chunks,{type:mime}),first.nombre);
+ }catch(e){
+  if(t!==token()||g!==previewGeneration)return;
+  if(!window.HDMensajes?.avisoAdjunto?.(e))throw e;
  }finally{
   if(trigger&&trigger.isConnected){trigger.disabled=false;trigger.removeAttribute('aria-busy');trigger.classList.remove('hdi-is-busy');trigger.innerHTML=original;trigger.style.minWidth='';}
  }

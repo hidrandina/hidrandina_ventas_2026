@@ -15,5 +15,36 @@
  function show(message,type='info',detail=''){try{const m=professional(message),a=String(detail??''),key=type+'|'+m+'|'+a;if(!m||current?.key===key||queue.some(n=>n.key===key))return;queue.push({message:m,type,detail:a,key});next();}catch(e){try{window.alert(String(message));}catch(_){}}}
  function clear(){for(const n of queue)n.resolve?.(n.type==='prompt'?null:false);queue=[];const d=current?.node;const n=current?.n;current=null;n?.resolve?.(n.type==='prompt'?null:false);if(d){try{d.close();}catch(_){}d.remove();}}
  function ask(message,type,initial=''){return new Promise(resolve=>{queue.push({message:professional(message),type,detail:'',initial:String(initial),resolve,key:null});next();});}
- window.HDMensajes={show,clear,confirm:message=>ask(message,'confirm'),prompt:(message,initial)=>ask(message,'prompt',initial)};
+
+ // Solo para errores de lectura al abrir o descargar un adjunto de OM5 / UIA.
+ // No consultar Drive, no modificar el vínculo ni inferir que fue eliminado.
+ types.adjunto=['Archivo no disponible','No disponible','#955809','!'];
+ types.accesoAdjunto=['Acceso restringido','Sin permiso','#955809','!'];
+ function avisoAdjunto(error){
+  const m=String(error?.message||error||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+   .toLowerCase().replace(/\s+/g,' ').trim();
+  const historial='La información histórica del expediente se mantiene disponible para su consulta.';
+  // Drive puede dar la misma respuesta al faltar el archivo o el acceso.
+  const idAusente=/no item with (?:the )?(?:given |specified )?id|no se (?:ha )?(?:encontro|encontrado|encuentra|pudo encontrar|podido encontrar) (?:ningun |un |el )?(?:elemento|archivo|objeto) con (?:(?:el|la|ese|este|dicho) )?(?:id|identificador)|no existe ningun elemento con/.test(m);
+  const permiso=/sin acceso|acceso (?:denegado|restringido)|no (?:tienes?|dispone de|cuenta con) (?:los )?(?:permisos?|acceso)|permisos insuficientes|access denied|permission denied|insufficient permissions|do not have permission/.test(m);
+  if(permiso&&!idAusente&&!/not found|does not exist|no existe|no se (?:ha )?encontr/.test(m)){
+   show('No dispone de permiso para abrir este archivo.','accesoAdjunto','Solicite acceso al responsable del expediente.');
+   return true;
+  }
+  const ausente=/(?:archivo|adjunto|documento|imagen|evidencia) (?:(?:esta )?en la papelera|(?:ya )?no (?:esta )?disponible|no registrado|eliminado|no encontrado|ya no esta vinculada)|no se (?:ha )?(?:encontro|encontrado|encuentra|pudo encontrar|podido encontrar) (?:(?:el|la) )?(?:archivo|adjunto|imagen)|file (?:not found|does not exist|was not found|has been deleted|is in the trash)|requested entity was not found|cannot find file/.test(m);
+  if(idAusente||ausente){
+   const texto=idAusente||permiso?'No fue posible localizar el archivo o acceder a él en el repositorio digital.'
+    :'El archivo solicitado ya no se encuentra disponible en el repositorio digital.';
+   show(texto,'adjunto',
+    (idAusente||permiso?'Si el archivo sigue en Drive, verifique los permisos de acceso.\n\n':'')+historial);
+   return true;
+  }
+  // Un fallo interno de Drive es indeterminado. Mantener aparte red, sesión y validaciones.
+  if(/getfilebyid|service (?:error|unavailable): drive|error de(?:l)? servicio: drive/.test(m)){
+   show('No fue posible acceder al archivo en Google Drive. Intente nuevamente más tarde.','adjunto',historial);
+   return true;
+  }
+  return false;
+ }
+ window.HDMensajes={show,clear,avisoAdjunto,confirm:message=>ask(message,'confirm'),prompt:(message,initial)=>ask(message,'prompt',initial)};
 })();

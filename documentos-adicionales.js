@@ -151,7 +151,7 @@ function message(el,txt,error=false){
  if(!el)return;
  el.classList.toggle('error',error);el.textContent=txt;el.hidden=!txt;
 }
-async function task(button,fn,errorPanel){
+async function task(button,fn,errorPanel,onError){
  if(running||!valid(gen))return;
  const t=gen,html=button.innerHTML,controls=Array.from(root.querySelectorAll('input:enabled,button:enabled,select:enabled,textarea:enabled'));
  running=true;
@@ -167,7 +167,7 @@ async function task(button,fn,errorPanel){
    const done=await fn(t);
    if(valid(t)){restore();if(done)done()}
  }catch(e){
-   if(valid(t)){message(errorPanel,e.message||'No se pudo completar la operación.',true);errorPanel.scrollIntoView({block:'nearest'})}
+   if(valid(t)&&!onError?.(e)){message(errorPanel,e.message||'No se pudo completar la operación.',true);errorPanel.scrollIntoView({block:'nearest'})}
  }finally{restore()}
 }
 function options(){
@@ -393,7 +393,7 @@ function preview(doc,button,idx,draft=false){
     await Promise.all([worker(),worker()]);
    }
    return ()=>displayFile(new File(pieces,first.nombre,{type:first.mime}),doc,draft);
- },errorPanel);
+ },errorPanel,window.HDMensajes?.avisoAdjunto);
 }
 function displayFile(file,doc,draft){
  const viewer=$('viewer');if(viewer.open)return;

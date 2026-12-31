@@ -234,7 +234,7 @@ for(const [node,key] of [[host,'class'],[document.body,'data-hd-auth-state'],[do
 }
 sync();
 
-async function run(btn,task){
+async function run(btn,task,onError){
   const t=epoch;
   if(busy||!valid(t))return;
   busy=true;
@@ -244,7 +244,7 @@ async function run(btn,task){
   $('status').textContent='';$('status').className='';$('alert').textContent='';
   try{await task(t)}
   catch(err){
-    if(valid(t)){
+    if(valid(t)&&!onError?.(err)){
       const target=$('modal').open?$('alert'):$('status');
       target.className='error';target.textContent=err.message||'No se completó la consulta.';
       target.scrollIntoView({block:'nearest'});
@@ -374,7 +374,7 @@ function showLetter(i,j,btn){
       revoke();url=URL.createObjectURL(new Blob(parts,{type:mime}));
       modal(title,info+`<p><a href="${url}" target="_blank" rel="noopener">Abrir en otra pestaña</a> · <a href="${url}" download="${esc(f.name||'Carta')}">Descargar</a></p>`+
         (mime==='application/pdf'?`<iframe title="Documento adjunto" src="${url}"></iframe>`:`<img alt="Documento adjunto" src="${url}">`));
-    });
+    },window.HDMensajes?.avisoAdjunto);
   }
   if(l.files.length===1)return view(0,btn);
   modal(title,info+(l.files.length?l.files.map((f,k)=>`<div><button data-k="${k}">${esc(f.name||'Archivo '+(k+1))}</button></div>`).join(''):

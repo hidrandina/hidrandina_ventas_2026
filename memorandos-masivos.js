@@ -234,12 +234,16 @@ function previewLocalPdf(){
  $('hdMemoLocalPreview').scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function closePdf(){const im=$('hdMemoServerImage');if(im){im.hidden=true;im.removeAttribute('src');}const frame=$('hdMemoPdfFrame');if(frame){frame.hidden=false;frame.src='about:blank';}if(pdfUrl){URL.revokeObjectURL(pdfUrl);pdfUrl=null;}$('hdMemoPdfPreview').hidden=true;}
-async function showPdf(id){try{
+async function showPdf(id){const session=window.hidraSessionToken;try{
  alertBox('Recuperando archivo…');const first=await api('amplMemoPdf',{operacion:'ver',memoId:id,parte:0});if(!first.base64||!Number.isInteger(Number(first.total))||first.total>40)throw Error('Archivo demasiado grande o respuesta incompleta.');
  const chunks=new Array(Number(first.total));function decode(p,i){const raw=atob(p.base64),out=new Uint8Array(raw.length);for(let j=0;j<raw.length;j++)out[j]=raw.charCodeAt(j);chunks[i]=out;}
  decode(first,0);let cursor=1;await Promise.all(Array.from({length:Math.min(3,chunks.length-1)},async()=>{while(cursor<chunks.length){let i=cursor++;decode(await api('amplMemoPdf',{operacion:'ver',memoId:id,parte:i}),i);}}));
  closePdf();const mime=String(first.mime||'application/pdf');pdfUrl=URL.createObjectURL(new Blob(chunks,{type:mime}));const isImg=/^image\//.test(mime);$('hdMemoPdfFrame').hidden=isImg;$('hdMemoServerImage').hidden=!isImg;if(isImg)$('hdMemoServerImage').src=pdfUrl;else $('hdMemoPdfFrame').src=pdfUrl;$('hdMemoPdfDownload').href=pdfUrl;$('hdMemoPdfDownload').download=first.nombre||'memorando.pdf';$('hdMemoPdfPreview').hidden=false;alertBox('Archivo disponible para consulta o descarga.','success');
- }catch(e){alertBox('No se pudo abrir el archivo: '+e.message,'error');}}
+ }catch(e){
+  if(!modalOpen||session!==window.hidraSessionToken)return;
+  if(window.HDMensajes?.avisoAdjunto?.(e)){closePdf();alertBox('');return;}
+  alertBox('No se pudo abrir el archivo: '+e.message,'error');
+ }}
 // Solo mostrar la opción de cámara en teléfonos. No basta con un ancho de pantalla
 // pequeño: una ventana estrecha de PC no debe revelar el control.
 function configureMobileCamera(){

@@ -734,7 +734,7 @@ document.addEventListener?.('click',e=>{
  if(b)setTimeout(()=>{if(click291===b)click291=null},0)
 },true);
 const origin291=()=>click291||document.activeElement?.closest('button');
-async function run(job,b=origin291(),paint=false){
+async function run(job,b=origin291(),paint=false,onError){
  if(busy)return;
  busy=true;
  const dialog=b?.closest('dialog'),html=b?.innerHTML,disabled=b?.disabled;
@@ -750,7 +750,7 @@ async function run(job,b=origin291(),paint=false){
   if(paint&&typeof requestAnimationFrame==='function'&&!document.hidden)
    await new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)));
   return await job()
- }catch(e){aviso284(e.message||String(e),'error')}
+ }catch(e){if(!onError?.(e))aviso284(e.message||String(e),'error')}
  finally{
   if(b){b.innerHTML=html;b.disabled=disabled;b.classList.remove('busy');b.removeAttribute('aria-busy')}
   if(dialog)dialog.inert=false;
@@ -908,7 +908,7 @@ async function file289(button,i){
   }else{content.innerHTML='<img alt="Evidencia de inspección">';content.firstChild.src=data.src;await content.firstChild.decode();if(field289!==ctx)return}
   viewer.onclose=()=>{content.innerHTML='';if(pdf289)URL.revokeObjectURL(pdf289);pdf289=''};
   viewer.showModal()
- },button)
+ },button,false,parent.HDMensajes?.avisoAdjunto)
 
 }
 
@@ -1001,7 +1001,7 @@ async function readPhoto(id){
  const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
  const result={src:canvas.toDataURL('image/jpeg',.95),size:[canvas.width,canvas.height]};pictures.set(id,result);return result
 }
-function inspectPhoto(i){return run(async()=>{$('#photo').src=(await readPhoto(x.assets[i].id)).src;$('#imageBox').showModal()})}
+function inspectPhoto(i){return run(async()=>{$('#photo').src=(await readPhoto(x.assets[i].id)).src;$('#imageBox').showModal()},origin291(),false,parent.HDMensajes?.avisoAdjunto)}
 async function leave(){if(await window.puedeSalir279()){dirty=false;home()}}
 async function selectDoc(j){
  if(kind===j||busy||!state.visible[j])return;

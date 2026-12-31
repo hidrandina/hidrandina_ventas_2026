@@ -35,7 +35,7 @@
     const ticket=++seq;session=window.hidraSessionToken;
     loading291(true);area.innerHTML='<div role="status" aria-label="Abriendo informes"><i class="fa-solid fa-circle-notch fa-spin"></i></div>';
     try{
-      const route='./elaboracion-om5.html?v=PERFILES25';
+      const route='./elaboracion-om5.html?v=PERFILES25-ADJ1';
       const marker='<meta name="duke-informes" content="PERFILES25">';
       let page='';
       // Un service worker anterior puede conservar HTML aun con cache: no-store.

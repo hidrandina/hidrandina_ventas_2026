@@ -1475,7 +1475,7 @@ function renderAttachments(){
 
 async function upload(){if(registro?.mod==='UIA'||curso==='UIA'||registro?.reviewMode||montaje209()||!registro?.id||!registro?.editable)return;let input=$('amplUploadInput'),campo=$('amplAttachmentField').value;if(!input?.files?.length)return;try{for(let file of input.files){if(file.size>10*1024*1024)throw Error('Archivo mayor de 10 MB: '+file.name);let b64=await fileToBase64(file);await api('amplUpload',{modulo:curso,expedienteId:registro.id,campo,nombre:file.name,base64:b64});}await refresh(curso,false);FICHA_CACHE[curso].clear();registro.row=sheet(curso).registros.find(r=>id(r)===registro.id);renderAttachments();formAlert('Archivos subidos correctamente.','info');aviso171('Archivos adjuntados satisfactoriamente.','success');}catch(e){formAlert('Error al subir archivo: '+e.message,'error');aviso171('No se pudo confirmar la carga completa.','uncertain',e.message+' Verifica los adjuntos antes de repetir.')}}
 function fileToBase64(file){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=()=>reject(Error('No se pudo leer archivo'));r.readAsDataURL(file)});}
-async function download(aid){try{let parts=[],r;for(let i=0;;i++){r=await api('amplPreview',{adjuntoId:aid,parte:i});let bin=atob(r.base64),ar=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)ar[j]=bin.charCodeAt(j);parts.push(ar);if(i+1>=r.total)break;}let blob=new Blob(parts,{type:r.mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.nombre;a.target='_blank';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){update(hdAmplArchivoPerdido_(e)?'Archivo perdido':'No se pudo recuperar el adjunto: '+e.message)}}
+async function download(aid){const session=window.hidraSessionToken;try{let parts=[],r;for(let i=0;;i++){r=await api('amplPreview',{adjuntoId:aid,parte:i});let bin=atob(r.base64),ar=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)ar[j]=bin.charCodeAt(j);parts.push(ar);if(i+1>=r.total)break;}let blob=new Blob(parts,{type:r.mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.nombre;a.target='_blank';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){if(session===window.hidraSessionToken&&!window.HDMensajes?.avisoAdjunto?.(e))update('No se pudo recuperar el adjunto: '+e.message)}}
 // REV267. Actualizar solo el expediente ya consultado, nunca publicar una lista parcial.
 function syncReview267(review){
  const data=review.data,current=STORE.OM5;
@@ -1507,11 +1507,6 @@ function cacheAttachment(id,blob,name,mime){
  while(previewCacheBytes+blob.size>18*1024*1024 && previewCache.size){const oldest=previewCache.keys().next().value;previewCacheBytes-=previewCache.get(oldest).blob.size;previewCache.delete(oldest);}
  previewCache.set(id,{blob,name,mime});previewCacheBytes+=blob.size;
 }
-// REV120: un registro con adjunto inexistente no equivale a 'Sin archivo'.
-function hdAmplArchivoPerdido_(error){
- const m=String(error?.message||error||'');
- return /archivo (?:en la papelera|no disponible|no registrado|eliminado|ya no est[aá] disponible)|no se encontr[oó] (?:el )?(?:archivo|adjunto)|file not found|file does not exist|no item with (?:the )?given id|file was not found|requested entity was not found|cannot find file/i.test(m);
-}
 async function previewSaved(aid,leerGT=null){
  const t=++previewGeneration;
  const cached=!leerGT&&previewCache.get(aid);
@@ -1537,7 +1532,12 @@ async function previewSaved(aid,leerGT=null){
   const blob=new Blob(parts,{type:info.mime||'application/octet-stream'}),name=info.nombre||'Archivo',mime=info.mime||'';
   if(!leerGT)cacheAttachment(aid,blob,name,mime);
   await previewBlob(blob,name,mime,t);
- }catch(e){if(t===previewGeneration)$('hdAmplPreviewBody').textContent=hdAmplArchivoPerdido_(e)?'Archivo perdido':'No se pudo visualizar: '+(e.message||e);}
+ }catch(e){
+  if(t!==previewGeneration)return;
+  if(window.HDMensajes?.avisoAdjunto?.(e)){closePreview();return;}
+  previewGeneration++; // Evitar que otro fragmento sobrescriba el error.
+  $('hdAmplPreviewBody').textContent='No se pudo visualizar: '+(e.message||e);
+ }
 }
 function openPreview(name){const m=previewModal();if(!m)return;m.hidden=false;$('hdAmplPreviewTitle').textContent=name;$('hdAmplPreviewBody').textContent='Preparando vista previa…';$('hdAmplPreviewDownload').hidden=true;}
 async function previewBlob(blob,name,mime,generation){
@@ -1898,6 +1898,6 @@ window.Ampliaciones={
   excel:()=>{if(typeof window.hdReporteExcel!=='function')return update('El reporte no está disponible.');document.getElementById('hdRepModulo').value=activeAmplModule()||curso;window.hdReporteExcel();},
   summary:()=>{document.getElementById('hdRepModulo').value=activeAmplModule()||curso;window.switchTab('reportes');},
   share:()=>update('El envío por WhatsApp de ampliaciones no está disponible en esta revisión.'),
-  reset:()=>{if(registro?.reviewMode){registro=null;$('amplModal').hidden=true;invalidateAttachmentIndex('OM5');}window.HDRevisionOM5?.leave();STORE.OM5=null;STORE.UIA=null;FICHA_CACHE.OM5.clear();FICHA_CACHE.UIA.clear();FICHA_PENDING.clear();ocrCandidates=[];ocrFile=null;ocrCanceled=true;}
+  reset:()=>{closePreview();previewCache.clear();previewCacheBytes=0;if(registro?.reviewMode){registro=null;$('amplModal').hidden=true;invalidateAttachmentIndex('OM5');}window.HDRevisionOM5?.leave();STORE.OM5=null;STORE.UIA=null;FICHA_CACHE.OM5.clear();FICHA_CACHE.UIA.clear();FICHA_PENDING.clear();ocrCandidates=[];ocrFile=null;ocrCanceled=true;}
 };
 })();
